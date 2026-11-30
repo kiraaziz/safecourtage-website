@@ -1,5 +1,8 @@
+"use client"
+
 import Link from "next/link"
 import { ArrowUpRight, Star } from "lucide-react"
+import { motion, type Variants } from "framer-motion"
 
 const TESTIMONIALS = [
   {
@@ -48,39 +51,87 @@ const TESTIMONIALS = [
   },
 ]
 
+const fadeUpVariants: Variants = {
+  hidden: { opacity: 0, y: 28 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+  },
+}
+
+const staggerContainerVariants: Variants = {
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: 0.12 },
+  },
+}
+
+const cardVariants: Variants = {
+  hidden: { opacity: 0, y: 32, scale: 0.97 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+  },
+}
+
 export function Testimonials() {
   return (
-    <section className="relative overflow-hidden mx-auto max-w-6xl space-y-20 px-4 py-24">
-      <div className="mx-auto max-w-3xl space-y-4 text-center flex flex-col items-center">
-        <p className="text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
+    <section className="relative overflow-hidden mx-auto max-w-6xl space-y-14 sm:space-y-20 px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+      <motion.div
+        variants={fadeUpVariants}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.3 }}
+        className="mx-auto max-w-3xl space-y-4 text-center flex flex-col items-center"
+      >
+        <p className="text-xs sm:text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
           Avis Clients
         </p>
-        <h2 className="text-3xl font-medium sm:text-4xl text-primary">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-primary">
           Témoignage
         </h2>
-        <p className="text-sm text-foreground/60 sm:text-base">
+        <p className="text-sm sm:text-base text-foreground/60 max-w-2xl">
           Safe-courtage.com offre une plateforme complète pour comparer, souscrire et gérer vos contrats d'assurances !
         </p>
-      </div>
+      </motion.div>
 
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-4 lg:sticky lg:top-24">
-          <p className="text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
+      <div className="grid grid-cols-1 items-start gap-8 sm:gap-12 lg:grid-cols-12">
+        <motion.div
+          variants={fadeUpVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.3 }}
+          className="space-y-4 text-center lg:text-left flex flex-col items-center lg:items-start lg:col-span-4 lg:sticky lg:top-24"
+        >
+          <p className="text-xs sm:text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
             Retours Vérifiés
           </p>
-          <h2 className="text-3xl font-medium">À propos de nos clients</h2>
-          <p className="text-sm text-foreground/60">
+          <h2 className="text-2xl sm:text-3xl font-medium">
+            À propos de nos clients
+          </h2>
+          <p className="text-sm text-foreground/60 max-w-md lg:max-w-none">
             Nous sommes encouragés par vos commentaires et nous nous efforçons de fournir les meilleurs services. Merci beaucoup !
           </p>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-8">
+        <motion.div
+          variants={staggerContainerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+          className="grid grid-cols-1 gap-5 sm:gap-6 sm:grid-cols-2 lg:col-span-8"
+        >
           {TESTIMONIALS.map((item) => (
-            <div
+            <motion.div
               key={item.author}
-              className={`relative flex flex-col justify-between overflow-hidden rounded-4xl px-8 py-10 ${item.cardStyle}`}
+              variants={cardVariants}
+              whileHover={{ y: -4, transition: { duration: 0.25 } }}
+              className={`relative flex flex-col justify-between overflow-hidden rounded-3xl sm:rounded-4xl px-6 py-8 sm:px-8 sm:py-10 ${item.cardStyle}`}
             >
-              <div className="relative space-y-4">
+              <div className="relative space-y-4 z-10">
                 <div className="flex items-center gap-1 text-primary">
                   {Array.from({ length: 5 }).map((_, idx) => (
                     <Star
@@ -94,11 +145,11 @@ export function Testimonials() {
                 </p>
               </div>
 
-              <div className="relative mt-8 flex items-center gap-3">
+              <div className="relative mt-8 flex items-center gap-3 z-10">
                 <img
                   src={item.avatar}
                   alt={item.author}
-                  className="h-11 w-11 rounded-full object-cover ring-2 ring-primary/30"
+                  className="h-11 w-11 rounded-full object-cover ring-2 ring-primary/30 shrink-0"
                 />
                 <div className="text-sm">
                   <div className="font-medium text-foreground">{item.author}</div>
@@ -107,7 +158,7 @@ export function Testimonials() {
               </div>
 
               <svg
-                className="fill-primary/20 absolute -right-12 -bottom-24 scale-110 pointer-events-none"
+                className="fill-primary/20 absolute -right-12 -bottom-24 scale-100 sm:scale-110 pointer-events-none"
                 xmlns="http://www.w3.org/2000/svg"
                 width="256"
                 height="256"
@@ -115,14 +166,20 @@ export function Testimonials() {
               >
                 <path d={item.svgPath} />
               </svg>
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
 
-      <div className="relative overflow-hidden rounded-4xl bg-primary/20 px-8 py-12 sm:px-12">
+      <motion.div
+        variants={fadeUpVariants}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.25 }}
+        className="relative overflow-hidden rounded-3xl sm:rounded-4xl bg-primary/20 px-6 py-10 sm:px-12 sm:py-12"
+      >
         <svg
-          className="fill-primary/20 absolute -right-10 -bottom-24 scale-125 pointer-events-none"
+          className="fill-primary/20 absolute -right-10 -bottom-24 scale-100 sm:scale-125 pointer-events-none"
           xmlns="http://www.w3.org/2000/svg"
           width="256"
           height="256"
@@ -131,9 +188,9 @@ export function Testimonials() {
           <path d="M 191.173 128.005 C 156.208 128.448 128 156.93 128 192 C 128 227.346 156.654 256 192 256 L 256 256 L 256 216 L 192 216 C 178.745 216 168 205.255 168 192 C 168 178.745 178.745 168 192 168 L 256 168 L 256 88 L 192 88 C 178.745 88 168 77.255 168 64 C 168 50.745 178.745 40 192 40 L 256 40 L 256 0 L 192 0 C 156.654 0 128 28.654 128 64 C 128 99.346 156.654 128 192 128 Z M 0 40 L 64 40 C 77.255 40 88 50.745 88 64 C 88 77.255 77.255 88 64 88 L 0 88 L 0 168 L 64 168 C 77.255 168 88 178.745 88 192 C 88 205.255 77.255 216 64 216 L 0 216 L 0 256 L 64 256 C 99.346 256 128 227.346 128 192 C 128 156.93 99.792 128.448 64.827 128.005 L 64 128 C 99.346 128 128 99.346 128 64 C 128 28.654 99.346 0 64 0 L 0 0 Z" />
         </svg>
 
-        <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
+        <div className="relative z-10 flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="space-y-2 max-w-xl">
+            <p className="text-xs sm:text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
               Devis Rapide
             </p>
             <h2 className="text-2xl sm:text-3xl font-medium text-foreground">
@@ -144,22 +201,27 @@ export function Testimonials() {
             </p>
           </div>
 
-          <div className="relative flex items-center -space-x-2 shrink-0">
+          <motion.div
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className="relative flex items-center -space-x-2 w-full sm:w-auto"
+          >
             <Link
               href="https://safecourtage.fr/devis"
-              className="bg-primary text-base font-medium px-6 h-12 rounded-full text-primary-foreground flex items-center pr-10"
+              className="bg-primary text-sm sm:text-base font-medium px-5 sm:px-6 min-h-12 py-2.5 rounded-full text-primary-foreground flex items-center justify-center text-center pr-8 sm:pr-10 w-full sm:w-auto"
             >
               Obtenez votre devis gratuit en moins de 2 minutes !
             </Link>
             <Link
               href="https://safecourtage.fr/devis"
-              className="bg-primary flex items-center justify-center w-12 h-12 rounded-full text-primary-foreground"
+              aria-label="Obtenir un devis"
+              className="bg-primary flex items-center justify-center w-12 h-12 rounded-full text-primary-foreground shrink-0"
             >
               <ArrowUpRight size={22} />
             </Link>
-          </div>
+          </motion.div>
         </div>
-      </div>
+      </motion.div>
     </section>
   )
 }

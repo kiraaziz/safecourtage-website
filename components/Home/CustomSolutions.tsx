@@ -1,5 +1,8 @@
+"use client"
+
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
+import { motion, type Variants } from "framer-motion"
 
 const SOLUTIONS = [
   {
@@ -44,63 +47,109 @@ const SOLUTIONS = [
   },
 ]
 
+const asideVariants: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+  },
+}
+
+const gridVariants: Variants = {
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: 0.12 },
+  },
+}
+
+const cardVariants: Variants = {
+  hidden: { opacity: 0, y: 32, scale: 0.96 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+  },
+}
+
 export function CustomSolutions() {
   return (
-    <section className="relative overflow-hidden mx-auto max-w-6xl space-y-20 px-4 py-24">
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-5 lg:sticky">
-          <p className="text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
+    <section className="relative overflow-hidden mx-auto max-w-6xl space-y-14 sm:space-y-20 px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+      <div className="grid grid-cols-1 items-start gap-8 sm:gap-12 lg:grid-cols-12">
+        <motion.div
+          variants={asideVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.3 }}
+          className="space-y-4 text-center lg:text-left flex flex-col items-center lg:items-start lg:col-span-5 lg:sticky lg:top-24"
+        >
+          <p className="text-xs sm:text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
             Solutions d'Assurance Personnalisées chez Safe Courtage
           </p>
-          <h2 className="text-3xl font-medium">
+          <h2 className="text-2xl sm:text-3xl font-medium text-foreground">
             Votre Cabinet de Courtage de Confiance
           </h2>
-          <p className="text-sm text-foreground/60 sm:text-base">
+          <p className="text-xs sm:text-sm md:text-base text-foreground/60 leading-relaxed max-w-xl lg:max-w-none">
             Safe Courtage, votre partenaire en assurance de confiance, vous propose une combinaison d'expertise et de solutions sur mesure pour toutes vos préoccupations en matière d'assurance. En tant que cabinet de courtage polyvalent, nous comprenons que le monde de l'assurance peut être complexe, c'est pourquoi nous sommes là pour vous guider
           </p>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-7">
+        <motion.div
+          variants={gridVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+          className="grid grid-cols-1 gap-5 sm:gap-6 sm:grid-cols-2 lg:col-span-7"
+        >
           {SOLUTIONS.map((item) => (
-            <div
+            <motion.div
               key={item.title}
-              className={`relative flex flex-col overflow-hidden rounded-4xl px-8 py-10 ${item.cardStyle}`}
+              variants={cardVariants}
+              whileHover={{ y: -4, transition: { duration: 0.25 } }}
+              className={`group relative flex flex-col overflow-hidden rounded-3xl sm:rounded-4xl px-6 py-8 sm:px-8 sm:py-10 ${item.cardStyle}`}
             >
-              <h3 className="text-xl font-medium text-foreground">
+              <h3 className="relative z-10 text-lg sm:text-xl font-medium text-foreground">
                 {item.title}
               </h3>
-              <p className="text-foreground/70 text-sm mt-3 mb-14 leading-relaxed">
+              <p className="relative z-10 text-foreground/70 text-xs sm:text-sm mt-3 mb-10 sm:mb-14 leading-relaxed">
                 {item.description}
               </p>
 
-              <svg
-                className="fill-primary/20 absolute -right-12 -bottom-24 scale-110 pointer-events-none"
+              <motion.svg
+                whileHover={{ rotate: 10, scale: 1.18 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                className="fill-primary/20 absolute -right-12 -bottom-24 scale-100 sm:scale-110 pointer-events-none"
                 xmlns="http://www.w3.org/2000/svg"
                 width="256"
                 height="256"
                 fill="none"
               >
                 <path d={item.svgPath} />
-              </svg>
+              </motion.svg>
 
-              <div className="relative mt-auto flex items-center -space-x-2">
+              <motion.div
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="relative z-10 mt-auto flex items-center -space-x-2 w-full sm:w-auto"
+              >
                 <Link
                   href={item.href}
-                  className="bg-primary text-base font-medium px-6 h-12 rounded-full text-primary-foreground flex items-center pr-10"
+                  className="bg-primary text-sm sm:text-base font-medium px-5 sm:px-6 h-12 rounded-full text-primary-foreground flex items-center justify-center sm:justify-start pr-8 sm:pr-10 w-full sm:w-auto transition-opacity group-hover:opacity-95"
                 >
                   {item.cta}
                 </Link>
                 <Link
                   href={item.href}
-                  aria-label={item.cta}
-                  className="bg-primary flex items-center justify-center w-12 h-12 rounded-full text-primary-foreground"
+                  aria-label={`${item.cta} - ${item.title}`}
+                  className="bg-primary flex items-center justify-center w-12 h-12 rounded-full text-primary-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 >
-                  <ArrowUpRight size={22} />
+                  <ArrowUpRight size={20} />
                 </Link>
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
     </section>
   )

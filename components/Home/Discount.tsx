@@ -1,3 +1,7 @@
+"use client"
+
+import { motion, type Variants } from "framer-motion"
+
 const DISCOUNTS = [
   {
     percent: "30%",
@@ -37,41 +41,106 @@ const DISCOUNTS = [
   },
 ]
 
+const headerVariants: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+  },
+}
+
+const gridVariants: Variants = {
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: 0.12 },
+  },
+}
+
+const cardVariants: Variants = {
+  hidden: { opacity: 0, y: 30, scale: 0.96 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+  },
+}
+
+const ringVariants: Variants = {
+  hidden: { scale: 0.82, opacity: 0 },
+  visible: {
+    scale: 1,
+    opacity: 1,
+    transition: { duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] },
+  },
+}
+
 export function Discount() {
   return (
-    <section className="relative overflow-hidden mx-auto max-w-6xl space-y-16 px-4 py-24">
-      <div className="mx-auto max-w-3xl space-y-4 text-center flex flex-col items-center">
-        <p className="text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
+    <section className="relative overflow-hidden mx-auto max-w-6xl space-y-12 sm:space-y-16 px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+      <motion.div
+        variants={headerVariants}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.3 }}
+        className="mx-auto max-w-3xl space-y-4 text-center flex flex-col items-center"
+      >
+        <p className="text-xs sm:text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
           Avantages Tarifaires
         </p>
-        <h2 className="text-3xl font-medium sm:text-4xl text-primary">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-primary">
           Les plafonds des remises
         </h2>
-        <p className="text-sm text-foreground/60 sm:text-base">
+        <p className="text-xs sm:text-sm md:text-base text-foreground/60 leading-relaxed max-w-2xl">
           vous profitez des remises sur les cotisations de vos différentes assurances (mutuelle, santé, prévoyance, assurance auto, habitation, emprunteur, …)
         </p>
-      </div>
+      </motion.div>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <motion.div
+        variants={gridVariants}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.15 }}
+        className="grid grid-cols-1 gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-4"
+      >
         {DISCOUNTS.map((item) => (
-          <div
+          <motion.div
             key={item.title}
-            className={`relative flex flex-col items-center text-center overflow-hidden rounded-4xl px-6 py-10 ${item.cardStyle}`}
+            variants={cardVariants}
+            whileHover={{ y: -5, transition: { duration: 0.25 } }}
+            className={`group relative flex flex-col items-center text-center overflow-hidden rounded-3xl sm:rounded-4xl px-5 py-8 sm:px-6 sm:py-10 ${item.cardStyle}`}
           >
-            <div
-              className={`relative flex h-36 w-36 items-center justify-center rounded-full border-8 text-3xl font-bold ${item.ringStyle}`}
+            <motion.div
+              variants={ringVariants}
+              whileHover={{ scale: 1.06, rotate: 4, transition: { duration: 0.3 } }}
+              className={`relative z-10 flex h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 items-center justify-center rounded-full border-6 sm:border-8 text-2xl sm:text-3xl font-bold shrink-0 ${item.ringStyle}`}
             >
               {item.percent}
-            </div>
-            <h3 className="relative mt-6 text-lg font-medium text-foreground">
+            </motion.div>
+
+            <h3 className="relative z-10 mt-5 sm:mt-6 text-base sm:text-lg font-medium text-foreground">
               {item.title}
             </h3>
-            <p className="relative mt-2 text-sm text-foreground/70">
+
+            <p className="relative z-10 mt-2 text-xs sm:text-sm text-foreground/70 leading-relaxed">
               {item.description}
             </p>
-          </div>
+
+            <motion.svg
+              whileHover={{ rotate: 12, scale: 1.2 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="fill-primary/20 absolute -right-12 -bottom-24 scale-100 sm:scale-115 pointer-events-none"
+              xmlns="http://www.w3.org/2000/svg"
+              width="256"
+              height="256"
+              fill="none"
+            >
+              <path d={item.svgPath} />
+            </motion.svg>
+          </motion.div>
         ))}
-      </div>
+      </motion.div>
     </section>
   )
 }
