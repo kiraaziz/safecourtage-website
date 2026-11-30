@@ -10,16 +10,12 @@ import { Footer } from "@/components/global/Footer"
 export default function HomePage() {
   return (
     <>
-      <Header />
-      <main>
-        <Hero />
-        <ValueServices />
-        <BrokerTeam />
-        <CustomSolutions />
-        <Discount />
-        <Testimonials />
-      </main>
-      <Footer />
+      <Hero />
+      <ValueServices />
+      <BrokerTeam />
+      <CustomSolutions />
+      <Discount />
+      <Testimonials />
     </>
   )
 }
