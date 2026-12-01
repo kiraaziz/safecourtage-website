@@ -4,6 +4,19 @@
 
 @theme inline {
   --color-background: var(--background);
+  /* Safe Courtage brand palette */
+  --color-violet: var(--brand-violet);
+  --color-violet-hover: var(--brand-violet-hover);
+  --color-lavender: var(--brand-lavender);
+  --color-lavender-strong: var(--brand-lavender-strong);
+  --color-navy: var(--brand-navy);
+  --color-navy-soft: var(--brand-navy-soft);
+  --color-slate-text: var(--brand-slate);
+  --color-cta: var(--cta);
+  --color-cta-hover: var(--cta-hover);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
@@ -47,40 +60,56 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  /* ── Brand tokens ─────────────────────────────────────────── */
+  --brand-violet: #7c3aed;
+  --brand-violet-hover: #6d28d9;
+  --brand-lavender: #f5f3ff;
+  --brand-lavender-strong: #ede9fe;
+  --brand-navy: #13112e;
+  --brand-navy-soft: #1e1b4b;
+  --brand-slate: #475569;
+  /* CTA: deep indigo-violet, darkening to navy on hover. White text passes WCAG AAA. */
+  --cta: #3e0f8d;
+  --cta-hover: #00105b;
+  --cta-foreground: #ffffff;
+  --success: #0d9488;
+  --success-foreground: #ffffff;
 
-  --primary: oklab(55.471000000000004% 0.09555 -0.13033);
-  --primary-foreground: oklch(0.985 0 0);
+  /* ── shadcn/ui semantic tokens (mapped onto the brand) ───── */
+  --background: #ffffff;
+  --foreground: var(--brand-navy);
+  --card: #ffffff;
+  --card-foreground: var(--brand-navy);
+  --popover: #ffffff;
+  --popover-foreground: var(--brand-navy);
 
-  --secondary: oklch(67.131% 0.15309 40.284);
-  --secondary-foreground: oklch(0.97 0 0)
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --primary: var(--brand-violet);
+  --primary-foreground: #ffffff;
+
+  --secondary: var(--brand-lavender-strong);
+  --secondary-foreground: var(--brand-navy-soft);
+  --muted: #f8fafc;
+  --muted-foreground: var(--brand-slate);
+  --accent: var(--brand-lavender);
+  --accent-foreground: var(--brand-navy-soft);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: var(--brand-violet);
+  --chart-1: var(--brand-violet);
+  --chart-2: var(--success);
+  --chart-3: var(--cta);
+  --chart-4: var(--brand-navy-soft);
+  --chart-5: #a78bfa;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--brand-lavender);
+  --sidebar-foreground: var(--brand-navy);
+  --sidebar-primary: var(--brand-violet);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--brand-lavender-strong);
+  --sidebar-accent-foreground: var(--brand-navy-soft);
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: var(--brand-violet);
 }
 
 @layer base {
@@ -94,6 +123,16 @@
 
   html {
     @apply font-sans;
+  }
+
+  h1,
+  h2 {
+    @apply text-navy;
+  }
+  /* Fieldsets default to min-width:min-content, which makes wide children
+     overflow the viewport on mobile instead of shrinking. */
+  fieldset {
+    min-width: 0;
   }
 }
 

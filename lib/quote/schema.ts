@@ -1,0 +1,156 @@
+/**
+ * Zod schemas for the quote funnel. Shared by the client (per-step validation)
+ * and the `/api/crm/leads` route handler (trust boundary).
+ */
+
+import { z } from "zod"
+import { OFFER_IDS } from "@/lib/fake-comparator"
+import { COVERAGE_LEVELS, INSURANCE_TYPES, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
+
+export const CIVILITIES = ["M.", "Mme"] as const
+
+export const CALLBACK_SLOTS = [
+  { value: "des-que-possible", label: "Dès que possible" },
+  { value: "matin", label: "Matin (9h – 12h)" },
+  { value: "midi", label: "Midi (12h – 14h)" },
+  { value: "apres-midi", label: "Après-midi (14h – 18h)" },
+  { value: "soir", label: "Fin de journée (18h – 20h)" },
+] as const
+const CALLBACK_VALUES = ["des-que-possible", "matin", "midi", "apres-midi", "soir"] as const
+export type CallbackSlot = (typeof CALLBACK_VALUES)[number]
+
+const FR_PHONE = /^(?:(?:\+|00)33|0)[1-9]\d{8}$/
+const POSTAL_CODE = /^(?:0[1-9]|[1-8]\d|9[0-8])\d{3}$/
+
+const MIN_BIRTH_YEAR = 1920
+
+function maxBirthYear(): number {
+  return new Date().getFullYear() - 16
+}
+
+const birthYear = z
+  .string()
+  .trim()
+  .regex(/^\d{4}$/, "Saisissez une année sur 4 chiffres")
+  .refine((value) => {
+    const year = Number(value)
+    return year >= MIN_BIRTH_YEAR && year <= maxBirthYear()
+  }, "Année de naissance invalide")
+
+/* ── Step-level schemas ──────────────────────────────────────────── */
+
+export const subjectStepSchema = z
+  .object({
+    insuranceType: z.enum(INSURANCE_TYPES),
+    beneficiaries: z.string().min(1, "Faites un choix pour continuer"),
+  })
+  .superRefine((value, ctx) => {
+    const allowed = PRODUCTS[value.insuranceType].subject.options.map((option) => option.value)
+    if (!allowed.includes(value.beneficiaries)) {
+      ctx.addIssue({ code: "custom", path: ["beneficiaries"], message: "Faites un choix pour continuer" })
+    }
+  })
+
+export const profileStepSchema = z.object({
+  birthYear,
+  spouseBirthYear: z.union([birthYear, z.literal("")]).optional(),
+  regimeSocial: z.string().min(1, "Sélectionnez une option"),
+  postalCode: z.string().trim().regex(POSTAL_CODE, "Code postal invalide (5 chiffres)"),
+})
+
+export const coverageNeedsSchema = z.record(z.string(), z.enum(COVERAGE_LEVELS))
+
+export const contactStepSchema = z.object({
+  civility: z.enum(CIVILITIES, { message: "Sélectionnez une civilité" }),
+  firstName: z.string().trim().min(2, "Prénom requis").max(60),
+  lastName: z.string().trim().min(2, "Nom requis").max(60),
+  email: z.email("Adresse email invalide").max(120),
+  phone: z
+    .string()
+    .transform((value) => value.replace(/[\s.-]/g, ""))
+    .pipe(z.string().regex(FR_PHONE, "Numéro de téléphone invalide")),
+  preferredCallback: z.enum(CALLBACK_VALUES, { message: "Choisissez un créneau" }),
+  consent: z.literal(true, { message: "Votre accord est nécessaire pour être recontacté" }),
+})
+
+/* ── Cross-field rules that depend on the product ────────────────── */
+
+type ProfileForRefine = { regimeSocial: string; spouseBirthYear?: string | undefined }
+
+export function refineProfileForProduct(
+  insuranceType: InsuranceType,
+  beneficiaries: string,
+  profile: ProfileForRefine,
+  ctx: z.RefinementCtx,
+  pathPrefix: (string | number)[] = [],
+): void {
+  const product = PRODUCTS[insuranceType]
+  if (!product.situation.options.some((option) => option.value === profile.regimeSocial)) {
+    ctx.addIssue({ code: "custom", path: [...pathPrefix, "regimeSocial"], message: "Sélectionnez une option" })
+  }
+  if (requiresSpouse(insuranceType, beneficiaries) && !profile.spouseBirthYear) {
+    ctx.addIssue({
+      code: "custom",
+      path: [...pathPrefix, "spouseBirthYear"],
+      message: "Année de naissance du conjoint requise",
+    })
+  }
+}
+
+export function refineCoverageForProduct(
+  insuranceType: InsuranceType,
+  coverageNeeds: Record<string, string>,
+  ctx: z.RefinementCtx,
+  path: (string | number)[],
+): void {
+  const expected = PRODUCTS[insuranceType].coverage.map((category) => category.key)
+  const received = Object.keys(coverageNeeds)
+  const matches = expected.length === received.length && expected.every((key) => key in coverageNeeds)
+  if (!matches) {
+    ctx.addIssue({ code: "custom", path, message: "Besoins de couverture incomplets" })
+  }
+}
+
+/* ── Full submission (client → /api/crm/leads) ───────────────────── */
+
+export const leadSubmissionBaseSchema = z.object({
+    lead: contactStepSchema.extend({
+      postalCode: profileStepSchema.shape.postalCode,
+    }),
+    quoteRequest: z.object({
+      insuranceType: z.enum(INSURANCE_TYPES),
+      beneficiaries: z.string().min(1),
+      profile: profileStepSchema.pick({ birthYear: true, spouseBirthYear: true, regimeSocial: true }),
+      coverageNeeds: coverageNeedsSchema,
+    }),
+    /** Absent on the first submission (lead captured before results are shown). */
+    selectedPlanId: z.enum(OFFER_IDS).optional(),
+    /** Reference returned by the first submission; resent when a plan is chosen so the CRM can upsert. */
+    reference: z
+      .string()
+      .regex(/^SC-[A-Z0-9]{4,12}-[A-Z0-9]{4}$/)
+      .optional(),
+    /** Honeypot: hidden from humans; a non-empty value marks a bot. */
+    website: z.string().max(200).optional(),
+  })
+
+export const leadSubmissionSchema = leadSubmissionBaseSchema
+  .superRefine((value, ctx) => {
+    const { insuranceType, beneficiaries, profile, coverageNeeds } = value.quoteRequest
+    const subject = subjectStepSchema.safeParse({ insuranceType, beneficiaries })
+    if (!subject.success) {
+      ctx.addIssue({ code: "custom", path: ["quoteRequest", "beneficiaries"], message: "Choix invalide" })
+    }
+    refineProfileForProduct(insuranceType, beneficiaries, profile, ctx, ["quoteRequest", "profile"])
+    refineCoverageForProduct(insuranceType, coverageNeeds, ctx, ["quoteRequest", "coverageNeeds"])
+  })
+
+export type LeadSubmission = z.infer<typeof leadSubmissionSchema>
+export type LeadSubmissionInput = z.input<typeof leadSubmissionSchema>
+export type LeadPayloadInput = Omit<LeadSubmissionInput, "selectedPlanId" | "reference" | "website">
+
+/* ── API response contract ───────────────────────────────────────── */
+
+export type LeadApiResponse =
+  | { status: "success"; reference: string }
+  | { status: "error"; message: string; fieldErrors?: Record<string, string[]> }

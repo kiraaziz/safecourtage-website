@@ -62,7 +62,7 @@ export function Hero() {
               </motion.p>
               <motion.h1
                 variants={heroItemVariants}
-                className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight max-w-2xl text-primary leading-tight"
+                className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight max-w-2xl text-navy leading-tight"
               >
                 Safe Courtage vous offre une gamme complète de services en assurance.
               </motion.h1>
@@ -79,15 +79,15 @@ export function Hero() {
                 className="group flex items-center justify-start mt-6 sm:mt-8 -space-x-2"
               >
                 <Link
-                  href="https://safecourtage.fr/devis"
-                  className="bg-primary text-base sm:text-xl font-medium px-6 sm:px-8 h-12 sm:h-14 rounded-full text-primary-foreground pr-10 sm:pr-12 flex items-center justify-center transition-opacity group-hover:opacity-95"
+                  href="/devis"
+                  className="bg-cta hover:bg-cta-hover transition-colors text-base sm:text-xl font-medium px-6 sm:px-8 h-12 sm:h-14 rounded-full text-cta-foreground pr-10 sm:pr-12 flex items-center justify-center transition-opacity group-hover:opacity-95"
                 >
                   Demander Devis
                 </Link>
                 <Link
-                  href="https://safecourtage.fr/devis"
+                  href="/devis"
                   aria-label="Demander un devis"
-                  className="bg-primary flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full text-primary-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  className="bg-cta hover:bg-cta-hover transition-colors flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full text-cta-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 >
                   <ArrowUpRight className="w-5 h-5 sm:w-7 sm:h-7" />
                 </Link>

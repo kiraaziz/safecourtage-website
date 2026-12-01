@@ -90,7 +90,7 @@ export function Testimonials() {
         <p className="text-xs sm:text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
           Avis Clients
         </p>
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-primary">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-navy">
           Témoignage
         </h2>
         <p className="text-sm sm:text-base text-foreground/60 max-w-2xl">
@@ -207,15 +207,15 @@ export function Testimonials() {
             className="relative flex items-center -space-x-2 w-full sm:w-auto"
           >
             <Link
-              href="https://safecourtage.fr/devis"
-              className="bg-primary text-sm sm:text-base font-medium px-5 sm:px-6 min-h-12 py-2.5 rounded-full text-primary-foreground flex items-center justify-center text-center pr-8 sm:pr-10 w-full sm:w-auto"
+              href="/devis"
+              className="bg-cta hover:bg-cta-hover transition-colors text-sm sm:text-base font-medium px-5 sm:px-6 min-h-12 py-2.5 rounded-full text-cta-foreground flex items-center justify-center text-center pr-8 sm:pr-10 w-full sm:w-auto"
             >
               Obtenez votre devis gratuit en moins de 2 minutes !
             </Link>
             <Link
-              href="https://safecourtage.fr/devis"
+              href="/devis"
               aria-label="Obtenir un devis"
-              className="bg-primary flex items-center justify-center w-12 h-12 rounded-full text-primary-foreground shrink-0"
+              className="bg-cta hover:bg-cta-hover transition-colors flex items-center justify-center w-12 h-12 rounded-full text-cta-foreground shrink-0"
             >
               <ArrowUpRight size={22} />
             </Link>

@@ -89,7 +89,7 @@ export function Discount() {
         <p className="text-xs sm:text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
           Avantages Tarifaires
         </p>
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-primary">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-navy">
           Les plafonds des remises
         </h2>
         <p className="text-xs sm:text-sm md:text-base text-foreground/60 leading-relaxed max-w-2xl">

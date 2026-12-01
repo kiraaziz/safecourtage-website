@@ -55,7 +55,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             >
               <motion.h1
                 variants={itemVariants}
-                className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight max-w-2xl text-primary leading-tight"
+                className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight max-w-2xl text-navy leading-tight"
               >
                 {page.title}
               </motion.h1>
@@ -74,14 +74,14 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
               >
                 <Link
                   href={page.href}
-                  className="bg-primary text-base sm:text-xl font-medium px-6 sm:px-8 h-12 sm:h-14 rounded-full text-primary-foreground pr-10 sm:pr-12 flex items-center justify-center transition-opacity group-hover:opacity-95"
+                  className="bg-cta hover:bg-cta-hover transition-colors text-base sm:text-xl font-medium px-6 sm:px-8 h-12 sm:h-14 rounded-full text-cta-foreground pr-10 sm:pr-12 flex items-center justify-center transition-opacity group-hover:opacity-95"
                 >
                   Obtenir un devis
                 </Link>
                 <Link
                   href={page.href}
                   aria-label="Obtenir un devis"
-                  className="bg-primary flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full text-primary-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  className="bg-cta hover:bg-cta-hover transition-colors flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full text-cta-foreground shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 >
                   <ArrowUpRight className="w-5 h-5 sm:w-7 sm:h-7" />
                 </Link>
@@ -237,14 +237,14 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           >
             <Link
               href={page.href}
-              className="bg-primary text-sm sm:text-base font-medium px-5 sm:px-6 min-h-12 py-2.5 rounded-full text-primary-foreground flex items-center justify-center text-center pr-8 sm:pr-10 w-full sm:w-auto"
+              className="bg-cta hover:bg-cta-hover transition-colors text-sm sm:text-base font-medium px-5 sm:px-6 min-h-12 py-2.5 rounded-full text-cta-foreground flex items-center justify-center text-center pr-8 sm:pr-10 w-full sm:w-auto"
             >
               {shared.cta.label}
             </Link>
             <Link
               href={page.href}
               aria-label="Obtenir un devis"
-              className="bg-primary flex items-center justify-center w-12 h-12 rounded-full text-primary-foreground shrink-0"
+              className="bg-cta hover:bg-cta-hover transition-colors flex items-center justify-center w-12 h-12 rounded-full text-cta-foreground shrink-0"
             >
               <ArrowUpRight size={22} />
             </Link>
@@ -283,7 +283,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
           <p className="text-xs sm:text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
             Avis Clients
           </p>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-primary">Témoignage</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-navy">Témoignage</h2>
         </motion.div>
 
         <motion.div
@@ -342,7 +342,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             <p className="text-xs sm:text-sm font-medium text-primary bg-primary/10 w-max px-4 py-1 rounded-full">
               FAQ
             </p>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-primary">Questions fréquentes</h2>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-navy">Questions fréquentes</h2>
           </motion.div>
 
           <motion.div

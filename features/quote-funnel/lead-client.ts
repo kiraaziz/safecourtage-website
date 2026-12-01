@@ -1,0 +1,68 @@
+"use client"
+
+import { z } from "zod"
+import type { OfferId } from "@/lib/fake-comparator"
+import { type LeadApiResponse, type LeadPayloadInput, leadSubmissionBaseSchema } from "@/lib/quote/schema"
+
+/**
+ * Hand-off between the funnel and `/devis/resultats`.
+ * Stored in sessionStorage (tab-scoped, same-origin) so no personal data ends up in the URL.
+ */
+
+const STORAGE_KEY = "safecourtage:quote-result"
+
+const storedResultSchema = z.object({
+  reference: z.string().min(1),
+  payload: leadSubmissionBaseSchema.pick({ lead: true, quoteRequest: true }),
+})
+export type StoredQuoteResult = z.infer<typeof storedResultSchema>
+
+export function saveQuoteResult(result: { reference: string; payload: LeadPayloadInput }): void {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(result))
+  } catch {
+    // Storage unavailable (private mode quota…): results page will send the visitor back to the funnel.
+  }
+}
+
+export function readQuoteResult(): StoredQuoteResult | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY)
+    if (!raw) return null
+    const parsed = storedResultSchema.safeParse(JSON.parse(raw))
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+function isLeadApiResponse(value: unknown): value is LeadApiResponse {
+  if (typeof value !== "object" || value === null || !("status" in value)) return false
+  if (value.status === "success") return "reference" in value && typeof value.reference === "string"
+  if (value.status === "error") return "message" in value && typeof value.message === "string"
+  return false
+}
+
+export type PostLeadResult = { status: "success"; reference: string } | { status: "error"; message: string }
+
+export async function postLead(
+  payload: LeadPayloadInput,
+  options: { selectedPlanId?: OfferId; reference?: string; website?: string } = {},
+): Promise<PostLeadResult> {
+  try {
+    const response = await fetch("/api/crm/leads", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, ...options }),
+    })
+    const json: unknown = await response.json().catch(() => null)
+    if (isLeadApiResponse(json)) {
+      return json.status === "success"
+        ? { status: "success", reference: json.reference }
+        : { status: "error", message: json.message }
+    }
+    return { status: "error", message: "Une erreur est survenue." }
+  } catch {
+    return { status: "error", message: "Connexion impossible. Vérifiez votre réseau et réessayez." }
+  }
+}

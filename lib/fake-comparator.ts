@@ -1,0 +1,209 @@
+/**
+ * Fake (simulated) insurance comparator.
+ *
+ * Deterministic, pure and dependency-free: the same input always yields the
+ * same three offers, so the client preview and the server-side recomputation
+ * in `/api/crm/leads` always agree.
+ *
+ * To plug in a real tarificator later, implement the `Comparator` type below
+ * (e.g. an async function calling the partner API) and swap the export used by
+ * `features/quote-funnel` and `server/crm`.
+ */
+
+import {
+  COVERAGE_LEVEL_LABELS,
+  COVERAGE_LEVELS,
+  type CoverageLevel,
+  type InsuranceType,
+  PRODUCTS,
+} from "@/lib/quote/products"
+
+export const OFFER_IDS = ["essentielle", "equilibre", "integrale"] as const
+export type OfferId = (typeof OFFER_IDS)[number]
+
+export type ComparatorInput = {
+  insuranceType: InsuranceType
+  beneficiaries: string
+  birthYear: number
+  spouseBirthYear?: number
+  regimeSocial: string
+  postalCode: string
+  coverageNeeds: Record<string, CoverageLevel>
+  /** Year used to compute ages — injected to keep the function pure. */
+  referenceYear: number
+}
+
+export type OfferCoverage = {
+  key: string
+  label: string
+  level: CoverageLevel
+  levelLabel: string
+  /** Human-readable guarantee, e.g. "150%" for santé or "Étendu" for auto. */
+  display: string
+}
+
+export type SimulatedOffer = {
+  id: OfferId
+  name: string
+  tagline: string
+  monthlyPrice: number
+  recommended: boolean
+  coverage: OfferCoverage[]
+  highlights: string[]
+  simulated: true
+}
+
+export type Comparator = (input: ComparatorInput) => SimulatedOffer[]
+
+type TierDefinition = {
+  id: OfferId
+  name: string
+  tagline: string
+  levelShift: -1 | 0 | 1
+  priceFactor: number
+  highlights: string[]
+}
+
+const TIERS: readonly TierDefinition[] = [
+  {
+    id: "essentielle",
+    name: "Formule Essentielle",
+    tagline: "L'essentiel au meilleur prix",
+    levelShift: -1,
+    priceFactor: 0.88,
+    highlights: ["Tiers payant", "Sans délai de carence", "Résiliable à tout moment"],
+  },
+  {
+    id: "equilibre",
+    name: "Formule Équilibre",
+    tagline: "Le meilleur rapport garanties / prix",
+    levelShift: 0,
+    priceFactor: 1,
+    highlights: ["Tiers payant", "Assistance 24h/24", "Conseiller dédié", "Résiliable à tout moment"],
+  },
+  {
+    id: "integrale",
+    name: "Formule Intégrale",
+    tagline: "Une protection maximale",
+    levelShift: 1,
+    priceFactor: 1.15,
+    highlights: ["Tiers payant", "Assistance 24h/24", "Conseiller dédié", "Garanties bien-être incluses"],
+  },
+]
+
+/** Relative cost of each coverage level. */
+const LEVEL_WEIGHT: Record<CoverageLevel, number> = { eco: 0.8, moyen: 1, renforce: 1.25, max: 1.55 }
+
+const SUBJECT_FACTOR: Record<InsuranceType, Record<string, number>> = {
+  sante: { moi: 1, couple: 1.9, enfants: 1.55, famille: 2.4 },
+  auto: { citadine: 0.9, berline: 1.15, utilitaire: 1.25, "deux-roues": 0.7 },
+  habitation: { appartement: 1, maison: 1.45, location: 0.75, "residence-secondaire": 1.1 },
+  rcpro: { conseil: 1, batiment: 1.8, commerce: 1.2, sante: 1.35 },
+}
+
+const SITUATION_FACTOR: Record<InsuranceType, Record<string, number>> = {
+  sante: { general: 1, tns: 1.08, retraite: 1.15, "alsace-moselle": 0.82 },
+  auto: { "jeune-conducteur": 1.65, experimente: 1, "bonus-max": 0.82, malusse: 1.45 },
+  habitation: {
+    "proprietaire-occupant": 1,
+    "proprietaire-non-occupant": 0.7,
+    locataire: 0.85,
+    colocataire: 0.8,
+  },
+  rcpro: { "micro-entreprise": 0.85, "eurl-sasu": 1, "sarl-sas": 1.2, "profession-liberale": 1.1 },
+}
+
+const HIGH_COST_DEPARTMENTS = new Set(["75", "92", "93", "94"])
+const MID_COST_DEPARTMENTS = new Set(["06", "13", "69", "78", "91", "95"])
+
+function clampLevelIndex(index: number): number {
+  return Math.min(COVERAGE_LEVELS.length - 1, Math.max(0, index))
+}
+
+function shiftLevel(level: CoverageLevel, shift: number): CoverageLevel {
+  const index = clampLevelIndex(COVERAGE_LEVELS.indexOf(level) + shift)
+  return COVERAGE_LEVELS[index] ?? level
+}
+
+function ageFactor(input: ComparatorInput): number {
+  const ages = [input.birthYear, input.spouseBirthYear]
+    .filter((year): year is number => typeof year === "number")
+    .map((year) => Math.max(0, input.referenceYear - year))
+  const averageAge = ages.reduce((sum, age) => sum + age, 0) / Math.max(1, ages.length)
+
+  switch (input.insuranceType) {
+    case "sante":
+      return 0.75 + Math.max(0, averageAge - 20) * 0.018
+    case "auto":
+      if (averageAge < 25) return 1.3
+      if (averageAge >= 70) return 1.15
+      return 1
+    default:
+      return 1
+  }
+}
+
+function regionFactor(postalCode: string): number {
+  const department = postalCode.slice(0, 2)
+  if (HIGH_COST_DEPARTMENTS.has(department)) return 1.12
+  if (MID_COST_DEPARTMENTS.has(department)) return 1.06
+  return 1
+}
+
+/** Small deterministic variation (±3%) so nearby profiles don't look identical. */
+function jitter(seed: string): number {
+  let hash = 0
+  for (const char of seed) {
+    hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  }
+  return 0.97 + (hash % 61) / 1000
+}
+
+function roundPrice(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
+export const simulateOffers: Comparator = (input) => {
+  const product = PRODUCTS[input.insuranceType]
+  const subject = SUBJECT_FACTOR[input.insuranceType][input.beneficiaries] ?? 1
+  const situation = SITUATION_FACTOR[input.insuranceType][input.regimeSocial] ?? 1
+  const profileFactor =
+    product.basePrice *
+    subject *
+    situation *
+    ageFactor(input) *
+    regionFactor(input.postalCode) *
+    jitter(`${input.insuranceType}|${input.postalCode}|${input.birthYear}`)
+
+  return TIERS.map((tier) => {
+    const coverage: OfferCoverage[] = product.coverage.map((category) => {
+      const desired = input.coverageNeeds[category.key] ?? "moyen"
+      const level = shiftLevel(desired, tier.levelShift)
+      return {
+        key: category.key,
+        label: category.label,
+        level,
+        levelLabel: COVERAGE_LEVEL_LABELS[level],
+        display: product.levelDisplay[level],
+      }
+    })
+
+    const coverageWeight =
+      coverage.reduce((sum, item) => sum + LEVEL_WEIGHT[item.level], 0) / Math.max(1, coverage.length)
+
+    return {
+      id: tier.id,
+      name: tier.name,
+      tagline: tier.tagline,
+      monthlyPrice: roundPrice(profileFactor * coverageWeight * tier.priceFactor),
+      recommended: tier.id === "equilibre",
+      coverage,
+      highlights: tier.highlights,
+      simulated: true,
+    }
+  })
+}
+
+export function formatMonthlyPrice(value: number): string {
+  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(value)
+}

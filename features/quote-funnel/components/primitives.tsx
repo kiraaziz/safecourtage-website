@@ -1,0 +1,199 @@
+"use client"
+
+import { cn } from "cn"
+import {
+  Baby,
+  Bike,
+  Briefcase,
+  Building2,
+  Car,
+  CarFront,
+  Castle,
+  Hammer,
+  Heart,
+  Home,
+  Info,
+  KeyRound,
+  Laptop,
+  type LucideIcon,
+  Shield,
+  Stethoscope,
+  Store,
+  Truck,
+  User,
+  Users,
+} from "lucide-react"
+import type { ComponentProps, ReactNode } from "react"
+import type { OptionIcon } from "@/lib/quote/products"
+
+export const OPTION_ICONS: Record<OptionIcon, LucideIcon> = {
+  user: User,
+  heart: Heart,
+  baby: Baby,
+  users: Users,
+  car: Car,
+  "car-front": CarFront,
+  bike: Bike,
+  truck: Truck,
+  building: Building2,
+  home: Home,
+  key: KeyRound,
+  castle: Castle,
+  briefcase: Briefcase,
+  laptop: Laptop,
+  hammer: Hammer,
+  store: Store,
+  stethoscope: Stethoscope,
+  shield: Shield,
+}
+
+export function FieldError({ id, message }: { id: string; message: string | undefined }) {
+  if (!message) return null
+  return (
+    <p id={id} role="alert" className="mt-1 text-xs font-medium text-destructive">
+      {message}
+    </p>
+  )
+}
+
+export function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
+  return (
+    <label htmlFor={htmlFor} className="mb-1 block text-xs font-semibold text-navy sm:text-sm">
+      {children}
+    </label>
+  )
+}
+
+export function TextField({
+  id,
+  label,
+  error,
+  className,
+  ...props
+}: ComponentProps<"input"> & { id: string; label: string; error?: string }) {
+  const errorId = `${id}-error`
+  return (
+    <div className={className}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        className="h-11 w-full rounded-xl border border-input bg-white px-3.5 text-base text-navy shadow-xs outline-none transition placeholder:text-slate-text/60 focus-visible:border-violet focus-visible:ring-3 focus-visible:ring-violet/20 aria-invalid:border-destructive aria-invalid:ring-destructive/15"
+        {...props}
+      />
+      <FieldError id={errorId} message={error} />
+    </div>
+  )
+}
+
+export function CtaButton({ className, children, ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      className={cn(
+        "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-cta px-6 sm:h-12 sm:px-7 text-base font-semibold text-cta-foreground shadow-sm shadow-cta/20 outline-none transition-colors hover:bg-cta-hover focus-visible:ring-3 focus-visible:ring-cta/40 disabled:cursor-not-allowed disabled:opacity-60",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function GhostButton({ className, children, ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      className={cn(
+        "inline-flex h-11 items-center justify-center gap-2 rounded-full px-3 text-sm sm:h-12 sm:px-5 font-semibold text-slate-text outline-none transition-colors hover:bg-lavender hover:text-violet focus-visible:ring-3 focus-visible:ring-violet/30",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function SimulationNotice({ className }: { className?: string }) {
+  return (
+    <div
+      role="note"
+      className={cn(
+        "flex items-start gap-3 rounded-2xl border border-violet/15 bg-lavender px-4 py-3 text-xs leading-relaxed text-slate-text sm:text-sm",
+        className,
+      )}
+    >
+      <Info className="mt-0.5 size-4 shrink-0 text-violet" aria-hidden />
+      <p>
+        <span className="font-semibold text-navy">Tarifs indicatifs.</span> Les prix et niveaux de remboursement
+        affichés sont des estimations simulées, destinées à une première comparaison. Ils seront confirmés par un
+        conseiller Safe Courtage avant toute souscription.
+      </p>
+    </div>
+  )
+}
+
+type ChoiceCardProps = {
+  name: string
+  value: string
+  checked: boolean
+  onSelect: (value: string) => void
+  label: string
+  description?: string
+  icon?: LucideIcon
+  size?: "lg" | "sm"
+}
+
+/** Native radio wrapped in a visual card: keyboard + screen reader support for free. */
+export function ChoiceCard({ name, value, checked, onSelect, label, description, icon: Icon, size = "lg" }: ChoiceCardProps) {
+  return (
+    <label
+      className={cn(
+        "group relative flex cursor-pointer items-center gap-4 rounded-2xl border-2 bg-white text-left transition-all",
+        "has-focus-visible:ring-3 has-focus-visible:ring-violet/30",
+        size === "lg" ? "flex-col justify-center gap-2 px-2 py-3 text-center sm:p-4" : "px-3 py-2.5 pr-9 sm:px-4 sm:py-3",
+        checked
+          ? "border-violet bg-lavender shadow-md shadow-violet/10"
+          : "border-border hover:border-violet/40 hover:bg-lavender/60",
+      )}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        onChange={() => onSelect(value)}
+        className="sr-only"
+      />
+      {Icon && (
+        <span
+          className={cn(
+            "flex shrink-0 items-center justify-center rounded-xl transition-colors",
+            size === "lg" ? "size-10 sm:size-12" : "size-9",
+            checked ? "bg-violet text-white" : "bg-lavender-strong text-violet",
+          )}
+          aria-hidden
+        >
+          <Icon className={size === "lg" ? "size-5 sm:size-6" : "size-4"} />
+        </span>
+      )}
+      <span className="min-w-0">
+        <span className={cn("block font-semibold leading-tight text-navy", size === "lg" ? "text-sm sm:text-base" : "text-sm")}>
+          {label}
+        </span>
+        {description && (
+          <span className="mt-1 hidden text-xs text-slate-text sm:block sm:text-sm">{description}</span>
+        )}
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          "absolute right-3 size-4 rounded-full border-2 transition",
+          size === "lg" ? "top-2.5 right-2.5 size-3.5 sm:top-3 sm:right-3 sm:size-4" : "top-1/2 -translate-y-1/2",
+          checked ? "border-violet bg-violet ring-2 ring-white ring-inset" : "border-slate-300",
+        )}
+      />
+    </label>
+  )
+}
