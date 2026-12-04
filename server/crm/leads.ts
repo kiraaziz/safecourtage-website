@@ -2,6 +2,7 @@ import "server-only"
 
 import { z } from "zod"
 import { type SimulatedOffer, simulateOffers } from "@/lib/fake-comparator"
+import { type Attribution, deriveChannel, type LeadChannel } from "@/lib/attribution"
 import type { LeadSubmission } from "@/lib/quote/schema"
 
 /* ── Environment (validated once, lazily) ────────────────────────── */
@@ -32,6 +33,10 @@ export type CrmLeadPayload = {
   /** `comparator-viewed` = lead captured, results shown; `plan-selected` = visitor chose a formula. */
   stage: "comparator-viewed" | "plan-selected"
   submittedAt: string
+  /** Lead source, computed server-side from `attribution`: filter on it in the CRM. */
+  channel: LeadChannel
+  /** Raw source data. Keep `gclid` to upload offline conversions to Google Ads. */
+  attribution: Attribution
   lead: {
     civility: string
     firstName: string
@@ -61,7 +66,7 @@ export function buildCrmPayload(
   reference: string,
   now: Date = new Date(),
 ): CrmLeadPayload {
-  const { lead, quoteRequest, selectedPlanId } = submission
+  const { lead, quoteRequest, selectedPlanId, attribution = {} } = submission
   const offers = simulateOffers({
     insuranceType: quoteRequest.insuranceType,
     beneficiaries: quoteRequest.beneficiaries,
@@ -80,6 +85,8 @@ export function buildCrmPayload(
     reference,
     stage: selectedPlan ? "plan-selected" : "comparator-viewed",
     submittedAt: now.toISOString(),
+    channel: deriveChannel(attribution),
+    attribution,
     lead: {
       civility: lead.civility,
       firstName: lead.firstName,

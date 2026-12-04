@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server"
+import { after, NextResponse } from "next/server"
 import { z } from "zod"
 import { type LeadApiResponse, leadSubmissionSchema } from "@/lib/quote/schema"
 import { buildCrmPayload, forwardLeadToCrm, makeReference } from "@/server/crm/leads"
+import { sendLeadAlert } from "@/server/notifications/lead-alert"
 
 const MAX_BODY_BYTES = 16_000
 
@@ -36,7 +37,8 @@ export async function POST(request: Request): Promise<NextResponse<LeadApiRespon
   }
 
   const reference = parsed.data.reference ?? makeReference()
-  const result = await forwardLeadToCrm(buildCrmPayload(parsed.data, reference))
+  const payload = buildCrmPayload(parsed.data, reference)
+  const result = await forwardLeadToCrm(payload)
   if (result.status === "failed") {
     console.error("[crm] lead forwarding failed:", result.reason)
     return NextResponse.json(
@@ -44,6 +46,9 @@ export async function POST(request: Request): Promise<NextResponse<LeadApiRespon
       { status: 502 },
     )
   }
+
+  // Lead is safely in the CRM: email the sales inbox after the response, so the visitor never waits on SMTP.
+  after(() => sendLeadAlert(payload))
 
   return NextResponse.json(
     { status: "success", reference: result.reference },

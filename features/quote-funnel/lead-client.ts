@@ -2,6 +2,7 @@
 
 import { z } from "zod"
 import type { OfferId } from "@/lib/fake-comparator"
+import { readAttribution } from "@/features/attribution/attribution-store"
 import { type LeadApiResponse, type LeadPayloadInput, leadSubmissionBaseSchema } from "@/lib/quote/schema"
 
 /**
@@ -53,7 +54,7 @@ export async function postLead(
     const response = await fetch("/api/crm/leads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payload, ...options }),
+      body: JSON.stringify({ ...payload, ...options, attribution: readAttribution() }),
     })
     const json: unknown = await response.json().catch(() => null)
     if (isLeadApiResponse(json)) {

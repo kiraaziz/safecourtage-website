@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Bricolage_Grotesque, Inter } from "next/font/google"
 import { MotionProvider } from "@/components/global/MotionProvider"
+import { AttributionCapture } from "@/features/attribution/AttributionCapture"
 import "./globals.css"
 
 const inter = Inter({
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={`${inter.variable} ${bricolage.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
+        <AttributionCapture />
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

@@ -4,6 +4,7 @@
  */
 
 import { z } from "zod"
+import { attributionSchema } from "@/lib/attribution"
 import { OFFER_IDS } from "@/lib/fake-comparator"
 import { COVERAGE_LEVELS, INSURANCE_TYPES, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
 
@@ -130,6 +131,8 @@ export const leadSubmissionBaseSchema = z.object({
       .string()
       .regex(/^SC-[A-Z0-9]{4,12}-[A-Z0-9]{4}$/)
       .optional(),
+    /** Where the visitor came from (Google Ads click id, UTM tags…), captured in the browser. */
+    attribution: attributionSchema.optional(),
     /** Honeypot: hidden from humans; a non-empty value marks a bot. */
     website: z.string().max(200).optional(),
   })
@@ -147,7 +150,7 @@ export const leadSubmissionSchema = leadSubmissionBaseSchema
 
 export type LeadSubmission = z.infer<typeof leadSubmissionSchema>
 export type LeadSubmissionInput = z.input<typeof leadSubmissionSchema>
-export type LeadPayloadInput = Omit<LeadSubmissionInput, "selectedPlanId" | "reference" | "website">
+export type LeadPayloadInput = Omit<LeadSubmissionInput, "selectedPlanId" | "reference" | "website" | "attribution">
 
 /* ── API response contract ───────────────────────────────────────── */
 
