@@ -6,7 +6,7 @@ export const pages = [
       "Comparez rapidement jusqu'à 300 devis d'assurance santé en deux minutes.",
       "Économisez jusqu'à 478 € en comparant les offres de mutuelle santé !"
     ],
-    "href": "https://safecourtage.fr/devis-sante",
+    "href": "/devis?type=sante",
     "cta": "Comparez les mutuelles santé",
     "image": "https://safecourtage.fr/wp-content/uploads/2023/12/26432793_insurance_set_4-removebg-preview.png",
     "banner": "https://safecourtage.fr/wp-content/uploads/2023/11/group-healthcare-workers-greeting-financial-advisor-during-meeting-office-focus-is-young-doctor-scaled.jpg",

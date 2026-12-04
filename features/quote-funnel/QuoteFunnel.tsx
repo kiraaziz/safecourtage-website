@@ -1,166 +1,249 @@
 "use client"
 
-import { cn } from "cn"
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowLeft, ArrowRight, Loader2, Sparkles } from "lucide-react"
-import { type FormEvent, useEffect, useRef } from "react"
-import type { InsuranceType } from "@/lib/quote/products"
+import { ArrowLeft, ArrowRight, BadgeCheck, CircleHelp, Loader2, Sparkles } from "lucide-react"
+import { type FormEvent, type ReactNode, useEffect, useRef } from "react"
+import type { ProductConfig } from "@/lib/quote/products"
 import { ContactStep } from "./components/ContactStep"
 import { NeedsStep } from "./components/NeedsStep"
-import { ProfileStep } from "./components/ProfileStep"
-import { CtaButton, GhostButton } from "./components/primitives"
-import { SubjectStep } from "./components/SubjectStep"
-import { STEPS, type StepNumber, useQuoteFunnel } from "./use-quote-funnel"
+import { CtaButton } from "./components/primitives"
+import {
+  BirthQuestion,
+  PostalQuestion,
+  ProductQuestion,
+  SituationQuestion,
+  SubjectQuestion,
+} from "./components/Questions"
+import { AUTO_ADVANCE, type QuestionId, STEPS } from "./questions"
+import { type FunnelPreset, type QuoteFunnelApi, useQuoteFunnel } from "./use-quote-funnel"
 
-const STEP_TITLES: Record<Exclude<StepNumber, 1>, string> = {
-  2: "Votre profil & situation",
-  3: "Vos besoins de couverture",
-  4: "Où recevoir vos résultats ?",
+type QuestionCopy = { title: string; why: string }
+
+function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse: boolean): QuestionCopy {
+  const isHealth = product.type === "sante"
+  switch (question) {
+    case "product":
+      return {
+        title: "Quelle assurance souhaitez-vous comparer ?",
+        why: "Chaque assurance a ses propres critères : nous adaptons les questions suivantes à votre choix.",
+      }
+    case "subject":
+      return {
+        title: product.subject.title,
+        why: isHealth
+          ? "Le nombre de personnes couvertes détermine le type de formule et son tarif."
+          : "Cette information permet de sélectionner les formules adaptées à votre besoin.",
+      }
+    case "birth":
+      return {
+        title: needsSpouse ? "Quelles sont vos années de naissance ?" : "Quelle est votre année de naissance ?",
+        why: "L'âge fait partie des principaux critères utilisés par les assureurs pour calculer un tarif.",
+      }
+    case "situation":
+      return {
+        title: `Quel est votre ${product.situation.label.toLowerCase()} ?`,
+        why: isHealth
+          ? "Votre régime détermine les remboursements de base de la Sécurité sociale, et donc le complément utile."
+          : "Votre situation permet d'ajuster les garanties et le tarif à votre profil.",
+      }
+    case "postal":
+      return {
+        title: "Quel est votre code postal ?",
+        why: "Les tarifs varient selon la zone géographique, notamment en raison du coût local des prestations.",
+      }
+    case "needs":
+      return {
+        title: "Quel niveau de garanties souhaitez-vous ?",
+        why: "Choisissez un niveau par poste. Vous pourrez encore l'ajuster sur la page de résultats.",
+      }
+    case "contact":
+      return {
+        title: "Dernière étape : où recevoir vos formules ?",
+        why: "Un conseiller Safe Courtage confirme votre tarif. Vos données sont chiffrées et jamais revendues.",
+      }
+  }
+}
+
+function QuestionBody({ question, funnel }: { question: QuestionId; funnel: QuoteFunnelApi }): ReactNode {
+  switch (question) {
+    case "product":
+      return <ProductQuestion funnel={funnel} />
+    case "subject":
+      return <SubjectQuestion funnel={funnel} />
+    case "birth":
+      return <BirthQuestion funnel={funnel} />
+    case "situation":
+      return <SituationQuestion funnel={funnel} />
+    case "postal":
+      return <PostalQuestion funnel={funnel} />
+    case "needs":
+      return <NeedsStep funnel={funnel} />
+    case "contact":
+      return <ContactStep funnel={funnel} />
+  }
+}
+
+/** Choice questions show "Continuer" only once answered (keyboard users, or coming back). */
+function hasAnswer(funnel: QuoteFunnelApi): boolean {
+  const { question, state } = funnel
+  if (question === "subject") return state.beneficiaries !== ""
+  if (question === "situation") return state.profile.regimeSocial !== ""
+  return question === "product" && state.productChosen
 }
 
 /**
- * Viewport-fitting card: the header (progress) and footer (navigation) stay
- * pinned; only the step body scrolls, and only if a very small screen needs it.
+ * Comparator funnel, one question per screen: single-choice answers advance on tap,
+ * the progress bar stays pinned to the bottom of the viewport.
  */
-export function QuoteFunnel({ initialType = "sante", className }: { initialType?: InsuranceType; className?: string }) {
-  const funnel = useQuoteFunnel(initialType)
-  const { state, product, next, back, submit } = funnel
+export function QuoteFunnel({ preset }: { preset: FunnelPreset }) {
+  const funnel = useQuoteFunnel(preset)
+  const { state, product, needsSpouse, flow, question, step, isLast, next, back, submit } = funnel
+  const formRef = useRef<HTMLFormElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const lastStep = useRef(state.step)
+  const lastQuestion = useRef(question)
 
-  // On step change: reset the body scroll and move focus to the new title.
+  // New question: back to top, focus its title (skipped when the question focuses an input itself).
   useEffect(() => {
-    if (lastStep.current === state.step) return
-    lastStep.current = state.step
-    bodyRef.current?.scrollTo({ top: 0 })
-    headingRef.current?.focus({ preventScroll: true })
-  }, [state.step])
+    if (lastQuestion.current === question) return
+    lastQuestion.current = question
+    window.scrollTo({ top: 0 })
+    if (!formRef.current?.querySelector("[autofocus]")) headingRef.current?.focus({ preventScroll: true })
+  }, [question])
 
-  // On failed validation: bring the first invalid field into view inside the card.
+  // Failed validation: bring the first invalid field into view.
   const firstError = Object.keys(state.errors)[0]
   useEffect(() => {
     if (!firstError) return
-    const field = bodyRef.current?.querySelector<HTMLElement>(`#${firstError}, [name="${firstError}"]`)
+    const field = formRef.current?.querySelector<HTMLElement>(`#${firstError}, [name="${firstError}"]`)
     field?.focus({ preventScroll: true })
     field?.scrollIntoView({ block: "center", behavior: "smooth" })
   }, [firstError])
 
-  const title = state.step === 1 ? product.subject.title : STEP_TITLES[state.step]
-  const progress = (state.step / STEPS.length) * 100
+  const copy = questionCopy(question, product, needsSpouse)
   const isBusy = state.submission.status === "submitting" || state.submission.status === "redirecting"
+  const showContinue = !AUTO_ADVANCE.has(question) || hasAnswer(funnel)
+  const progress = ((state.index + 1) / flow.length) * 100
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (isBusy) return
-    if (state.step === 4) void submit()
+    if (isLast) void submit()
     else next()
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={onSubmit}
-      aria-busy={isBusy}
-      className={cn(
-        "relative flex flex-col overflow-hidden rounded-3xl border border-border bg-white shadow-xl shadow-navy/5 sm:rounded-4xl",
-        className,
-      )}
-    >
-      {/* Progress header */}
-      <div className="shrink-0 border-b border-border px-4 pt-4 pb-3 sm:px-8">
-        <div className="flex items-center justify-between gap-4 text-xs sm:text-sm">
-          <p className="font-semibold text-violet">
-            Étape {state.step} sur {STEPS.length}
-          </p>
-          <p className="text-slate-text">{STEPS[state.step - 1]?.label}</p>
-        </div>
-        <div
-          className="mt-2 h-1.5 overflow-hidden rounded-full bg-lavender-strong sm:h-2"
-          role="progressbar"
-          aria-label="Progression du devis"
-          aria-valuemin={1}
-          aria-valuemax={STEPS.length}
-          aria-valuenow={state.step}
-        >
-          <motion.div
-            className="h-full rounded-full bg-violet"
-            initial={false}
-            animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          />
-        </div>
-      </div>
-
-      {/* Step body */}
-      <div ref={bodyRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-8 sm:py-5">
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="mb-3 text-xl font-bold tracking-tight outline-none sm:mb-4 sm:text-2xl"
-        >
-          {title}
-        </h2>
+    <div className="flex flex-1 flex-col">
+      <form
+        ref={formRef}
+        noValidate
+        onSubmit={onSubmit}
+        aria-busy={isBusy}
+        className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-10"
+      >
+        {state.index === 0 ? (
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-violet/15 bg-lavender px-4 py-3 sm:mb-8">
+            <BadgeCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
+            <div>
+              <p className="text-sm font-bold text-navy sm:text-base">Gratuit, sans frais et sans engagement.</p>
+              <p className="text-xs text-slate-text sm:text-sm">
+                Comparez nos formules en 2 minutes, un conseiller confirme ensuite votre tarif.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={back}
+            disabled={isBusy}
+            className="-ml-2 mb-3 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-slate-text transition-colors hover:text-violet focus-visible:ring-3 focus-visible:ring-violet/30 focus-visible:outline-none sm:mb-5"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            Retour
+          </button>
+        )}
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={state.step}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
+            key={question}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
-            {state.step === 1 && <SubjectStep funnel={funnel} />}
-            {state.step === 2 && <ProfileStep funnel={funnel} />}
-            {state.step === 3 && <NeedsStep funnel={funnel} />}
-            {state.step === 4 && <ContactStep funnel={funnel} />}
+            <h2
+              ref={headingRef}
+              tabIndex={-1}
+              className="mb-5 text-xl font-bold tracking-tight outline-none sm:mb-6 sm:text-2xl"
+            >
+              {copy.title}
+            </h2>
+
+            <QuestionBody question={question} funnel={funnel} />
+
+            {state.submission.status === "error" && (
+              <p role="alert" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                {state.submission.message}
+              </p>
+            )}
+
+            {showContinue && (
+              <CtaButton type="submit" disabled={isBusy} className="mt-6 w-full whitespace-nowrap sm:w-auto">
+                {isLast ? (
+                  isBusy ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" aria-hidden />
+                      Calcul en cours…
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="size-4" aria-hidden />
+                      Voir mes formules
+                    </>
+                  )
+                ) : (
+                  <>
+                    Continuer
+                    <ArrowRight className="size-4" aria-hidden />
+                  </>
+                )}
+              </CtaButton>
+            )}
+
+            <div className="mt-8 max-w-xl">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-violet">
+                <CircleHelp className="size-4" aria-hidden />
+                Pourquoi cette question ?
+              </p>
+              <p className="mt-1 text-sm text-slate-text">{copy.why}</p>
+            </div>
           </motion.div>
         </AnimatePresence>
+      </form>
 
-        {state.submission.status === "error" && (
-          <p role="alert" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
-            {state.submission.message}
+      {/* Progress, pinned to the bottom of the screen */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3 sm:px-6">
+          <p className="shrink-0 text-xs text-slate-text sm:text-sm">
+            <span className="font-semibold text-navy">Étape {step}/{STEPS.length}</span>
+            <span className="hidden sm:inline"> · {STEPS[step - 1]?.label}</span>
           </p>
-        )}
+          <div
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-lavender-strong"
+            role="progressbar"
+            aria-label="Progression du devis"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress)}
+          >
+            <motion.div
+              className="h-full rounded-full bg-violet"
+              initial={false}
+              animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </div>
+        </div>
       </div>
-
-      {/* Navigation — always visible */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border bg-white px-4 py-3 sm:px-8 sm:py-4">
-        {state.step > 1 ? (
-          <GhostButton type="button" onClick={back} disabled={isBusy}>
-            <ArrowLeft className="size-4" aria-hidden />
-            Retour
-          </GhostButton>
-        ) : (
-          <p className="text-[11px] leading-snug text-slate-text sm:text-xs">
-            Gratuit
-            <br className="sm:hidden" />
-            <span className="hidden sm:inline"> · </span>
-            sans engagement
-          </p>
-        )}
-
-        <CtaButton type="submit" disabled={isBusy} className="whitespace-nowrap">
-          {state.step === 4 ? (
-            isBusy ? (
-              <>
-                <Loader2 className="size-4 animate-spin" aria-hidden />
-                Calcul en cours…
-              </>
-            ) : (
-              <>
-                <Sparkles className="size-4" aria-hidden />
-                Voir mes formules
-              </>
-            )
-          ) : (
-            <>
-              {state.step === 1 ? "Obtenir mon tarif" : "Continuer"}
-              <ArrowRight className="size-4" aria-hidden />
-            </>
-          )}
-        </CtaButton>
-      </div>
-    </form>
+    </div>
   )
 }

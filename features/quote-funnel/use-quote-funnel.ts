@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useCallback, useReducer } from "react"
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import type { z } from "zod"
 import { type CoverageLevel, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
 import {
@@ -14,16 +14,11 @@ import {
   subjectStepSchema,
 } from "@/lib/quote/schema"
 import { postLead, saveQuoteResult } from "./lead-client"
+import { pickErrors, QUESTION_STEP, type QuestionId, questionFlow, type StepNumber } from "./questions"
 
 export const RESULTS_PATH = "/devis/resultats"
-
-export const STEPS = [
-  { id: 1, label: "Profil" },
-  { id: 2, label: "Situation" },
-  { id: 3, label: "Besoins" },
-  { id: 4, label: "Coordonnées" },
-] as const
-export type StepNumber = (typeof STEPS)[number]["id"]
+/** Lets the visitor see their pick highlighted before the next question slides in. */
+const AUTO_ADVANCE_DELAY_MS = 220
 
 export type ProfileForm = { birthYear: string; spouseBirthYear: string; regimeSocial: string; postalCode: string }
 export type ContactForm = {
@@ -44,8 +39,10 @@ export type SubmissionState =
   | { status: "error"; message: string }
 
 export type FunnelState = {
-  step: StepNumber
+  index: number
   insuranceType: InsuranceType
+  /** False until the visitor explicitly picks a product (nothing looks pre-selected). */
+  productChosen: boolean
   beneficiaries: string
   profile: ProfileForm
   coverageNeeds: Record<string, CoverageLevel>
@@ -54,13 +51,13 @@ export type FunnelState = {
   submission: SubmissionState
 }
 
-type Action =
+export type Action =
   | { type: "setInsuranceType"; value: InsuranceType }
   | { type: "setBeneficiaries"; value: string }
   | { type: "setProfile"; field: keyof ProfileForm; value: string }
   | { type: "setCoverage"; key: string; value: CoverageLevel }
   | { type: "setContact"; patch: Partial<ContactForm> }
-  | { type: "goTo"; step: StepNumber }
+  | { type: "goTo"; index: number }
   | { type: "setErrors"; errors: Record<string, string> }
   | { type: "setSubmission"; submission: SubmissionState }
 
@@ -68,11 +65,12 @@ function defaultCoverage(type: InsuranceType): Record<string, CoverageLevel> {
   return Object.fromEntries(PRODUCTS[type].coverage.map((category) => [category.key, "moyen" as const]))
 }
 
-export function createInitialState(insuranceType: InsuranceType): FunnelState {
+export function createInitialState({ insuranceType, beneficiaries }: FunnelPreset): FunnelState {
   return {
-    step: 1,
+    index: 0,
     insuranceType,
-    beneficiaries: "",
+    productChosen: false,
+    beneficiaries: beneficiaries ?? "",
     profile: { birthYear: "", spouseBirthYear: "", regimeSocial: "", postalCode: "" },
     coverageNeeds: defaultCoverage(insuranceType),
     contact: {
@@ -100,10 +98,11 @@ function withoutError(errors: Record<string, string>, ...keys: string[]): Record
 function reducer(state: FunnelState, action: Action): FunnelState {
   switch (action.type) {
     case "setInsuranceType":
-      if (action.value === state.insuranceType) return state
+      if (action.value === state.insuranceType) return state.productChosen ? state : { ...state, productChosen: true }
       return {
         ...state,
         insuranceType: action.value,
+        productChosen: true,
         beneficiaries: "",
         profile: { ...state.profile, regimeSocial: "", spouseBirthYear: "" },
         coverageNeeds: defaultCoverage(action.value),
@@ -127,7 +126,7 @@ function reducer(state: FunnelState, action: Action): FunnelState {
         submission: state.submission.status === "error" ? { status: "idle" } : state.submission,
       }
     case "goTo":
-      return { ...state, step: action.step, errors: {} }
+      return { ...state, index: action.index, errors: {} }
     case "setErrors":
       return { ...state, errors: action.errors }
     case "setSubmission":
@@ -144,30 +143,37 @@ function issuesToErrors(issues: readonly z.core.$ZodIssue[]): Record<string, str
   return errors
 }
 
-function validateStep(state: FunnelState): Record<string, string> {
-  if (state.step === 1) {
-    const result = subjectStepSchema.safeParse({
-      insuranceType: state.insuranceType,
-      beneficiaries: state.beneficiaries,
-    })
-    return result.success ? {} : issuesToErrors(result.error.issues)
+/** Runs the schema owning the question and keeps only the errors of its own fields. */
+export function validateQuestion(state: FunnelState, question: QuestionId): Record<string, string> {
+  switch (question) {
+    case "subject": {
+      const result = subjectStepSchema.safeParse({
+        insuranceType: state.insuranceType,
+        beneficiaries: state.beneficiaries,
+      })
+      return result.success ? {} : pickErrors(question, issuesToErrors(result.error.issues))
+    }
+    case "birth":
+    case "situation":
+    case "postal": {
+      const schema = profileStepSchema.superRefine((profile, ctx) =>
+        refineProfileForProduct(state.insuranceType, state.beneficiaries, profile, ctx),
+      )
+      const needsSpouse = requiresSpouse(state.insuranceType, state.beneficiaries)
+      const result = schema.safeParse({
+        ...state.profile,
+        spouseBirthYear: needsSpouse ? state.profile.spouseBirthYear : "",
+      })
+      return result.success ? {} : pickErrors(question, issuesToErrors(result.error.issues))
+    }
+    case "contact": {
+      const result = contactStepSchema.safeParse(state.contact)
+      return result.success ? {} : issuesToErrors(result.error.issues)
+    }
+    case "product":
+    case "needs":
+      return {}
   }
-  if (state.step === 2) {
-    const schema = profileStepSchema.superRefine((profile, ctx) =>
-      refineProfileForProduct(state.insuranceType, state.beneficiaries, profile, ctx),
-    )
-    const needsSpouse = requiresSpouse(state.insuranceType, state.beneficiaries)
-    const result = schema.safeParse({
-      ...state.profile,
-      spouseBirthYear: needsSpouse ? state.profile.spouseBirthYear : "",
-    })
-    return result.success ? {} : issuesToErrors(result.error.issues)
-  }
-  if (state.step === 4) {
-    const result = contactStepSchema.safeParse(state.contact)
-    return result.success ? {} : issuesToErrors(result.error.issues)
-  }
-  return {}
 }
 
 function toPayload(state: FunnelState, needsSpouse: boolean): LeadPayloadInput | null {
@@ -197,27 +203,57 @@ function toPayload(state: FunnelState, needsSpouse: boolean): LeadPayloadInput |
   }
 }
 
-export function useQuoteFunnel(initialType: InsuranceType) {
+/** What the entry link already answered. */
+export type FunnelPreset = { insuranceType: InsuranceType; askProduct: boolean; beneficiaries?: string }
+
+export function useQuoteFunnel(preset: FunnelPreset) {
   const router = useRouter()
-  const [state, dispatch] = useReducer(reducer, initialType, createInitialState)
+  const [state, dispatch] = useReducer(reducer, preset, createInitialState)
+  const skipProduct = !preset.askProduct
+  const skipSubject = preset.beneficiaries !== undefined
+  const flow = useMemo(() => questionFlow({ product: skipProduct, subject: skipSubject }), [skipProduct, skipSubject])
   const product = PRODUCTS[state.insuranceType]
   const needsSpouse = requiresSpouse(state.insuranceType, state.beneficiaries)
+  const question: QuestionId = flow[state.index] ?? "contact"
+  const step: StepNumber = QUESTION_STEP[question]
+  const isLast = state.index === flow.length - 1
+
+  // Pending auto-advance timer: cancelled on unmount or when the visitor navigates manually.
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearTimer = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+  }, [])
+  useEffect(() => clearTimer, [clearTimer])
 
   const next = useCallback(() => {
-    const errors = validateStep(state)
+    clearTimer()
+    const errors = validateQuestion(state, question)
     if (Object.keys(errors).length > 0) {
       dispatch({ type: "setErrors", errors })
       return
     }
-    if (state.step < 4) dispatch({ type: "goTo", step: (state.step + 1) as StepNumber })
-  }, [state])
+    if (!isLast) dispatch({ type: "goTo", index: state.index + 1 })
+  }, [state, question, isLast, clearTimer])
+
+  /** Apply a single-choice answer, then move on (the choice is valid by construction). */
+  const choose = useCallback(
+    (action: Action) => {
+      dispatch(action)
+      clearTimer()
+      const target = state.index + 1
+      timer.current = setTimeout(() => dispatch({ type: "goTo", index: target }), AUTO_ADVANCE_DELAY_MS)
+    },
+    [state.index, clearTimer],
+  )
 
   const back = useCallback(() => {
-    if (state.step > 1) dispatch({ type: "goTo", step: (state.step - 1) as StepNumber })
-  }, [state.step])
+    clearTimer()
+    if (state.index > 0) dispatch({ type: "goTo", index: state.index - 1 })
+  }, [state.index, clearTimer])
 
   const submit = useCallback(async () => {
-    const errors = validateStep(state)
+    const errors = validateQuestion(state, "contact")
     if (Object.keys(errors).length > 0) {
       dispatch({ type: "setErrors", errors })
       return
@@ -236,7 +272,7 @@ export function useQuoteFunnel(initialType: InsuranceType) {
     router.push(RESULTS_PATH)
   }, [state, needsSpouse, router])
 
-  return { state, dispatch, product, needsSpouse, next, back, submit }
+  return { state, dispatch, product, needsSpouse, flow, question, step, isLast, next, choose, back, submit }
 }
 
 export type QuoteFunnelApi = ReturnType<typeof useQuoteFunnel>

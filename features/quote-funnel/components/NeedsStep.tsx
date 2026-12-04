@@ -8,10 +8,7 @@ export function NeedsStep({ funnel }: { funnel: QuoteFunnelApi }) {
   const { state, dispatch, product } = funnel
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-slate-text">
-        Choisissez votre niveau de garantie pour chaque poste. Vous pourrez l'ajuster sur la page de résultats.
-      </p>
+    <div>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
         {product.coverage.map((category) => {
           const current = state.coverageNeeds[category.key] ?? "moyen"

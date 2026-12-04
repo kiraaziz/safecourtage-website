@@ -61,7 +61,6 @@ type TierDefinition = {
   tagline: string
   levelShift: -1 | 0 | 1
   priceFactor: number
-  highlights: string[]
 }
 
 const TIERS: readonly TierDefinition[] = [
@@ -71,7 +70,6 @@ const TIERS: readonly TierDefinition[] = [
     tagline: "L'essentiel au meilleur prix",
     levelShift: -1,
     priceFactor: 0.88,
-    highlights: ["Tiers payant", "Sans délai de carence", "Résiliable à tout moment"],
   },
   {
     id: "equilibre",
@@ -79,7 +77,6 @@ const TIERS: readonly TierDefinition[] = [
     tagline: "Le meilleur rapport garanties / prix",
     levelShift: 0,
     priceFactor: 1,
-    highlights: ["Tiers payant", "Assistance 24h/24", "Conseiller dédié", "Résiliable à tout moment"],
   },
   {
     id: "integrale",
@@ -87,7 +84,6 @@ const TIERS: readonly TierDefinition[] = [
     tagline: "Une protection maximale",
     levelShift: 1,
     priceFactor: 1.15,
-    highlights: ["Tiers payant", "Assistance 24h/24", "Conseiller dédié", "Garanties bien-être incluses"],
   },
 ]
 
@@ -98,6 +94,12 @@ const SUBJECT_FACTOR: Record<InsuranceType, Record<string, number>> = {
   sante: { moi: 1, couple: 1.9, enfants: 1.55, famille: 2.4 },
   auto: { citadine: 0.9, berline: 1.15, utilitaire: 1.25, "deux-roues": 0.7 },
   habitation: { appartement: 1, maison: 1.45, location: 0.75, "residence-secondaire": 1.1 },
+  emprunteur: {
+    "residence-principale": 1,
+    "residence-secondaire": 1.05,
+    "investissement-locatif": 0.95,
+    changement: 0.9,
+  },
   rcpro: { conseil: 1, batiment: 1.8, commerce: 1.2, sante: 1.35 },
 }
 
@@ -110,6 +112,7 @@ const SITUATION_FACTOR: Record<InsuranceType, Record<string, number>> = {
     locataire: 0.85,
     colocataire: 0.8,
   },
+  emprunteur: { salarie: 1, fonctionnaire: 0.92, independant: 1.15, "sans-activite": 1.3 },
   rcpro: { "micro-entreprise": 0.85, "eurl-sasu": 1, "sarl-sas": 1.2, "profession-liberale": 1.1 },
 }
 
@@ -138,6 +141,9 @@ function ageFactor(input: ComparatorInput): number {
       if (averageAge < 25) return 1.3
       if (averageAge >= 70) return 1.15
       return 1
+    case "emprunteur":
+      // Borrower cover is mostly driven by age (death and disability risk).
+      return 0.6 + Math.max(0, averageAge - 20) * 0.035
     default:
       return 1
   }
@@ -175,7 +181,7 @@ export const simulateOffers: Comparator = (input) => {
     regionFactor(input.postalCode) *
     jitter(`${input.insuranceType}|${input.postalCode}|${input.birthYear}`)
 
-  return TIERS.map((tier) => {
+  return TIERS.map((tier, tierIndex) => {
     const coverage: OfferCoverage[] = product.coverage.map((category) => {
       const desired = input.coverageNeeds[category.key] ?? "moyen"
       const level = shiftLevel(desired, tier.levelShift)
@@ -198,7 +204,7 @@ export const simulateOffers: Comparator = (input) => {
       monthlyPrice: roundPrice(profileFactor * coverageWeight * tier.priceFactor),
       recommended: tier.id === "equilibre",
       coverage,
-      highlights: tier.highlights,
+      highlights: [...(product.tierHighlights[tierIndex] ?? [])],
       simulated: true,
     }
   })

@@ -4,7 +4,7 @@
  * comparator and the server-side validation of `/api/crm/leads`.
  */
 
-export const INSURANCE_TYPES = ["sante", "auto", "habitation", "rcpro"] as const
+export const INSURANCE_TYPES = ["sante", "auto", "habitation", "emprunteur", "rcpro"] as const
 export type InsuranceType = (typeof INSURANCE_TYPES)[number]
 
 export const COVERAGE_LEVELS = ["eco", "moyen", "renforce", "max"] as const
@@ -37,6 +37,8 @@ export type OptionIcon =
   | "store"
   | "stethoscope"
   | "shield"
+  | "landmark"
+  | "repeat"
 
 export type ChoiceOption = {
   value: string
@@ -78,6 +80,8 @@ export type ProductConfig = {
   levelDisplay: Record<CoverageLevel, string>
   /** Base monthly price (€) used by the fake comparator. */
   basePrice: number
+  /** Selling points shown on each simulated formula (Essentielle, Équilibre, Intégrale). */
+  tierHighlights: readonly [readonly string[], readonly string[], readonly string[]]
 }
 
 export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
@@ -115,6 +119,11 @@ export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
     ],
     levelDisplay: { eco: "100%", moyen: "150%", renforce: "250%", max: "400%" },
     basePrice: 38,
+    tierHighlights: [
+      ["Tiers payant", "Sans délai de carence", "Résiliable après un an"],
+      ["Tiers payant", "Assistance 24h/24", "Conseiller dédié", "Résiliable après un an"],
+      ["Tiers payant", "Assistance 24h/24", "Conseiller dédié", "Médecines douces incluses"],
+    ],
   },
   auto: {
     type: "auto",
@@ -150,6 +159,11 @@ export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
     ],
     levelDisplay: { eco: "Essentiel", moyen: "Standard", renforce: "Étendu", max: "Tous risques" },
     basePrice: 32,
+    tierHighlights: [
+      ["Responsabilité civile incluse", "Assistance panne", "Résiliable après un an"],
+      ["Assistance 0 km", "Bris de glace inclus", "Conseiller dédié", "Résiliable après un an"],
+      ["Assistance 0 km", "Véhicule de prêt", "Garantie du conducteur", "Conseiller dédié"],
+    ],
   },
   habitation: {
     type: "habitation",
@@ -185,6 +199,51 @@ export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
     ],
     levelDisplay: { eco: "Essentiel", moyen: "Standard", renforce: "Étendu", max: "Premium" },
     basePrice: 14,
+    tierHighlights: [
+      ["Responsabilité civile vie privée", "Assistance 24h/24", "Résiliable après un an"],
+      ["Rééquipement à neuf", "Assistance 24h/24", "Conseiller dédié", "Résiliable après un an"],
+      ["Rééquipement à neuf", "Objets de valeur", "Dommages électriques", "Conseiller dédié"],
+    ],
+  },
+  emprunteur: {
+    type: "emprunteur",
+    label: "Assurance emprunteur",
+    shortLabel: "Emprunteur",
+    icon: "landmark",
+    subject: {
+      title: "Quel est votre projet ?",
+      subtitle: "Votre projet immobilier détermine les garanties exigées par la banque.",
+      options: [
+        { value: "residence-principale", label: "Résidence principale", description: "Achat de votre logement", icon: "home" },
+        { value: "residence-secondaire", label: "Résidence secondaire", description: "Logement occasionnel", icon: "castle" },
+        { value: "investissement-locatif", label: "Investissement locatif", description: "Bien mis en location", icon: "key" },
+        { value: "changement", label: "Changer d'assurance", description: "Prêt déjà en cours", icon: "repeat" },
+      ],
+    },
+    situation: {
+      label: "Statut professionnel",
+      options: [
+        { value: "salarie", label: "Salarié du privé" },
+        { value: "fonctionnaire", label: "Fonctionnaire" },
+        { value: "independant", label: "Indépendant / profession libérale" },
+        { value: "sans-activite", label: "Retraité ou sans activité" },
+      ],
+    },
+    birthYearLabel: "Année de naissance",
+    subjectsWithSpouse: [],
+    coverage: [
+      { key: "decesPtia", label: "Décès & PTIA", description: "Perte totale et irréversible d'autonomie" },
+      { key: "invalidite", label: "Invalidité (IPT / IPP)", description: "Invalidité permanente totale ou partielle" },
+      { key: "incapacite", label: "Incapacité (ITT)", description: "Arrêt de travail temporaire" },
+      { key: "perteEmploi", label: "Perte d'emploi", description: "Chômage, garantie optionnelle" },
+    ],
+    levelDisplay: { eco: "Socle", moyen: "Standard", renforce: "Étendu", max: "Sur-mesure" },
+    basePrice: 24,
+    tierHighlights: [
+      ["Décès & PTIA", "Changement possible à tout moment", "Attestation pour la banque"],
+      ["Équivalence de garanties vérifiée", "Décès, PTIA, IPT & ITT", "Conseiller dédié"],
+      ["Toutes garanties y compris IPP", "Perte d'emploi en option", "Conseiller dédié"],
+    ],
   },
   rcpro: {
     type: "rcpro",
@@ -220,6 +279,11 @@ export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
     ],
     levelDisplay: { eco: "Essentiel", moyen: "Standard", renforce: "Étendu", max: "Premium" },
     basePrice: 29,
+    tierHighlights: [
+      ["RC professionnelle", "Attestation immédiate", "Résiliable chaque année"],
+      ["RC professionnelle", "Défense pénale et recours", "Conseiller dédié"],
+      ["RC professionnelle", "Défense pénale et recours", "Perte d'exploitation", "Conseiller dédié"],
+    ],
   },
 }
 

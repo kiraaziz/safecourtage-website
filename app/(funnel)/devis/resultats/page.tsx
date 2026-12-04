@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function ResultatsPage() {
   return (
-    <div className="-mt-18 bg-linear-to-b from-lavender via-white to-white pt-18 sm:-mt-20 sm:pt-20">
+    <div className="flex-1 bg-linear-to-b from-lavender via-white to-white">
       <section className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-8 lg:px-8">
         <ComparatorResults />
       </section>

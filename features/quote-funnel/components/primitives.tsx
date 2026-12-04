@@ -14,8 +14,10 @@ import {
   Home,
   Info,
   KeyRound,
+  Landmark,
   Laptop,
   type LucideIcon,
+  Repeat,
   Shield,
   Stethoscope,
   Store,
@@ -45,6 +47,8 @@ export const OPTION_ICONS: Record<OptionIcon, LucideIcon> = {
   store: Store,
   stethoscope: Stethoscope,
   shield: Shield,
+  landmark: Landmark,
+  repeat: Repeat,
 }
 
 export function FieldError({ id, message }: { id: string; message: string | undefined }) {
@@ -126,7 +130,7 @@ export function SimulationNotice({ className }: { className?: string }) {
     >
       <Info className="mt-0.5 size-4 shrink-0 text-violet" aria-hidden />
       <p>
-        <span className="font-semibold text-navy">Tarifs indicatifs.</span> Les prix et niveaux de remboursement
+        <span className="font-semibold text-navy">Tarifs indicatifs.</span> Les prix et niveaux de garanties
         affichés sont des estimations simulées, destinées à une première comparaison. Ils seront confirmés par un
         conseiller Safe Courtage avant toute souscription.
       </p>
@@ -139,23 +143,43 @@ type ChoiceCardProps = {
   value: string
   checked: boolean
   onSelect: (value: string) => void
+  /**
+   * Mouse/touch pick only (also fires when the option is already selected).
+   * Keyboard arrows only change the value, so keyboard users are never jumped ahead.
+   */
+  onPick?: (value: string) => void
   label: string
   description?: string
   icon?: LucideIcon
   size?: "lg" | "sm"
+  className?: string
 }
 
 /** Native radio wrapped in a visual card: keyboard + screen reader support for free. */
-export function ChoiceCard({ name, value, checked, onSelect, label, description, icon: Icon, size = "lg" }: ChoiceCardProps) {
+export function ChoiceCard({
+  name,
+  value,
+  checked,
+  onSelect,
+  onPick,
+  label,
+  description,
+  icon: Icon,
+  size = "lg",
+  className,
+}: ChoiceCardProps) {
   return (
     <label
       className={cn(
         "group relative flex cursor-pointer items-center gap-4 rounded-2xl border-2 bg-white text-left transition-all",
         "has-focus-visible:ring-3 has-focus-visible:ring-violet/30",
-        size === "lg" ? "flex-col justify-center gap-2 px-2 py-3 text-center sm:p-4" : "px-3 py-2.5 pr-9 sm:px-4 sm:py-3",
+        size === "lg"
+          ? "min-h-28 flex-col justify-center gap-2.5 px-3 py-4 text-center sm:min-h-36 sm:gap-3 sm:p-5"
+          : "min-h-14 px-4 py-3 pr-10",
         checked
           ? "border-violet bg-lavender shadow-md shadow-violet/10"
           : "border-border hover:border-violet/40 hover:bg-lavender/60",
+        className,
       )}
     >
       <input
@@ -164,18 +188,22 @@ export function ChoiceCard({ name, value, checked, onSelect, label, description,
         value={value}
         checked={checked}
         onChange={() => onSelect(value)}
+        // detail > 0 ⇒ real pointer click; keyboard-synthesised clicks have detail === 0.
+        onClick={(event) => {
+          if (event.detail > 0) onPick?.(value)
+        }}
         className="sr-only"
       />
       {Icon && (
         <span
           className={cn(
             "flex shrink-0 items-center justify-center rounded-xl transition-colors",
-            size === "lg" ? "size-10 sm:size-12" : "size-9",
+            size === "lg" ? "size-11 sm:size-14" : "size-9",
             checked ? "bg-violet text-white" : "bg-lavender-strong text-violet",
           )}
           aria-hidden
         >
-          <Icon className={size === "lg" ? "size-5 sm:size-6" : "size-4"} />
+          <Icon className={size === "lg" ? "size-5 sm:size-7" : "size-4"} />
         </span>
       )}
       <span className="min-w-0">
