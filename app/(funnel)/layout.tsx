@@ -14,9 +14,9 @@ export default function FunnelLayout({ children }: { children: ReactNode }) {
           <Link href="/" className="shrink-0" aria-label="Safe Courtage – retour à l'accueil">
             {/* biome-ignore lint/performance/noImgElement: same remote logo as the site header (no remotePatterns configured) */}
             <img
-              src="https://safecourtage.fr/wp-content/uploads/2023/01/logo-2.png"
+              src="/brand/safe-courtage-logo.png"
               alt="Safe Courtage"
-              className="h-8 w-auto object-contain sm:h-9"
+              className="h-9 w-auto object-contain sm:h-10"
             />
           </Link>
           <a
@@ -29,7 +29,7 @@ export default function FunnelLayout({ children }: { children: ReactNode }) {
           </a>
         </div>
       </header>
-      <main className="flex flex-1 flex-col bg-white">{children}</main>
+      <main className="flex flex-1 flex-col bg-page">{children}</main>
     </>
   )
 }

@@ -173,9 +173,10 @@ export function QuoteFunnel({ preset }: { preset: FunnelPreset }) {
             <h2
               ref={headingRef}
               tabIndex={-1}
-              className="mb-5 text-xl font-bold tracking-tight outline-none sm:mb-6 sm:text-2xl"
+              className="mb-6 text-3xl leading-[1.05] font-extrabold outline-none sm:mb-8 sm:text-5xl"
             >
-              {copy.title}
+              {/* non-breaking hyphen: "souhaitez-vous" never splits across lines */}
+              {copy.title.replace(/-/g, "‑")}
             </h2>
 
             <QuestionBody question={question} funnel={funnel} />
@@ -228,7 +229,7 @@ export function QuoteFunnel({ preset }: { preset: FunnelPreset }) {
             <span className="hidden sm:inline"> · {STEPS[step - 1]?.label}</span>
           </p>
           <div
-            className="h-1.5 flex-1 overflow-hidden rounded-full bg-lavender-strong"
+            className="h-2.5 flex-1 overflow-hidden rounded-full bg-lavender-strong"
             role="progressbar"
             aria-label="Progression du devis"
             aria-valuemin={0}

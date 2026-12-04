@@ -1,233 +1,107 @@
-"use client"
-
-import { FormEvent } from "react"
 import Link from "next/link"
-import { Mail, ArrowUpRight } from "lucide-react"
-import { motion, type Variants } from "framer-motion"
+import { Phone } from "lucide-react"
+import { Logo } from "@/components/global/Logo"
+import { SITE } from "@/lib/site"
+
+const COLUMNS = [
+  {
+    title: "Particuliers",
+    links: [
+      { label: "Mutuelle santé", href: "/mutuelle-sante" },
+      { label: "Assurance emprunteur", href: "/assurance-emprunteur" },
+      { label: "Assurance habitation", href: "/assurance-habitation" },
+      { label: "Assurance auto", href: "/assurance_auto" },
+      { label: "Prévoyance", href: "/assurance-prevoyance" },
+    ],
+  },
+  {
+    title: "Professionnels",
+    links: [
+      { label: "Prévoyance TNS", href: "/prevoyance-tns" },
+      { label: "Mutuelle collective", href: "/mutuelle-collective" },
+      { label: "Véhicule pro, VTC, taxi", href: "/assurance-vehicule-pro" },
+    ],
+  },
+  {
+    title: "Le cabinet",
+    links: [
+      { label: "Qui sommes-nous", href: "/a-propos" },
+      { label: "Guides pratiques", href: "/blog" },
+      { label: "Contact", href: "/contact" },
+      { label: "Mentions légales", href: "/mentions-legales" },
+    ],
+  },
+] as const
 
 const SOCIAL_LINKS = [
   { label: "Facebook", href: "https://www.facebook.com/profile.php?id=100093246155390" },
-  { label: "Twitter", href: "https://twitter.com/SafeCourtageFr" },
   { label: "LinkedIn", href: "https://www.linkedin.com/company/safe-courtage-officielle" },
   { label: "Instagram", href: "https://www.instagram.com/safe_courtage_officielle/" },
-]
+] as const
 
-const PRIMARY_LINKS = [
-  { label: "Accueil", href: "https://safecourtage.fr/" },
-  { label: "Devis", href: "https://safecourtage.fr/devis" },
-  { label: "Contact", href: "https://safecourtage.fr/contact" },
-  { label: "À propos", href: "https://safecourtage.fr/a-propos" },
-]
-
-const OFFER_LINKS = [
-  { label: "Prévoyance TNS", href: "https://safecourtage.fr/prevoyance-tns" },
-  { label: "Mutuelle Santé", href: "https://safecourtage.fr/mutuelle-sante-2" },
-]
-
-const LEGAL_LINKS = [
-  { label: "Plan du site", href: "https://safecourtage.fr/plan-du-site" },
-  { label: "Qui sommes-nous", href: "https://safecourtage.fr/qui-sommes-nous" },
-  { label: "Mentions légales", href: "https://safecourtage.fr/privacy-policy" },
-]
-
-const gridVariants: Variants = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.12 },
-  },
-}
-
-const columnVariants: Variants = {
-  hidden: { opacity: 0, y: 28, scale: 0.97 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
-  },
-}
-
+/** Dark plum footer with the leaf motif. Server component: no client JS. */
 export function Footer() {
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-  }
-
   return (
-    <footer className="relative overflow-hidden border-t border-primary/15 bg-background">
-      <motion.svg
-        initial={{ opacity: 0, scale: 0.9 }}
-        whileInView={{ opacity: 1, scale: 1.25 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 256 256"
-        className="pointer-events-none absolute -left-20 -bottom-20 sm:-left-24 sm:-bottom-24 w-44 h-44 sm:w-64 sm:h-64 fill-primary/15"
-        fill="none"
-      >
-        <path d="M 128 128 C 198.692 128 256 185.308 256 256 L 151.883 256 C 149.812 220.307 120.213 192 84 192 C 47.787 192 18.188 220.307 16.117 256 L 0 256 C 0 185.308 57.308 128 128 128 Z M 104.117 0 C 106.188 35.694 135.787 64 172 64 C 208.213 64 237.812 35.694 239.883 0 L 256 0 C 256 70.692 198.692 128 128 128 C 57.308 128 0 70.692 0 0 Z" />
-      </motion.svg>
-
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-        <motion.div
-          variants={gridVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.15 }}
-          className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12"
-        >
-          <motion.div
-            variants={columnVariants}
-            whileHover={{ y: -4, transition: { duration: 0.25 } }}
-            className="relative flex flex-col justify-between overflow-hidden rounded-3xl sm:rounded-4xl bg-primary/20 p-6 sm:p-8 lg:col-span-4"
-          >
-            <div className="space-y-4">
-              <a href="https://wpmet.com/plugin/elementskit/" className="inline-block">
-                <img
-                  src="https://safecourtage.fr/wp-content/uploads/2023/01/logo-2.png"
-                  alt="safe courtage logo"
-                  className="h-10 sm:h-11 w-auto object-contain"
-                />
-              </a>
-              <p className="text-xs sm:text-sm leading-relaxed text-foreground/75">
-                Notre équipe d’experts vous aide à trouver l’assurance qui vous convient et assure votre remboursement risque
-              </p>
-            </div>
-
-            <div className="relative mt-6 sm:mt-8 flex flex-wrap gap-2">
-              {SOCIAL_LINKS.map((social) => (
-                <motion.a
-                  key={social.label}
-                  href={social.href}
-                  aria-label={social.label}
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="group/social inline-flex items-center gap-1 rounded-full bg-background/80 px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                >
-                  <span>{social.label}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/social:translate-x-0.5 group-hover/social:-translate-y-0.5" />
-                </motion.a>
-              ))}
-            </div>
-          </motion.div>
-
-          <motion.div
-            variants={columnVariants}
-            whileHover={{ y: -4, transition: { duration: 0.25 } }}
-            className="relative flex flex-col justify-between overflow-hidden rounded-3xl sm:rounded-4xl bg-foreground/5 p-6 sm:p-8 lg:col-span-4"
-          >
-            <div className="space-y-5">
-              <span className="inline-block rounded-full bg-primary/10 px-4 py-1 text-xs font-medium text-primary">
-                Liens utiles
-              </span>
-
-              <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-                <ul className="divide-y divide-primary/10">
-                  {PRIMARY_LINKS.map((link) => (
-                    <li key={link.label}>
-                      <Link
-                        href={link.href}
-                        className="block py-2 text-foreground/80 transition-colors hover:text-primary"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-
-                <ul className="divide-y divide-primary/10">
-                  {OFFER_LINKS.map((link) => (
-                    <li key={link.label}>
-                      <Link
-                        href={link.href}
-                        className="block py-2 text-foreground/80 transition-colors hover:text-primary"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <motion.div
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.99 }}
-              className="mt-6 sm:mt-8 rounded-2xl bg-background/80 p-3.5 sm:p-4 text-xs text-foreground/75"
+    <footer className="relative overflow-hidden bg-navy text-[#d9c8f2]">
+      <div aria-hidden="true" className="leaf-r pointer-events-none absolute -top-24 -right-24 size-80 bg-navy-soft" />
+      <div className="relative mx-auto max-w-7xl px-5 pt-16 pb-8 sm:px-8 lg:px-10 lg:pt-20">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="lg:col-span-2">
+            <Link href="/" className="inline-block rounded-md" aria-label="Safe Courtage, retour à l’accueil">
+              <Logo tone="white" className="h-11" />
+            </Link>
+            <p className="mt-5 max-w-xs text-sm leading-relaxed">
+              Cabinet de courtage en assurance. Nos conseillers vous répondent du lundi au vendredi, de 9h à 18h.
+            </p>
+            <a
+              href={SITE.phone.href}
+              className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-navy-soft px-5 font-bold text-sun transition-colors hover:bg-[#46207f]"
             >
-              <a
-                href="https://call.safecourtage.fr/airCall"
-                target="_blank"
-                rel="nofollow noreferrer"
-                className="group/agent inline-flex items-center justify-between gap-2 w-full transition-colors hover:text-primary"
-              >
-                <span>
-                  Pour les agents Safe Courtage : <strong className="font-semibold text-foreground">Se connecter</strong>
-                </span>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-hover/agent:translate-x-0.5 group-hover/agent:-translate-y-0.5" />
-              </a>
-            </motion.div>
-          </motion.div>
-
-          <motion.div
-            variants={columnVariants}
-            whileHover={{ y: -4, transition: { duration: 0.25 } }}
-            className="relative flex flex-col justify-between overflow-hidden rounded-3xl sm:rounded-4xl bg-muted/20 border border-primary/20 p-6 sm:p-8 lg:col-span-4"
-          >
-            <div className="space-y-4">
-              <span className="inline-block rounded-full bg-primary/10 px-4 py-1 text-xs font-medium text-primary">
-                Inscrivez-vous
-              </span>
-              <p className="text-xs sm:text-sm leading-relaxed text-foreground/75">
-                Ne manquez pas nos futures mises à jour ! Abonnez-vous aujourd’hui !
-              </p>
-
-              <form onSubmit={handleSubmit} className="flex items-center -space-x-2 pt-1">
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="Your mail here"
-                  required
-                  className="h-11 sm:h-12 w-full rounded-full border border-primary/20 bg-background px-4 sm:px-5 pr-12 text-xs sm:text-sm outline-none transition-colors placeholder:text-foreground/45 focus:border-primary"
-                />
-                <motion.button
-                  type="submit"
-                  aria-label="Subscribe"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90"
-                >
-                  <Mail className="h-4 w-4" aria-hidden="true" />
-                </motion.button>
-              </form>
-            </div>
-
-            <ul className="mt-6 sm:mt-8 divide-y divide-primary/10 text-xs sm:text-sm">
-              {LEGAL_LINKS.map((link) => (
-                <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="block py-1.5 text-foreground/75 transition-colors hover:text-primary"
-                  >
-                    {link.label}
-                  </Link>
+              <Phone className="size-4" aria-hidden="true" />
+              {SITE.phone.display}
+            </a>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              {SOCIAL_LINKS.map((social) => (
+                <li key={social.label}>
+                  <a href={social.href} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+                    {social.label}
+                  </a>
                 </li>
               ))}
             </ul>
-          </motion.div>
-        </motion.div>
-      </div>
+          </div>
 
-      <motion.div
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 0.5 }}
-        className="border-t border-primary/15 py-5 text-center text-xs text-foreground/60 lg:text-left"
-      >
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          ©2023.Safe Courtage. tous droits réservés
+          {COLUMNS.map((column) => (
+            <nav key={column.title} aria-label={column.title}>
+              <h2 className="font-sans text-sm font-bold tracking-normal text-white">{column.title}</h2>
+              <ul className="mt-4 space-y-3 text-sm">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="transition-colors hover:text-white">
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
-      </motion.div>
+
+        <div className="mt-14 flex flex-col gap-3 border-t border-navy-soft pt-6 text-xs sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} Safe Courtage · Courtier en assurance
+            {SITE.orias ? ` · ORIAS n° ${SITE.orias}` : ""} · Contrôlé par l’ACPR
+          </p>
+          <a
+            href="https://call.safecourtage.fr/airCall"
+            target="_blank"
+            rel="nofollow noreferrer"
+            className="hover:text-white"
+          >
+            Espace agents
+          </a>
+        </div>
+      </div>
     </footer>
   )
 }

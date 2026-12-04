@@ -1,16 +1,13 @@
 import type { Metadata } from "next"
+import { AdvisorSection } from "@/components/marketing/AdvisorSection"
+import { FinalCta } from "@/components/marketing/FinalCta"
+import { HowItWorks } from "@/components/marketing/HowItWorks"
+import { ProofBand } from "@/components/marketing/ProofBand"
+import { Testimonials } from "@/components/marketing/Testimonials"
 import { shared } from "@/lib/data/shared"
+import { CoverageExplorer } from "./components/CoverageExplorer"
 import { Hero } from "./components/Hero"
-import {
-  ContentSection,
-  Faq,
-  FinalCta,
-  GuaranteesTable,
-  HowItWorks,
-  Partners,
-  PriceTable,
-  ProfileCards,
-} from "./components/LandingSections"
+import { ContentSections, Faq, Partners, PriceTable, ProfileCards } from "./components/LandingSections"
 import { StickyCta } from "./components/StickyCta"
 import { priceGrid } from "./pricing"
 import { type LandingConfig, quoteHref } from "./types"
@@ -19,10 +16,13 @@ export function landingMetadata(config: LandingConfig): Metadata {
   return { title: config.meta.title, description: config.meta.description }
 }
 
-/** Full LeLynx-style product page, rendered on the server from a `LandingConfig`. */
+/** Product landing page ("Feuille" design), rendered on the server from a `LandingConfig`. */
 export function ProductLanding({ config }: { config: LandingConfig }) {
   const referenceYear = new Date().getFullYear()
   const rows = priceGrid(config, referenceYear)
+  const equilibrePrices = rows.map((row) => row.prices.equilibre)
+  const fromPrice = equilibrePrices.length > 0 ? Math.min(...equilibrePrices) : null
+  const href = quoteHref(config.productType)
 
   // Structured data for Google's FAQ rich results; `<` escaped so content can't close the script tag.
   const faqJsonLd = JSON.stringify({
@@ -36,27 +36,37 @@ export function ProductLanding({ config }: { config: LandingConfig }) {
   }).replace(/</g, "\\u003c")
 
   return (
-    <div className="-mt-18 sm:-mt-20">
-      <Hero config={config} />
+    <>
+      <Hero config={config} fromPrice={fromPrice} />
+      <ProofBand items={config.stats.map((stat) => ({ value: stat.title, label: stat.text }))} />
+      {config.hero.footnote && (
+        <p className="mx-auto max-w-7xl px-5 pt-4 text-xs text-slate-text sm:px-8 lg:px-10">{config.hero.footnote}</p>
+      )}
+      <CoverageExplorer
+        productType={config.productType}
+        title={config.guarantees.title}
+        intro={config.guarantees.intro}
+        examples={config.guarantees.examples}
+        note={config.guarantees.note}
+      />
       <PriceTable config={config} rows={rows} />
-      <GuaranteesTable config={config} />
+      <HowItWorks href={href} />
       <ProfileCards config={config} />
-      <HowItWorks config={config} />
-      {config.sections.map((section, index) => (
-        <ContentSection
-          key={section.title}
-          title={section.title}
-          paragraphs={section.paragraphs}
-          image={section.image}
-          reverse={index % 2 === 1}
-        />
-      ))}
+      <AdvisorSection
+        title="De vraies personnes, joignables pour de vrai."
+        text="Pas de robot : une équipe de courtiers qui connaît votre dossier, négocie votre tarif et vous accompagne après la souscription."
+        href={href}
+        ctaLabel={config.ctaLabel}
+        image={{ src: "/images/2.jpg", alt: "L’équipe de conseillers Safe Courtage en réunion", width: 5304, height: 7952, position: "40% 40%" }}
+      />
+      <Testimonials />
       <Partners partners={shared.partners} />
+      <ContentSections sections={config.sections} />
       {config.faq.length > 0 && <Faq items={config.faq} />}
-      <FinalCta config={config} />
-      <StickyCta href={quoteHref(config.productType)} label={config.ctaLabel} />
+      <FinalCta title={config.finalCta.title} text={config.finalCta.text} href={href} ctaLabel={config.ctaLabel} />
+      <StickyCta href={href} label={config.ctaLabel} />
       {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD built from our own content, `<` escaped */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqJsonLd }} />
-    </div>
+    </>
   )
 }

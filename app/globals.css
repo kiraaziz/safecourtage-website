@@ -18,9 +18,17 @@
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --color-sun: var(--brand-sun);
+  --color-sun-soft: var(--brand-sun-soft);
+  --color-mint: var(--brand-mint);
+  --color-mint-foreground: var(--brand-mint-foreground);
+  --color-blush: var(--brand-blush);
+  --color-page: var(--brand-page);
+  --color-line: var(--brand-line);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -60,19 +68,27 @@
 }
 
 :root {
-  /* ── Brand tokens ─────────────────────────────────────────── */
-  --brand-violet: #7c3aed;
-  --brand-violet-hover: #6d28d9;
-  --brand-lavender: #f5f3ff;
-  --brand-lavender-strong: #ede9fe;
-  --brand-navy: #13112e;
-  --brand-navy-soft: #1e1b4b;
-  --brand-slate: #475569;
-  /* CTA: deep indigo-violet, darkening to navy on hover. White text passes WCAG AAA. */
-  --cta: #3e0f8d;
-  --cta-hover: #00105b;
+  /* ── Brand tokens · "Feuille" ─────────────────────────────── */
+  /* Violet taken from the logo; ink is a near-black plum so text and violet read as one family. */
+  --brand-violet: #6b2fb3;
+  --brand-violet-hover: #561f96;
+  --brand-lavender: #f4edff;
+  --brand-lavender-strong: #eae0f9;
+  --brand-navy: #2a1052;
+  --brand-navy-soft: #3a1a6e;
+  --brand-slate: #4b4458;
+  --brand-sun: #ffb547;
+  --brand-sun-soft: #ffe9c7;
+  --brand-mint: #ddf7ea;
+  --brand-mint-foreground: #0e6b44;
+  --brand-blush: #fde2e7;
+  --brand-page: #fbf9ff;
+  --brand-line: #ede5f8;
+  /* CTA: logo violet pill, white text (7:1). */
+  --cta: #6b2fb3;
+  --cta-hover: #561f96;
   --cta-foreground: #ffffff;
-  --success: #0d9488;
+  --success: #0e6b44;
   --success-foreground: #ffffff;
 
   /* ── shadcn/ui semantic tokens (mapped onto the brand) ───── */
@@ -93,8 +109,8 @@
   --accent: var(--brand-lavender);
   --accent-foreground: var(--brand-navy-soft);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #e2e8f0;
-  --input: #e2e8f0;
+  --border: #ede5f8;
+  --input: #ddd0f0;
   --ring: var(--brand-violet);
   --chart-1: var(--brand-violet);
   --chart-2: var(--success);
@@ -108,7 +124,7 @@
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: var(--brand-lavender-strong);
   --sidebar-accent-foreground: var(--brand-navy-soft);
-  --sidebar-border: #e2e8f0;
+  --sidebar-border: #ede5f8;
   --sidebar-ring: var(--brand-violet);
 }
 
@@ -125,9 +141,47 @@
     @apply font-sans;
   }
 
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
+  /* Visible keyboard focus everywhere; components may refine it with ring utilities. */
+  a:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
   h1,
   h2 {
     @apply text-navy;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Anchored sections land below the sticky header. */
+  [id] {
+    scroll-margin-top: 6rem;
   }
   /* Fieldsets default to min-width:min-content, which makes wide children
      overflow the viewport on mobile instead of shrinking. */
@@ -137,8 +191,32 @@
 }
 
 body {
-  font-family: var(--font-montserrat), sans-serif;
   overflow-x: hidden !important;
+}
+
+/* ── "Feuille" signature shapes ─────────────────────────────── */
+/* The logo's leaf: two opposite rounded corners. Used for photo crops and decor. */
+@utility leaf {
+  border-radius: 50% 0 50% 0;
+}
+
+@utility leaf-r {
+  border-radius: 0 50% 0 50%;
+}
+
+/* Marker-pen highlight behind a key phrase of a headline. */
+@utility highlight {
+  background: linear-gradient(transparent 58%, var(--brand-sun) 58%, var(--brand-sun) 92%, transparent 92%);
+  padding-inline: 0.06em;
+  box-decoration-break: clone;
+}
+
+/* Soft violet / sun washes behind heroes. */
+@utility wash {
+  background:
+    radial-gradient(1100px 560px at 88% 0%, #efe4ff 0%, rgb(239 228 255 / 0) 60%),
+    radial-gradient(760px 460px at 0% 100%, #fff3dc 0%, rgb(255 243 220 / 0) 60%),
+    var(--brand-page);
 }
 
 @keyframes marquee {
@@ -149,4 +227,22 @@ body {
 
 .animate-marquee {
   animation: marquee 30s linear infinite;
+}
+
+.animate-marquee[data-paused="true"],
+.animate-marquee:hover,
+.animate-marquee:focus-within {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }

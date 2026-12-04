@@ -83,7 +83,7 @@ export function TextField({
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className="h-11 w-full rounded-xl border border-input bg-white px-3.5 text-base text-navy shadow-xs outline-none transition placeholder:text-slate-text/60 focus-visible:border-violet focus-visible:ring-3 focus-visible:ring-violet/20 aria-invalid:border-destructive aria-invalid:ring-destructive/15"
+        className="h-13 w-full rounded-2xl border-[1.5px] border-input bg-white px-4 text-base text-navy outline-none transition placeholder:text-slate-text/60 focus-visible:border-violet focus-visible:ring-3 focus-visible:ring-violet/20 aria-invalid:border-destructive aria-invalid:ring-destructive/15"
         {...props}
       />
       <FieldError id={errorId} message={error} />
@@ -95,7 +95,7 @@ export function CtaButton({ className, children, ...props }: ComponentProps<"but
   return (
     <button
       className={cn(
-        "inline-flex h-11 items-center justify-center gap-2 rounded-full bg-cta px-6 sm:h-12 sm:px-7 text-base font-semibold text-cta-foreground shadow-sm shadow-cta/20 outline-none transition-colors hover:bg-cta-hover focus-visible:ring-3 focus-visible:ring-cta/40 disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex h-14 items-center justify-center gap-2 rounded-full bg-cta px-8 text-lg font-bold text-cta-foreground shadow-[0_10px_24px_-10px_rgb(107_47_179/0.7)] outline-none transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-cta-hover active:translate-y-0 motion-reduce:transform-none focus-visible:ring-3 focus-visible:ring-cta/40 disabled:cursor-not-allowed disabled:opacity-60",
         className,
       )}
       {...props}
@@ -171,14 +171,14 @@ export function ChoiceCard({
   return (
     <label
       className={cn(
-        "group relative flex cursor-pointer items-center gap-4 rounded-2xl border-2 bg-white text-left transition-all",
-        "has-focus-visible:ring-3 has-focus-visible:ring-violet/30",
+        "group relative flex cursor-pointer items-center gap-4 rounded-[24px] border-2 bg-white text-left transition-[border-color,background-color,box-shadow,transform] hover:-translate-y-0.5 motion-reduce:transform-none",
+        "has-focus-visible:ring-3 has-focus-visible:ring-sun",
         size === "lg"
-          ? "min-h-28 flex-col justify-center gap-2.5 px-3 py-4 text-center sm:min-h-36 sm:gap-3 sm:p-5"
+          ? "min-h-32 flex-col items-start justify-between gap-3 p-4 text-left sm:min-h-44 sm:p-6"
           : "min-h-14 px-4 py-3 pr-10",
         checked
-          ? "border-violet bg-lavender shadow-md shadow-violet/10"
-          : "border-border hover:border-violet/40 hover:bg-lavender/60",
+          ? "border-violet bg-lavender shadow-[0_18px_36px_-24px_rgb(107_47_179/0.7)]"
+          : "border-line hover:border-[#c9b0ee]",
         className,
       )}
     >
@@ -197,8 +197,8 @@ export function ChoiceCard({
       {Icon && (
         <span
           className={cn(
-            "flex shrink-0 items-center justify-center rounded-xl transition-colors",
-            size === "lg" ? "size-11 sm:size-14" : "size-9",
+            "leaf flex shrink-0 items-center justify-center transition-colors",
+            size === "lg" ? "size-12 sm:size-16" : "size-9",
             checked ? "bg-violet text-white" : "bg-lavender-strong text-violet",
           )}
           aria-hidden
@@ -207,7 +207,7 @@ export function ChoiceCard({
         </span>
       )}
       <span className="min-w-0">
-        <span className={cn("block font-semibold leading-tight text-navy", size === "lg" ? "text-sm sm:text-base" : "text-sm")}>
+        <span className={cn("block leading-tight text-navy", size === "lg" ? "font-display text-base font-extrabold tracking-tight sm:text-xl" : "text-sm font-semibold")}>
           {label}
         </span>
         {description && (

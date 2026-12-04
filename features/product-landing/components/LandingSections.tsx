@@ -1,82 +1,66 @@
-import { ArrowRight, ChevronDown, Info } from "lucide-react"
 import Link from "next/link"
+import { ArrowRight, Info, Plus } from "lucide-react"
 import type { ReactNode } from "react"
+import { CtaLink } from "@/components/global/CtaLink"
 import { formatMonthlyPrice, OFFER_IDS, type OfferId } from "@/lib/fake-comparator"
-import { COVERAGE_LEVELS, PRODUCTS } from "@/lib/quote/products"
 import type { PriceRow } from "../pricing"
 import { type LandingConfig, quoteHref } from "../types"
 
 const OFFER_NAMES: Record<OfferId, string> = { essentielle: "Essentielle", equilibre: "Équilibre", integrale: "Intégrale" }
 
-export function Section({
-  id,
-  title,
-  intro,
-  children,
-  tone = "white",
-}: {
-  id?: string
-  title: string
-  intro?: string
-  children: ReactNode
-  tone?: "white" | "lavender"
-}) {
+function SectionHeading({ title, intro }: { title: string; intro?: string }) {
   return (
-    <section id={id} className={`scroll-mt-18 sm:scroll-mt-20 ${tone === "lavender" ? "bg-lavender/60" : ""}`}>
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <h2 className="max-w-3xl text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
-        {intro && <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-text">{intro}</p>}
-        <div className="mt-8">{children}</div>
-      </div>
+    <>
+      <h2 className="max-w-[22ch] text-4xl leading-[1.02] font-extrabold sm:text-5xl">{title}</h2>
+      {intro && <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-text">{intro}</p>}
+    </>
+  )
+}
+
+function Shell({ id, tone, children }: { id?: string; tone?: "page"; children: ReactNode }) {
+  return (
+    <section id={id} className={tone === "page" ? "bg-page" : undefined}>
+      <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">{children}</div>
     </section>
   )
 }
 
-function InlineCta({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-cta px-6 font-semibold text-cta-foreground transition-colors hover:bg-cta-hover"
-    >
-      {children}
-      <ArrowRight className="size-4" aria-hidden />
-    </Link>
-  )
-}
-
+/** Indicative monthly prices from the same simulator as the funnel. */
 export function PriceTable({ config, rows }: { config: LandingConfig; rows: readonly PriceRow[] }) {
   const { prices } = config
   return (
-    <Section id="prix" title={prices.title} intro={prices.intro}>
-      <div className="overflow-hidden rounded-2xl ring-1 ring-border">
-        <table className="w-full text-left text-sm sm:text-base">
+    <Shell id="prix" tone="page">
+      <SectionHeading title={prices.title} intro={prices.intro} />
+      <div className="mt-10 overflow-x-auto rounded-[28px] bg-white ring-1 ring-line">
+        <table className="w-full min-w-[34rem] text-left">
           <caption className="sr-only">Tarifs mensuels indicatifs par formule</caption>
-          <thead className="bg-navy text-white">
-            <tr>
-              <th scope="col" className="px-3 py-3 font-semibold sm:px-5">
+          <thead>
+            <tr className="border-b border-line">
+              <th scope="col" className="px-5 py-5 text-sm font-bold text-slate-text sm:px-7">
                 {prices.rowHeader}
               </th>
               {OFFER_IDS.map((id) => (
                 <th
                   key={id}
                   scope="col"
-                  className={`px-3 py-3 text-right font-semibold sm:px-5 ${id === "equilibre" ? "bg-violet" : ""}`}
+                  className={`px-5 py-5 text-right font-display text-lg font-extrabold sm:px-7 ${id === "equilibre" ? "bg-violet text-white" : "text-navy"}`}
                 >
                   {OFFER_NAMES[id]}
+                  {id === "equilibre" && <span className="block font-sans text-xs font-semibold text-[#e9ddfb]">la plus choisie</span>}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.label} className="border-t border-border even:bg-lavender/40">
-                <th scope="row" className="px-3 py-3 font-semibold text-navy sm:px-5">
+              <tr key={row.label} className="border-b border-line last:border-0">
+                <th scope="row" className="px-5 py-4 font-bold text-navy sm:px-7">
                   {row.label}
                 </th>
                 {OFFER_IDS.map((id) => (
                   <td
                     key={id}
-                    className={`px-3 py-3 text-right whitespace-nowrap tabular-nums sm:px-5 ${id === "equilibre" ? "font-bold text-violet" : "text-navy"}`}
+                    className={`px-5 py-4 text-right whitespace-nowrap tabular-nums sm:px-7 ${id === "equilibre" ? "bg-lavender font-bold text-violet" : "text-navy"}`}
                   >
                     {formatMonthlyPrice(row.prices[id])}
                   </td>
@@ -86,149 +70,66 @@ export function PriceTable({ config, rows }: { config: LandingConfig; rows: read
           </tbody>
         </table>
       </div>
-      <p className="mt-3 flex items-start gap-2 text-xs text-slate-text">
-        <Info className="mt-0.5 size-3.5 shrink-0 text-violet" aria-hidden />
+      <p className="mt-4 flex items-start gap-2 text-sm text-slate-text">
+        <Info className="mt-0.5 size-4 shrink-0 text-violet" aria-hidden="true" />
         {prices.note}
       </p>
-      <InlineCta href={quoteHref(config.productType)}>Calculer mon tarif</InlineCta>
-    </Section>
+      <CtaLink href={quoteHref(config.productType)} className="mt-8">
+        Calculer mon tarif exact
+      </CtaLink>
+    </Shell>
   )
 }
 
-export function GuaranteesTable({ config }: { config: LandingConfig }) {
-  const product = PRODUCTS[config.productType]
-  const { guarantees } = config
-  const levels = COVERAGE_LEVELS.map((level) => product.levelDisplay[level]).join(" · ")
-  return (
-    <Section id="garanties" tone="lavender" title={guarantees.title} intro={guarantees.intro}>
-      <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-border">
-        <table className="w-full text-left text-sm sm:text-base">
-          <caption className="sr-only">Postes de garanties</caption>
-          <thead className="bg-navy text-white">
-            <tr>
-              <th scope="col" className="px-4 py-3 font-semibold sm:px-5">
-                Garantie
-              </th>
-              <th scope="col" className="hidden px-5 py-3 font-semibold sm:table-cell">
-                Ce qui est couvert
-              </th>
-              <th scope="col" className="hidden px-5 py-3 text-right font-semibold md:table-cell">
-                Niveaux proposés
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {product.coverage.map((category) => {
-              const example = guarantees.examples[category.key] ?? category.description
-              return (
-                <tr key={category.key} className="border-t border-border">
-                  <th scope="row" className="px-4 py-3 align-top font-semibold text-navy sm:px-5">
-                    {category.label}
-                    <span className="mt-0.5 block text-xs font-normal text-slate-text sm:hidden">{example}</span>
-                  </th>
-                  <td className="hidden px-5 py-3 text-slate-text sm:table-cell">{example}</td>
-                  <td className="hidden px-5 py-3 text-right text-sm font-semibold whitespace-nowrap text-success md:table-cell">
-                    {levels}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-3 text-xs text-slate-text">
-        Niveaux proposés pour chaque garantie : <span className="font-semibold text-success">{levels}</span>.
-        {guarantees.note && ` ${guarantees.note}`}
-      </p>
-    </Section>
-  )
-}
+const PROFILE_TINTS = ["bg-lavender", "bg-sun-soft", "bg-mint", "bg-blush"] as const
 
 export function ProfileCards({ config }: { config: LandingConfig }) {
   const { profiles } = config
   return (
-    <Section title={profiles.title} intro={profiles.intro}>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {profiles.items.map(({ icon: Icon, title, text, beneficiaries, cta }) => (
-          <li key={title} className="flex flex-col rounded-2xl bg-white p-5 ring-1 ring-border">
-            <span className="flex size-11 items-center justify-center rounded-xl bg-lavender text-violet">
-              <Icon className="size-5" aria-hidden />
-            </span>
-            <h3 className="mt-4 text-lg font-bold text-navy">{title}</h3>
-            <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-text">{text}</p>
+    <Shell>
+      <SectionHeading title={profiles.title} intro={profiles.intro} />
+      <ul className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {profiles.items.map(({ icon: Icon, title, text, beneficiaries, cta }, index) => (
+          <li key={title}>
             <Link
               href={quoteHref(config.productType, beneficiaries)}
-              className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-violet hover:underline"
+              className="group flex h-full flex-col rounded-[28px] border-[1.5px] border-line bg-white p-6 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-[#c9b0ee] hover:shadow-[0_20px_40px_-24px_rgb(42_16_82/0.45)] motion-reduce:transform-none"
             >
-              {cta}
-              <ArrowRight className="size-4" aria-hidden />
+              <span className={`leaf flex size-14 items-center justify-center ${PROFILE_TINTS[index % PROFILE_TINTS.length]}`}>
+                <Icon className="size-6 text-violet" aria-hidden="true" />
+              </span>
+              <h3 className="mt-5 text-2xl font-extrabold text-navy">{title}</h3>
+              <p className="mt-2 flex-1 leading-relaxed text-slate-text">{text}</p>
+              <span className="mt-5 inline-flex items-center gap-1.5 font-bold text-violet">
+                {cta}
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
             </Link>
           </li>
         ))}
       </ul>
-    </Section>
+    </Shell>
   )
 }
 
-export function HowItWorks({ config }: { config: LandingConfig }) {
+/** Long-form SEO copy, set as readable editorial columns rather than image/text blocks. */
+export function ContentSections({ sections }: { sections: LandingConfig["sections"] }) {
+  if (sections.length === 0) return null
   return (
-    <Section
-      tone="lavender"
-      title="Comment fonctionne le comparateur Safe Courtage ?"
-      intro="Un seul formulaire, quelques questions, et vos formules s'affichent immédiatement. C'est gratuit et sans engagement."
-    >
-      <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {config.steps.map(({ icon: Icon, title, text }, index) => (
-          <li key={title} className="relative rounded-2xl bg-white p-5 ring-1 ring-border">
-            <span className="absolute top-4 right-4 text-3xl font-bold text-lavender-strong" aria-hidden>
-              {index + 1}
-            </span>
-            <span className="flex size-11 items-center justify-center rounded-xl bg-violet text-white">
-              <Icon className="size-5" aria-hidden />
-            </span>
-            <h3 className="mt-4 font-bold text-navy">
-              <span className="sr-only">Étape {index + 1} : </span>
-              {title}
-            </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-text">{text}</p>
-          </li>
+    <section className="border-t border-line">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-x-16 gap-y-14 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2 lg:px-10">
+        {sections.map((section) => (
+          <article key={section.title}>
+            <h2 className="text-2xl leading-tight font-extrabold sm:text-3xl">{section.title}</h2>
+            <div className="mt-4 space-y-3">
+              {section.paragraphs.map((paragraph) => (
+                <p key={paragraph} className="leading-relaxed text-slate-text">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          </article>
         ))}
-      </ol>
-      <InlineCta href={quoteHref(config.productType)}>Commencer ma comparaison</InlineCta>
-    </Section>
-  )
-}
-
-export function ContentSection({
-  title,
-  paragraphs,
-  image,
-  reverse,
-}: {
-  title: string
-  paragraphs: readonly string[]
-  image?: string
-  reverse: boolean
-}) {
-  return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-      <div className={`grid grid-cols-1 items-center gap-8 ${image ? "lg:grid-cols-5 lg:gap-14" : ""}`}>
-        <div className={image ? `lg:col-span-3 ${reverse ? "lg:order-2" : ""}` : "max-w-3xl"}>
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
-          <div className="mt-4 space-y-3">
-            {paragraphs.map((paragraph) => (
-              <p key={paragraph} className="text-base leading-relaxed text-slate-text">
-                {paragraph}
-              </p>
-            ))}
-          </div>
-        </div>
-        {image && (
-          <div className={`lg:col-span-2 ${reverse ? "lg:order-1" : ""}`}>
-            {/* biome-ignore lint/performance/noImgElement: remote WordPress asset, no remotePatterns configured */}
-            <img src={image} alt="" loading="lazy" className="h-64 w-full rounded-3xl object-cover lg:h-96" />
-          </div>
-        )}
       </div>
     </section>
   )
@@ -236,18 +137,23 @@ export function ContentSection({
 
 export function Partners({ partners }: { partners: readonly { src: string; alt: string }[] }) {
   return (
-    <section className="border-y border-border bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        <h2 className="text-center text-lg font-bold sm:text-xl">Nos assureurs partenaires</h2>
-        <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
+    <section aria-labelledby="partners-title" className="border-y border-line bg-white">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-10 sm:px-8 lg:flex-row lg:items-center lg:gap-12 lg:px-10">
+        <h2 id="partners-title" className="shrink-0 font-sans text-xs font-bold tracking-widest text-[#6e6680] uppercase">
+          Nos assureurs partenaires
+        </h2>
+        <ul className="flex flex-wrap items-center gap-x-10 gap-y-6">
           {partners.map((partner) => (
             <li key={partner.src}>
               {/* biome-ignore lint/performance/noImgElement: remote WordPress asset, no remotePatterns configured */}
               <img
                 src={partner.src}
                 alt={partner.alt}
+                width={120}
+                height={40}
                 loading="lazy"
-                className="h-8 w-auto object-contain opacity-70 grayscale transition hover:opacity-100 hover:grayscale-0 sm:h-10"
+                decoding="async"
+                className="h-8 w-auto object-contain opacity-60 grayscale transition-[opacity,filter] hover:opacity-100 hover:grayscale-0 sm:h-9"
               />
             </li>
           ))}
@@ -259,43 +165,31 @@ export function Partners({ partners }: { partners: readonly { src: string; alt: 
 
 export function Faq({ items }: { items: LandingConfig["faq"] }) {
   return (
-    <Section id="faq" title="Foire aux questions (FAQ)">
-      <div className="divide-y divide-border overflow-hidden rounded-2xl ring-1 ring-border">
-        {items.map((item) => (
-          <details key={item.q} className="group bg-white">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 font-semibold text-navy hover:bg-lavender/50 sm:px-6">
-              {item.q}
-              <ChevronDown className="size-5 shrink-0 text-violet transition-transform group-open:rotate-180" aria-hidden />
-            </summary>
-            <div className="space-y-3 px-4 pb-5 sm:px-6">
-              {item.a.map((paragraph) => (
-                <p key={paragraph} className="text-sm leading-relaxed text-slate-text sm:text-base">
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </details>
-        ))}
-      </div>
-    </Section>
-  )
-}
-
-export function FinalCta({ config }: { config: LandingConfig }) {
-  return (
-    <section className="px-4 pb-16 sm:px-6 lg:px-8">
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 rounded-3xl bg-navy px-6 py-10 sm:px-12 lg:flex-row lg:items-center">
-        <div>
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">{config.finalCta.title}</h2>
-          <p className="mt-2 text-white/75">{config.finalCta.text}</p>
+    <section id="faq">
+      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:flex-row lg:gap-20 lg:px-10">
+        <h2 className="text-4xl leading-[1.02] font-extrabold sm:text-5xl lg:w-80 lg:shrink-0">Questions fréquentes</h2>
+        <div className="min-w-0 flex-1">
+          {items.map((item, index) => (
+            <details key={item.q} open={index === 0} className="group border-b border-line py-6">
+              <summary className="flex cursor-pointer list-none items-start justify-between gap-6 text-lg font-bold text-navy sm:text-xl [&::-webkit-details-marker]:hidden">
+                {item.q}
+                <span
+                  aria-hidden="true"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lavender text-violet transition-[transform,background-color,color] group-open:rotate-45 group-open:bg-violet group-open:text-white"
+                >
+                  <Plus className="size-4" strokeWidth={3} />
+                </span>
+              </summary>
+              <div className="mt-4 max-w-[62ch] space-y-3">
+                {item.a.map((paragraph) => (
+                  <p key={paragraph} className="leading-relaxed text-slate-text">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            </details>
+          ))}
         </div>
-        <Link
-          href={quoteHref(config.productType)}
-          className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-6 font-semibold text-navy transition-colors hover:bg-lavender"
-        >
-          {config.ctaLabel}
-          <ArrowRight className="size-4" aria-hidden />
-        </Link>
       </div>
     </section>
   )

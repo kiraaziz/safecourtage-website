@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { Menu, ChevronDown, ArrowUpRight, Phone } from "lucide-react"
+import { Menu, ChevronDown, Phone } from "lucide-react"
 import { motion, AnimatePresence, type Variants } from "framer-motion"
 import {
   Sheet,
@@ -10,6 +10,8 @@ import {
   SheetTrigger,
   SheetClose,
 } from "@/components/ui/sheet"
+import { CtaLink } from "@/components/global/CtaLink"
+import { Logo } from "@/components/global/Logo"
 
 const PARTICULIER_GROUPS = [
   {
@@ -71,11 +73,15 @@ const PRO_GROUPS = [
 ]
 
 const MOBILE_LINKS = [
-  { label: "Accueil", href: "https://safecourtage.fr" },
+  { label: "Accueil", href: "/" },
+  { label: "Toutes nos assurances", href: "/assurances" },
   { label: "Mutuelle santé", href: "/mutuelle-sante" },
   { label: "Assurance Auto", href: "/assurance_auto" },
   { label: "Assurance emprunteur", href: "/assurance-emprunteur" },
   { label: "Placement retraite", href: "/plan-epargne-retraite-per" },
+  { label: "Guides pratiques", href: "/blog" },
+  { label: "À propos", href: "/a-propos" },
+  { label: "Contact", href: "/contact" },
 ]
 
 const dropdownVariants: Variants = {
@@ -123,15 +129,11 @@ export function Header() {
       }`}
     >
       <div className="mx-auto flex h-18 sm:h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="shrink-0">
-          <img
-            src="https://safecourtage.fr/wp-content/uploads/2023/01/logo-2.png"
-            alt="safe courtage logo"
-            className="h-9 sm:h-10 w-auto object-contain"
-          />
+        <Link href="/" className="shrink-0 rounded-md" aria-label="Safe Courtage, retour à l’accueil">
+          <Logo priority className="h-9 sm:h-11" />
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-foreground/80">
+        <nav aria-label="Navigation principale" className="hidden lg:flex items-center gap-7 text-[15px] font-semibold text-navy">
           <Link
             href="/"
             className="transition-colors hover:text-primary"
@@ -143,10 +145,18 @@ export function Header() {
             className="relative"
             onMouseEnter={() => setMegaMenuOpen(true)}
             onMouseLeave={() => setMegaMenuOpen(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setMegaMenuOpen(false)
+            }}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMegaMenuOpen(false)
+            }}
           >
             <Link
               href="/assurances"
               onFocus={() => setMegaMenuOpen(true)}
+              aria-expanded={megaMenuOpen}
+              aria-haspopup="true"
               className="inline-flex items-center gap-1.5 py-6 transition-colors hover:text-primary"
             >
               <span>Assurances</span>
@@ -155,7 +165,7 @@ export function Header() {
                 transition={{ duration: 0.2 }}
                 className="inline-flex"
               >
-                <ChevronDown className="h-4 w-4 text-primary" />
+                <ChevronDown className="h-4 w-4 text-primary" aria-hidden="true" />
               </motion.span>
             </Link>
 
@@ -169,7 +179,7 @@ export function Header() {
                   className="fixed left-1/2 top-18 sm:top-20 z-50 w-[calc(100%-2rem)] max-w-6xl -translate-x-1/2 overflow-hidden rounded-3xl sm:rounded-4xl border border-primary/20 bg-background/95 backdrop-blur-xl p-6 sm:p-8 shadow-2xl"
                 >
                   <svg
-                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
                     viewBox="0 0 256 256"
                     className="pointer-events-none absolute -right-24 -bottom-24 w-64 h-64 fill-primary/10"
                     fill="none"
@@ -266,30 +276,17 @@ export function Header() {
                       </div>
 
                       <div className="space-y-4 rounded-2xl bg-background/85 p-5 text-center backdrop-blur-sm">
-                        <motion.div
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          className="group/cta flex items-center justify-center -space-x-2"
+                        <CtaLink
+                          href="/comparateur-assurance-nos-produits-assurance#produitsAssurances"
+                          tone="primary"
                         >
-                          <Link
-                            href="/comparateur-assurance-nos-produits-assurance#produitsAssurances"
-                            className="bg-primary text-sm font-medium px-5 h-11 rounded-full text-primary-foreground flex items-center pr-8"
-                          >
-                            Voir plus de produits
-                          </Link>
-                          <Link
-                            href="/comparateur-assurance-nos-produits-assurance#produitsAssurances"
-                            aria-label="Voir plus de produits"
-                            className="bg-primary flex items-center justify-center w-11 h-11 rounded-full text-primary-foreground shrink-0 transition-transform duration-200 group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5"
-                          >
-                            <ArrowUpRight size={18} />
-                          </Link>
-                        </motion.div>
+                          Voir tous nos produits
+                        </CtaLink>
 
                         <p className="text-xs leading-relaxed text-foreground/70">
                           Nos conseillers en assurance sont là pour vous du lundi au vendredi, de 9h00 à 18h00 au{" "}
                           <a href="tel:0189711876" className="font-semibold text-primary hover:underline">
-                            01 89 71 18 76
+                            01&nbsp;89&nbsp;71&nbsp;18&nbsp;76
                           </a>
                           .
                         </p>
@@ -321,30 +318,37 @@ export function Header() {
           </Link>
         </nav>
 
-        <div className="hidden lg:block w-10" />
+        <div className="hidden items-center gap-3 lg:flex">
+          <a
+            href="tel:0189711876"
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-semibold text-navy transition-colors hover:border-violet/40"
+          >
+            <span aria-hidden="true" className="size-2 rounded-full bg-[#22c55e]" />
+            01&nbsp;89&nbsp;71&nbsp;18&nbsp;76
+          </a>
+          <CtaLink href="/devis" size="sm" arrow={false}>
+            Mon devis en 2 min
+          </CtaLink>
+        </div>
 
         <div className="flex items-center gap-2 lg:hidden">
           <Link
-            href="/contact/"
-            className="inline-flex h-10 items-center rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-95"
+            href="/devis"
+            className="inline-flex h-11 items-center rounded-full bg-cta px-4 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta-hover"
           >
-            Contactez-nous
+            Mon devis
           </Link>
 
           <Sheet>
-            <SheetTrigger>
-              <motion.button
-                type="button"
-                aria-label="Open menu"
-                whileTap={{ scale: 0.94 }}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary"
-              >
-                <Menu className="h-5 w-5" />
-              </motion.button>
+            <SheetTrigger
+              aria-label="Ouvrir le menu"
+              className="flex size-11 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary transition-colors hover:bg-primary/15 active:scale-95 focus-visible:ring-3 focus-visible:ring-primary/40 focus-visible:outline-none"
+            >
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </SheetTrigger>
-            <SheetContent side="right" className="flex flex-col justify-between overflow-hidden">
+            <SheetContent side="right" className="flex flex-col justify-between overflow-hidden overscroll-contain">
               <svg
-                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
                 viewBox="0 0 256 256"
                 className="pointer-events-none absolute -right-16 -bottom-16 w-60 h-60 fill-primary/15"
                 fill="none"
@@ -358,42 +362,31 @@ export function Header() {
                 </span>
                 <nav className="flex flex-col gap-2 text-lg font-medium">
                   {MOBILE_LINKS.map((item) => (
-                    <SheetClose key={item.label}>
-                      <Link
-                        href={item.href}
-                        className="rounded-2xl px-3 py-2 text-foreground/80 transition-colors hover:bg-primary/10 hover:text-primary"
-                      >
-                        {item.label}
-                      </Link>
+                    <SheetClose
+                      key={item.label}
+                      nativeButton={false}
+                      render={<Link href={item.href} />}
+                      className="rounded-2xl px-3 py-2 text-foreground/80 transition-colors hover:bg-primary/10 hover:text-primary"
+                    >
+                      {item.label}
                     </SheetClose>
                   ))}
                 </nav>
               </div>
 
               <div className="relative space-y-5 rounded-3xl bg-primary/10 p-5 text-center">
-                <SheetClose>
-                  <div className="flex items-center justify-center -space-x-2">
-                    <Link
-                      href="/assurances#produitsAssurances"
-                      className="bg-primary text-sm font-medium px-5 h-11 rounded-full text-primary-foreground flex items-center pr-8"
-                    >
-                      Voir plus de produits
-                    </Link>
-                    <Link
-                      href="/assurances#produitsAssurances"
-                      aria-label="Voir plus de produits"
-                      className="bg-primary flex items-center justify-center w-11 h-11 rounded-full text-primary-foreground shrink-0"
-                    >
-                      <ArrowUpRight size={18} />
-                    </Link>
-                  </div>
+                <SheetClose
+                  nativeButton={false}
+                  render={<CtaLink href="/assurances#produitsAssurances" tone="primary" />}
+                >
+                  Voir tous nos produits
                 </SheetClose>
 
                 <p className="text-xs leading-relaxed text-foreground/70">
                   Nos conseillers en assurance sont là pour vous du lundi au vendredi, de 9h00 à 18h00 au{" "}
                   <a href="tel:0189711876" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
-                    <Phone className="h-3 w-3" />
-                    01 89 71 60 57
+                    <Phone className="h-3 w-3" aria-hidden="true" />
+                    01&nbsp;89&nbsp;71&nbsp;18&nbsp;76
                   </a>
                   .
                 </p>
