@@ -2,7 +2,7 @@ import { after, NextResponse } from "next/server"
 import { z } from "zod"
 import { type LeadApiResponse, leadSubmissionSchema } from "@/lib/quote/schema"
 import { buildCrmPayload, forwardLeadToCrm, makeReference } from "@/server/crm/leads"
-import { sendLeadAlert } from "@/server/notifications/lead-alert"
+import { deliverLeadAlert, sendLeadAlert } from "@/server/notifications/lead-alert"
 
 const MAX_BODY_BYTES = 16_000
 
@@ -40,7 +40,13 @@ export async function POST(request: Request): Promise<NextResponse<LeadApiRespon
   const payload = buildCrmPayload(parsed.data, reference)
   const result = await forwardLeadToCrm(payload)
   if (result.status === "failed") {
-    console.error("[crm] lead forwarding failed:", result.reason)
+    console.error("[crm] lead forwarding failed:", result.reason, { reference })
+    // Safety net: if the CRM is down, the sales inbox gets the full lead so it is never lost.
+    const fallback = await deliverLeadAlert(payload, "crm-fallback")
+    if (fallback === "sent") {
+      console.warn("[crm] lead delivered by email fallback — enter it in the CRM by hand.", { reference })
+      return NextResponse.json({ status: "success", reference }, { status: parsed.data.reference ? 200 : 201 })
+    }
     return NextResponse.json(
       { status: "error", message: "Le service est momentanément indisponible. Merci de réessayer ou de nous appeler." },
       { status: 502 },

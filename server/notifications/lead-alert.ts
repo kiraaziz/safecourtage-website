@@ -90,20 +90,26 @@ function buildRows(payload: CrmLeadPayload): Row[] {
   return rows
 }
 
-function buildMessage(payload: CrmLeadPayload, env: AlertEnv) {
+/** `notify`: the lead is in the CRM. `crm-fallback`: the CRM could not be reached — this email is the only copy. */
+export type AlertMode = "notify" | "crm-fallback"
+
+function buildMessage(payload: CrmLeadPayload, env: AlertEnv, mode: AlertMode) {
   const { lead, quoteRequest } = payload
   const product = PRODUCTS[quoteRequest.insuranceType].shortLabel
   const isPlanChoice = payload.stage === "plan-selected"
-  const subject = oneLine(
-    isPlanChoice
-      ? `Formule choisie · ${product} · ${lead.firstName} ${lead.lastName} (${payload.reference})`
-      : `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · ${product} · ${lead.firstName} ${lead.lastName}`
-  )
+  const isFallback = mode === "crm-fallback"
+  const baseSubject = isPlanChoice
+    ? `Formule choisie · ${product} · ${lead.firstName} ${lead.lastName} (${payload.reference})`
+    : `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · ${product} · ${lead.firstName} ${lead.lastName}`
+  const subject = oneLine(isFallback ? `[À SAISIR DANS LE CRM] ${baseSubject}` : baseSubject)
   const rows = buildRows(payload)
-  const crmLink = env.CRM_LEAD_URL ? `${env.CRM_LEAD_URL}${encodeURIComponent(payload.reference)}` : null
-  const intro = isPlanChoice
-    ? "Le prospect a choisi une formule sur le comparateur."
-    : "Un nouveau prospect vient de remplir le comparateur. Rappelez-le rapidement."
+  // In fallback the lead is not in the CRM yet, so a link to it would lead nowhere.
+  const crmLink = !isFallback && env.CRM_LEAD_URL ? `${env.CRM_LEAD_URL}${encodeURIComponent(payload.reference)}` : null
+  const intro = isFallback
+    ? "Le CRM était injoignable : ce lead n’y est PAS enregistré. Rappelez le prospect et saisissez-le dans le CRM (les données complètes sont en pièce jointe)."
+    : isPlanChoice
+      ? "Le prospect a choisi une formule sur le comparateur."
+      : "Un nouveau prospect vient de remplir le comparateur. Rappelez-le rapidement."
 
   const text = [intro, "", ...rows.map(([label, value]) => `${label} : ${value}`), crmLink ? `\nOuvrir dans le CRM : ${crmLink}` : ""].join("\n")
 
@@ -127,18 +133,17 @@ function buildMessage(payload: CrmLeadPayload, env: AlertEnv) {
   return { subject, text, html }
 }
 
-/**
- * Emails the sales inbox about a lead. Never throws: a mail failure must not lose the lead,
- * which is already stored in the CRM at this point.
- */
-export async function sendLeadAlert(payload: CrmLeadPayload): Promise<void> {
+export type AlertResult = "sent" | "skipped" | "failed"
+
+/** Emails the sales inbox about a lead. Never throws; says whether the email actually left. */
+export async function deliverLeadAlert(payload: CrmLeadPayload, mode: AlertMode): Promise<AlertResult> {
   const env = readAlertEnv()
   if (!env) {
     console.info("[lead-alert] SMTP/LEAD_ALERT_* not configured — email alert skipped.", { reference: payload.reference })
-    return
+    return "skipped"
   }
   try {
-    const { subject, text, html } = buildMessage(payload, env)
+    const { subject, text, html } = buildMessage(payload, env, mode)
     await getTransporter(env).sendMail({
       from: env.LEAD_ALERT_FROM,
       to: env.LEAD_ALERT_TO,
@@ -146,8 +151,20 @@ export async function sendLeadAlert(payload: CrmLeadPayload): Promise<void> {
       subject,
       text,
       html,
+      // Full record so nothing is lost when the CRM was down and the lead must be entered by hand.
+      attachments:
+        mode === "crm-fallback"
+          ? [{ filename: `lead-${payload.reference}.json`, content: JSON.stringify(payload, null, 2), contentType: "application/json" }]
+          : undefined,
     })
+    return "sent"
   } catch (error) {
     console.error("[lead-alert] email failed:", error instanceof Error ? error.message : error, { reference: payload.reference })
+    return "failed"
   }
+}
+
+/** Notification for a lead already stored in the CRM (fire-and-forget). */
+export async function sendLeadAlert(payload: CrmLeadPayload): Promise<void> {
+  await deliverLeadAlert(payload, "notify")
 }

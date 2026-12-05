@@ -138,23 +138,39 @@ export async function forwardLeadToCrm(payload: CrmLeadPayload): Promise<Forward
     return { status: "sent", reference }
   }
 
-  try {
-    const response = await fetch(env.CRM_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Idempotency-Key": `${reference}:${payload.stage}`,
-        ...(env.CRM_API_KEY ? { Authorization: `Bearer ${env.CRM_API_KEY}` } : {}),
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
-      cache: "no-store",
-    })
-    if (!response.ok) {
-      return { status: "failed", reason: `CRM responded with ${response.status}` }
+  const endpoint = env.CRM_ENDPOINT
+  const attempt = async (): Promise<ForwardResult & { retryable: boolean }> => {
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": `${reference}:${payload.stage}`,
+          ...(env.CRM_API_KEY ? { Authorization: `Bearer ${env.CRM_API_KEY}` } : {}),
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
+        cache: "no-store",
+      })
+      if (response.ok) return { status: "sent", reference, retryable: false }
+      // 4xx (bad key, invalid body) will fail again identically; 5xx / 429 are worth one retry.
+      const retryable = response.status >= 500 || response.status === 429
+      return { status: "failed", reason: `CRM responded with ${response.status}`, retryable }
+    } catch (error) {
+      return { status: "failed", reason: error instanceof Error ? error.message : "Unknown CRM error", retryable: true }
     }
-    return { status: "sent", reference }
-  } catch (error) {
-    return { status: "failed", reason: error instanceof Error ? error.message : "Unknown CRM error" }
   }
+
+  // The CRM deduplicates on `reference`, so a retry can never create a second lead.
+  let result = await attempt()
+  if (result.status === "failed" && result.retryable) {
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
+    result = await attempt()
+  }
+  const { retryable: _retryable, ...forward } = result
+  return forward
 }
+
+/** Two attempts plus the pause stay under ~13 s, so the visitor is never left hanging much longer. */
+const ATTEMPT_TIMEOUT_MS = 6_000
+const RETRY_DELAY_MS = 500
