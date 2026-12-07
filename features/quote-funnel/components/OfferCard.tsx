@@ -1,7 +1,7 @@
 "use client"
 
 import { cn } from "cn"
-import { Check, Loader2, Sparkles } from "lucide-react"
+import { Check, Loader2, Mail, Phone, PhoneCall, Sparkles } from "lucide-react"
 import { formatMonthlyPrice, type SimulatedOffer } from "@/lib/fake-comparator"
 import type { CoverageLevel } from "@/lib/quote/products"
 
@@ -9,12 +9,19 @@ const LEVEL_FILL: Record<CoverageLevel, string> = { eco: "w-1/4", moyen: "w-2/4"
 
 type OfferCardProps = {
   offer: SimulatedOffer
-  pending: boolean
-  disabled: boolean
-  onChoose: () => void
+  // Legacy choose mode (used in ComparatorResults)
+  pending?: boolean
+  disabled?: boolean
+  onChoose?: () => void
+  // 3-action mode (used in FunnelOffersStep)
+  phoneHref?: string
+  onCallback?: () => void
+  onEmail?: () => void
 }
 
-export function OfferCard({ offer, pending, disabled, onChoose }: OfferCardProps) {
+export function OfferCard({ offer, pending, disabled, onChoose, phoneHref, onCallback, onEmail }: OfferCardProps) {
+  const isActionMode = !onChoose
+
   return (
     <article
       aria-labelledby={`offer-${offer.id}`}
@@ -65,20 +72,54 @@ export function OfferCard({ offer, pending, disabled, onChoose }: OfferCardProps
         ))}
       </ul>
 
-      <button
-        type="button"
-        onClick={onChoose}
-        disabled={disabled}
-        className={cn(
-          "mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold outline-none transition-colors focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-60",
-          offer.recommended
-            ? "bg-cta text-cta-foreground hover:bg-cta-hover focus-visible:ring-cta/40"
-            : "border-2 border-violet text-violet hover:bg-violet hover:text-white focus-visible:ring-violet/30",
-        )}
-      >
-        {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
-        Choisir cette formule
-      </button>
+      {isActionMode ? (
+        <div className="mt-auto space-y-2">
+          {phoneHref && (
+            <a
+              href={phoneHref}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-navy/90"
+            >
+              <Phone className="size-4" aria-hidden />
+              Appeler un conseiller maintenant
+            </a>
+          )}
+          {onCallback && (
+            <button
+              type="button"
+              onClick={onCallback}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-line bg-white px-5 py-3 text-sm font-semibold text-navy transition-colors hover:border-violet hover:text-violet"
+            >
+              <PhoneCall className="size-4" aria-hidden />
+              Être rappelé gratuitement
+            </button>
+          )}
+          {onEmail && (
+            <button
+              type="button"
+              onClick={onEmail}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-slate-text transition-colors hover:text-violet"
+            >
+              <Mail className="size-4" aria-hidden />
+              Recevoir mon devis par e-mail
+            </button>
+          )}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onChoose}
+          disabled={disabled}
+          className={cn(
+            "mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold outline-none transition-colors focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-60",
+            offer.recommended
+              ? "bg-cta text-cta-foreground hover:bg-cta-hover focus-visible:ring-cta/40"
+              : "border-2 border-violet text-violet hover:bg-violet hover:text-white focus-visible:ring-violet/30",
+          )}
+        >
+          {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          Choisir cette formule
+        </button>
+      )}
     </article>
   )
 }

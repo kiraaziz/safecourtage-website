@@ -1,10 +1,12 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowLeft, ArrowRight, BadgeCheck, CircleHelp, Loader2, Sparkles } from "lucide-react"
+import { ArrowLeft, ArrowRight, BadgeCheck, CircleHelp, Loader2, Mail, Sparkles } from "lucide-react"
 import { type FormEvent, type ReactNode, useEffect, useRef } from "react"
 import type { ProductConfig } from "@/lib/quote/products"
 import { ContactStep } from "./components/ContactStep"
+import { FunnelDoneStep } from "./components/FunnelDoneStep"
+import { FunnelOffersStep } from "./components/FunnelOffersStep"
 import { NeedsStep } from "./components/NeedsStep"
 import { CtaButton } from "./components/primitives"
 import {
@@ -54,12 +56,7 @@ function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse:
     case "needs":
       return {
         title: "Quel niveau de garanties souhaitez-vous ?",
-        why: "Choisissez un niveau par poste. Vous pourrez encore l'ajuster sur la page de résultats.",
-      }
-    case "contact":
-      return {
-        title: "Dernière étape : où recevoir vos formules ?",
-        why: "Un conseiller Safe Courtage confirme votre tarif. Vos données sont chiffrées et jamais revendues.",
+        why: "Choisissez un niveau par poste. Vous pourrez encore l'ajuster lors de votre échange avec un conseiller.",
       }
   }
 }
@@ -78,8 +75,6 @@ function QuestionBody({ question, funnel }: { question: QuestionId; funnel: Quot
       return <PostalQuestion funnel={funnel} />
     case "needs":
       return <NeedsStep funnel={funnel} />
-    case "contact":
-      return <ContactStep funnel={funnel} />
   }
 }
 
@@ -91,18 +86,91 @@ function hasAnswer(funnel: QuoteFunnelApi): boolean {
   return question === "product" && state.productChosen
 }
 
-/**
- * Comparator funnel, one question per screen: single-choice answers advance on tap,
- * the progress bar stays pinned to the bottom of the viewport.
- */
 export function QuoteFunnel({ preset }: { preset: FunnelPreset }) {
   const funnel = useQuoteFunnel(preset)
-  const { state, product, needsSpouse, flow, question, step, isLast, next, back, submit } = funnel
+  const { state } = funnel
+
+  if (state.phase === "offers") return <FunnelOffersStep funnel={funnel} />
+  if (state.phase === "done") return <FunnelDoneStep funnel={funnel} />
+  if (state.phase === "contact") return <FunnelContactPhase funnel={funnel} />
+  return <FunnelQuestionPhase funnel={funnel} />
+}
+
+/** Contact-info form shown when the visitor chooses "Être rappelé" or "Recevoir par e-mail". */
+function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
+  const { state, backToOffers, submitContact } = funnel
+  const { contactIntent, submission } = state
+  const isBusy = submission.status === "submitting"
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (isBusy) return
+    void submitContact()
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        aria-busy={isBusy}
+        className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-10 sm:px-6 sm:pt-10"
+      >
+        <button
+          type="button"
+          onClick={backToOffers}
+          disabled={isBusy}
+          className="-ml-2 mb-3 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-slate-text transition-colors hover:text-violet focus-visible:ring-3 focus-visible:ring-violet/30 focus-visible:outline-none sm:mb-5"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          Retour
+        </button>
+
+        <h2 className="mb-6 text-3xl leading-[1.05] font-extrabold outline-none sm:mb-8 sm:text-5xl">
+          {contactIntent === "callback"
+            ? "Être rappelé gratuitement"
+            : "Recevoir mon devis par e-mail"}
+        </h2>
+
+        <ContactStep funnel={funnel} />
+
+        {submission.status === "error" && (
+          <p role="alert" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+            {submission.message}
+          </p>
+        )}
+
+        <CtaButton type="submit" disabled={isBusy} className="mt-6 w-full whitespace-nowrap sm:w-auto">
+          {isBusy ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Envoi en cours…
+            </>
+          ) : contactIntent === "email" ? (
+            <>
+              <Mail className="size-4" aria-hidden />
+              Envoyer mon devis
+            </>
+          ) : (
+            <>
+              <Sparkles className="size-4" aria-hidden />
+              Confirmer ma demande
+            </>
+          )}
+        </CtaButton>
+      </form>
+    </div>
+  )
+}
+
+/** Question-by-question phase: product → subject → birth → situation → postal → needs. */
+function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
+  const { state, product, needsSpouse, flow, question, step, isLast, next, back } = funnel
   const formRef = useRef<HTMLFormElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const lastQuestion = useRef(question)
 
-  // New question: back to top, focus its title (skipped when the question focuses an input itself).
+  // New question: back to top, focus its title.
   useEffect(() => {
     if (lastQuestion.current === question) return
     lastQuestion.current = question
@@ -120,15 +188,14 @@ export function QuoteFunnel({ preset }: { preset: FunnelPreset }) {
   }, [firstError])
 
   const copy = questionCopy(question, product, needsSpouse)
-  const isBusy = state.submission.status === "submitting" || state.submission.status === "redirecting"
+  const isBusy = state.submission.status === "submitting"
   const showContinue = !AUTO_ADVANCE.has(question) || hasAnswer(funnel)
   const progress = ((state.index + 1) / flow.length) * 100
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (isBusy) return
-    if (isLast) void submit()
-    else next()
+    next()
   }
 
   return (

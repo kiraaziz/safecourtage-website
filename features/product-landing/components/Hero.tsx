@@ -22,11 +22,8 @@ const HERO_PHOTO: Record<InsuranceType, Photo> = {
   rcpro: TEAM,
 }
 
-const SUBJECT_TINTS = ["bg-lavender", "bg-sun-soft", "bg-mint", "bg-blush"] as const
-
 /**
- * Product hero: promise, one-tap subject choice (plain links, so it works without JS and
- * opens the funnel pre-filled) and a product visual built from the real simulated price.
+ * Product hero: promise, CTA and a product visual built from the real simulated price.
  */
 export function Hero({ config, fromPrice }: { config: LandingConfig; fromPrice: number | null }) {
   const { hero } = config
@@ -70,37 +67,15 @@ export function Hero({ config, fromPrice }: { config: LandingConfig; fromPrice: 
               ))}
             </ul>
 
-            <div id={HERO_PICKER_ID} className="mt-9">
-              <h2 className="font-sans text-base font-bold tracking-normal">{hero.pickerLabel}&nbsp;:</h2>
-              <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {product.subject.options.map((option, index) => (
-                  <li key={option.value}>
-                    <Link
-                      href={quoteHref(config.productType, option.value)}
-                      className="group flex min-h-16 items-center gap-3 rounded-full border-2 border-line bg-white py-2 pr-5 pl-2 font-semibold text-navy transition-colors hover:border-violet hover:bg-lavender"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`flex size-11 shrink-0 items-center justify-center rounded-full font-display font-extrabold ${SUBJECT_TINTS[index % SUBJECT_TINTS.length]}`}
-                      >
-                        {index + 1}
-                      </span>
-                      <span className="min-w-0 flex-1 leading-tight">{option.label}</span>
-                      <ChevronRight aria-hidden="true" className="size-4 text-violet transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <CtaLink href={quoteHref(config.productType)} size="lg">
-                  {config.ctaLabel}
-                </CtaLink>
-                <p className="text-sm leading-snug text-slate-text">
-                  Gratuit, sans engagement
-                  <br />
-                  Vos tarifs en 2 minutes
-                </p>
-              </div>
+            <div id={HERO_PICKER_ID} className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <CtaLink href={quoteHref(config.productType)} size="lg">
+                {config.ctaLabel}
+              </CtaLink>
+              <p className="text-sm leading-snug text-slate-text">
+                Gratuit, sans engagement
+                <br />
+                Vos tarifs en 2 minutes
+              </p>
             </div>
           </div>
 
