@@ -86,7 +86,7 @@ export function createInitialState({ insuranceType, beneficiaries }: FunnelPrese
     profile: { birthYear: "", spouseBirthYear: "", regimeSocial: "", postalCode: "" },
     coverageNeeds: defaultCoverage(insuranceType),
     contact: {
-      civility: "",
+      civility: "M.",
       firstName: "",
       lastName: "",
       email: "",
@@ -200,7 +200,7 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
 
 function toPayload(state: FunnelState, needsSpouse: boolean): LeadPayloadInput | null {
   const { contact } = state
-  if (contact.civility === "" || contact.preferredCallback === "" || !contact.consent) return null
+  if (contact.preferredCallback === "" || !contact.consent) return null
   return {
     lead: {
       civility: contact.civility,

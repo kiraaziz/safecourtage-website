@@ -1,8 +1,7 @@
 "use client"
 
-import { cn } from "cn"
 import { Lock } from "lucide-react"
-import { CALLBACK_SLOTS, type CallbackSlot, CIVILITIES } from "@/lib/quote/schema"
+import { CALLBACK_SLOTS, type CallbackSlot } from "@/lib/quote/schema"
 import type { ContactForm, QuoteFunnelApi } from "../use-quote-funnel"
 import { FieldError, FieldLabel, TextField } from "./primitives"
 
@@ -17,36 +16,6 @@ export function ContactStep({ funnel }: { funnel: QuoteFunnelApi }) {
   return (
     <div className="space-y-3 sm:space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:gap-x-4">
-        <fieldset
-          className="col-span-2 sm:col-span-1"
-          aria-describedby={errors.civility ? "civility-error" : undefined}>
-          <legend className="mb-1 text-xs font-semibold text-navy sm:text-sm">Civilité</legend>
-          <div className="flex gap-2">
-            {CIVILITIES.map((civility) => {
-              const checked = contact.civility === civility
-              return (
-                <label
-                  key={civility}
-                  className={cn(
-                    "inline-flex h-11 min-w-18 cursor-pointer items-center justify-center rounded-xl border-2 px-4 text-sm font-semibold transition-colors has-focus-visible:ring-3 has-focus-visible:ring-violet/30",
-                    checked ? "border-violet bg-lavender text-violet" : "border-border text-navy hover:border-violet/40",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="civility"
-                    value={civility}
-                    checked={checked}
-                    onChange={() => set({ civility })}
-                    className="sr-only"
-                  />
-                  {civility}
-                </label>
-              )
-            })}
-          </div>
-          <FieldError id="civility-error" message={errors.civility} />
-        </fieldset>
         <div className="order-last col-span-2 sm:order-none sm:col-span-1">
           <FieldLabel htmlFor="preferredCallback">Créneau de rappel préféré</FieldLabel>
           <select
