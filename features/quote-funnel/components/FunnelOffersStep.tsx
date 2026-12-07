@@ -29,20 +29,23 @@ export function FunnelOffersStep({ funnel }: { funnel: QuoteFunnelApi }) {
   )
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pt-5 pb-10 sm:px-6 sm:pt-10">
-      <button
-        type="button"
-        onClick={backToQuestions}
-        className="-ml-2 mb-5 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-slate-text transition-colors hover:text-violet focus-visible:ring-3 focus-visible:ring-violet/30 focus-visible:outline-none"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Retour
-      </button>
+    <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-10 sm:px-6 sm:pt-6">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={backToQuestions}
+          className="-ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-slate-text transition-colors hover:text-violet focus-visible:ring-3 focus-visible:ring-violet/30 focus-visible:outline-none"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          Retour
+        </button>
+        <SimulationNotice className="text-xs" />
+      </div>
 
-      <h2 className="mb-1 text-3xl leading-[1.05] font-extrabold sm:text-4xl">Vos 3 formules simulées</h2>
-      <p className="mb-5 text-slate-text">Choisissez comment vous souhaitez être accompagné.</p>
-
-      <SimulationNotice className="mb-5" />
+      <div className="mb-4">
+        <h2 className="text-2xl font-extrabold sm:text-3xl">Vos 3 formules simulées</h2>
+        <p className="text-sm text-slate-text">Choisissez comment vous souhaitez être accompagné.</p>
+      </div>
 
       <section aria-label="Formules simulées" className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {offers.map((offer) => (
