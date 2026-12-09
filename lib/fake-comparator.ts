@@ -169,17 +169,15 @@ function roundPrice(value: number): number {
   return Math.round(value * 10) / 10
 }
 
+/** Price add-ons per tier: essentielle +0, equilibre +20, integrale +40. */
+const TIER_ADDON: Record<OfferId, number> = { essentielle: 0, equilibre: 20, integrale: 40 }
+
 export const simulateOffers: Comparator = (input) => {
   const product = PRODUCTS[input.insuranceType]
-  const subject = SUBJECT_FACTOR[input.insuranceType][input.beneficiaries] ?? 1
-  const situation = SITUATION_FACTOR[input.insuranceType][input.regimeSocial] ?? 1
-  const profileFactor =
-    product.basePrice *
-    subject *
-    situation *
-    ageFactor(input) *
-    regionFactor(input.postalCode) *
-    jitter(`${input.insuranceType}|${input.postalCode}|${input.birthYear}`)
+
+  // Base price = client's age (using the primary birth year).
+  const age = Math.max(0, input.referenceYear - input.birthYear)
+  const basePrice = age * 1
 
   return TIERS.map((tier, tierIndex) => {
     const coverage: OfferCoverage[] = product.coverage.map((category) => {
@@ -194,14 +192,11 @@ export const simulateOffers: Comparator = (input) => {
       }
     })
 
-    const coverageWeight =
-      coverage.reduce((sum, item) => sum + LEVEL_WEIGHT[item.level], 0) / Math.max(1, coverage.length)
-
     return {
       id: tier.id,
       name: tier.name,
       tagline: tier.tagline,
-      monthlyPrice: roundPrice(profileFactor * coverageWeight * tier.priceFactor),
+      monthlyPrice: roundPrice(basePrice + TIER_ADDON[tier.id]),
       recommended: tier.id === "equilibre",
       coverage,
       highlights: [...(product.tierHighlights[tierIndex] ?? [])],
