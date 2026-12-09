@@ -78,10 +78,12 @@ export function OfferCard({ offer, pending, disabled, onChoose, phoneHref, onCal
           {phoneHref && (
             <a
               href={phoneHref}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-navy px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-navy/90"
+              className="group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-success px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-success/90"
             >
-              <Phone className="size-3.5" aria-hidden />
-              Appeler un conseiller maintenant
+              {/* Pulse ring */}
+              <span className="absolute inset-0 rounded-full bg-success opacity-60 animate-ping" aria-hidden />
+              <Phone className="relative size-4 animate-bounce" aria-hidden />
+              <span className="relative tracking-wide">01 89 71 18 76</span>
             </a>
           )}
           {onCallback && (

@@ -200,12 +200,37 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
 
   return (
     <div className="flex flex-1 flex-col">
+      {/* Progress bar — pinned just below the funnel header */}
+      <div className="sticky top-14 z-30 border-b border-border bg-white/95 backdrop-blur sm:top-16">
+        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-2.5 sm:px-6">
+          <p className="shrink-0 text-xs text-slate-text sm:text-sm">
+            <span className="font-semibold text-navy">Étape {step}/{STEPS.length}</span>
+            <span className="hidden sm:inline"> · {STEPS[step - 1]?.label}</span>
+          </p>
+          <div
+            className="h-2 flex-1 overflow-hidden rounded-full bg-lavender-strong"
+            role="progressbar"
+            aria-label="Progression du devis"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress)}
+          >
+            <motion.div
+              className="h-full rounded-full bg-violet"
+              initial={false}
+              animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </div>
+        </div>
+      </div>
+
       <form
         ref={formRef}
         noValidate
         onSubmit={onSubmit}
         aria-busy={isBusy}
-        className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-28 sm:px-6 sm:pt-10"
+        className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-10 sm:px-6 sm:pt-10"
       >
         {state.index === 0 ? (
           <div className="mb-6 flex items-start gap-3 rounded-2xl border border-violet/15 bg-lavender px-4 py-3 sm:mb-8">
@@ -288,30 +313,6 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
         </AnimatePresence>
       </form>
 
-      {/* Progress, pinned to the bottom of the screen */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3 sm:px-6">
-          <p className="shrink-0 text-xs text-slate-text sm:text-sm">
-            <span className="font-semibold text-navy">Étape {step}/{STEPS.length}</span>
-            <span className="hidden sm:inline"> · {STEPS[step - 1]?.label}</span>
-          </p>
-          <div
-            className="h-2.5 flex-1 overflow-hidden rounded-full bg-lavender-strong"
-            role="progressbar"
-            aria-label="Progression du devis"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress)}
-          >
-            <motion.div
-              className="h-full rounded-full bg-violet"
-              initial={false}
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            />
-          </div>
-        </div>
-      </div>
     </div>
   )
 }
