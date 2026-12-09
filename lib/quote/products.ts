@@ -294,3 +294,7 @@ export function isInsuranceType(value: unknown): value is InsuranceType {
 export function requiresSpouse(type: InsuranceType, subject: string): boolean {
   return PRODUCTS[type].subjectsWithSpouse.includes(subject)
 }
+
+export function requiresChildren(_type: InsuranceType, subject: string): boolean {
+  return subject === "enfants" || subject === "famille"
+}

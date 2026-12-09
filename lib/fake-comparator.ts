@@ -26,6 +26,7 @@ export type ComparatorInput = {
   beneficiaries: string
   birthYear: number
   spouseBirthYear?: number
+  childrenBirthYears?: number[]
   regimeSocial: string
   postalCode: string
   coverageNeeds: Record<string, CoverageLevel>
@@ -175,9 +176,10 @@ const TIER_ADDON: Record<OfferId, number> = { essentielle: 0, equilibre: 20, int
 export const simulateOffers: Comparator = (input) => {
   const product = PRODUCTS[input.insuranceType]
 
-  // Base price = client's age (using the primary birth year).
+  // Base price = client's age + 10 per child.
   const age = Math.max(0, input.referenceYear - input.birthYear)
-  const basePrice = age * 1
+  const childrenCount = input.childrenBirthYears?.length ?? 0
+  const basePrice = age * 1 + childrenCount * 10
 
   return TIERS.map((tier, tierIndex) => {
     const coverage: OfferCoverage[] = product.coverage.map((category) => {

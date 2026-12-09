@@ -9,8 +9,8 @@ import { OfferCard } from "./OfferCard"
 import { SimulationNotice } from "./primitives"
 
 export function FunnelOffersStep({ funnel }: { funnel: QuoteFunnelApi }) {
-  const { state, needsSpouse, backToQuestions, startCallback, startEmail } = funnel
-  const { insuranceType, beneficiaries, profile, coverageNeeds } = state
+  const { state, needsSpouse, needsChildren, backToQuestions, startCallback, startEmail } = funnel
+  const { insuranceType, beneficiaries, profile, coverageNeeds, childrenBirthYears } = state
 
   const offers = useMemo(
     () =>
@@ -19,13 +19,14 @@ export function FunnelOffersStep({ funnel }: { funnel: QuoteFunnelApi }) {
         beneficiaries,
         birthYear: Number(profile.birthYear),
         spouseBirthYear: needsSpouse && profile.spouseBirthYear ? Number(profile.spouseBirthYear) : undefined,
+        childrenBirthYears: needsChildren ? childrenBirthYears.filter(Boolean).map(Number) : undefined,
         regimeSocial: profile.regimeSocial,
         postalCode: profile.postalCode,
         coverageNeeds,
         referenceYear: new Date().getFullYear(),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insuranceType, beneficiaries, profile.birthYear, profile.spouseBirthYear, profile.regimeSocial, profile.postalCode, coverageNeeds, needsSpouse],
+    [insuranceType, beneficiaries, profile.birthYear, profile.spouseBirthYear, profile.regimeSocial, profile.postalCode, coverageNeeds, needsSpouse, needsChildren, childrenBirthYears],
   )
 
   return (

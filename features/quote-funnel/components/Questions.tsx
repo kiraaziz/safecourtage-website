@@ -1,5 +1,6 @@
 "use client"
 
+import { Minus, Plus } from "lucide-react"
 import { INSURANCE_TYPES, PRODUCTS } from "@/lib/quote/products"
 import type { ProfileForm, QuoteFunnelApi } from "../use-quote-funnel"
 import { ChoiceCard, FieldError, OPTION_ICONS, TextField } from "./primitives"
@@ -61,32 +62,76 @@ export function SubjectQuestion({ funnel }: Props) {
 }
 
 export function BirthQuestion({ funnel }: Props) {
-  const { state, dispatch, product, needsSpouse } = funnel
+  const { state, dispatch, product, needsSpouse, needsChildren } = funnel
   const set = (field: keyof ProfileForm, value: string) => dispatch({ type: "setProfile", field, value })
   return (
-    <div className="grid max-w-md grid-cols-2 items-start gap-3 sm:gap-4">
-      <TextField
-        id="birthYear"
-        label={needsSpouse ? "Vous" : product.birthYearLabel}
-        inputMode="numeric"
-        autoComplete="bday-year"
-        placeholder="Ex. 1985"
-        autoFocus
-        value={state.profile.birthYear}
-        onChange={(event) => set("birthYear", digitsOnly(event.target.value, 4))}
-        error={state.errors.birthYear}
-        className={needsSpouse ? undefined : "col-span-2 sm:col-span-1"}
-      />
-      {needsSpouse && (
+    <div className="max-w-md space-y-3 sm:space-y-4">
+      <div className="grid grid-cols-2 items-start gap-3 sm:gap-4">
         <TextField
-          id="spouseBirthYear"
-          label="Votre conjoint(e)"
+          id="birthYear"
+          label={needsSpouse || needsChildren ? "Vous" : product.birthYearLabel}
           inputMode="numeric"
-          placeholder="Ex. 1987"
-          value={state.profile.spouseBirthYear}
-          onChange={(event) => set("spouseBirthYear", digitsOnly(event.target.value, 4))}
-          error={state.errors.spouseBirthYear}
+          autoComplete="bday-year"
+          placeholder="Ex. 1985"
+          autoFocus
+          value={state.profile.birthYear}
+          onChange={(event) => set("birthYear", digitsOnly(event.target.value, 4))}
+          error={state.errors.birthYear}
+          className={needsSpouse ? undefined : "col-span-2 sm:col-span-1"}
         />
+        {needsSpouse && (
+          <TextField
+            id="spouseBirthYear"
+            label="Votre conjoint(e)"
+            inputMode="numeric"
+            placeholder="Ex. 1987"
+            value={state.profile.spouseBirthYear}
+            onChange={(event) => set("spouseBirthYear", digitsOnly(event.target.value, 4))}
+            error={state.errors.spouseBirthYear}
+          />
+        )}
+      </div>
+
+      {needsChildren && (
+        <div className="space-y-2 rounded-xl border border-border bg-lavender/40 p-3">
+          <p className="text-sm font-semibold text-navy">Vos enfants</p>
+          {state.childrenBirthYears.map((year, i) => (
+            <div key={i} className="flex items-start gap-2">
+              <TextField
+                id={`childBirthYear_${i}`}
+                label={`Enfant ${i + 1}`}
+                inputMode="numeric"
+                placeholder="Ex. 2015"
+                value={year}
+                onChange={(event) =>
+                  dispatch({ type: "setChild", index: i, value: digitsOnly(event.target.value, 4) })
+                }
+                error={state.errors[`childYear_${i}`]}
+                className="flex-1"
+              />
+              {state.childrenBirthYears.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => dispatch({ type: "removeChild", index: i })}
+                  className="mt-6 flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-slate-text transition-colors hover:border-red-300 hover:text-red-500"
+                  aria-label={`Supprimer l'enfant ${i + 1}`}
+                >
+                  <Minus className="size-3.5" aria-hidden />
+                </button>
+              )}
+            </div>
+          ))}
+          {state.childrenBirthYears.length < 6 && (
+            <button
+              type="button"
+              onClick={() => dispatch({ type: "addChild" })}
+              className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-violet hover:underline"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Ajouter un enfant
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

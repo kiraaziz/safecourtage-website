@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import type { z } from "zod"
 import type { OfferId } from "@/lib/fake-comparator"
-import { type CoverageLevel, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
+import { type CoverageLevel, type InsuranceType, PRODUCTS, requiresChildren, requiresSpouse } from "@/lib/quote/products"
 import {
   type CallbackSlot,
   type CIVILITIES,
@@ -48,6 +48,7 @@ export type FunnelState = {
   productChosen: boolean
   beneficiaries: string
   profile: ProfileForm
+  childrenBirthYears: string[]
   coverageNeeds: Record<string, CoverageLevel>
   contact: ContactForm
   errors: Record<string, string>
@@ -62,6 +63,9 @@ export type Action =
   | { type: "setInsuranceType"; value: InsuranceType }
   | { type: "setBeneficiaries"; value: string }
   | { type: "setProfile"; field: keyof ProfileForm; value: string }
+  | { type: "addChild" }
+  | { type: "setChild"; index: number; value: string }
+  | { type: "removeChild"; index: number }
   | { type: "setCoverage"; key: string; value: CoverageLevel }
   | { type: "setContact"; patch: Partial<ContactForm> }
   | { type: "goTo"; index: number }
@@ -84,6 +88,7 @@ export function createInitialState({ insuranceType, beneficiaries }: FunnelPrese
     productChosen: false,
     beneficiaries: beneficiaries ?? "",
     profile: { birthYear: "", spouseBirthYear: "", regimeSocial: "", postalCode: "" },
+    childrenBirthYears: [],
     coverageNeeds: defaultCoverage(insuranceType),
     contact: {
       civility: "M.",
@@ -124,13 +129,33 @@ function reducer(state: FunnelState, action: Action): FunnelState {
         coverageNeeds: defaultCoverage(action.value),
         errors: {},
       }
-    case "setBeneficiaries":
-      return { ...state, beneficiaries: action.value, errors: withoutError(state.errors, "beneficiaries") }
+    case "setBeneficiaries": {
+      const needsKids = action.value === "enfants" || action.value === "famille"
+      return {
+        ...state,
+        beneficiaries: action.value,
+        errors: withoutError(state.errors, "beneficiaries"),
+        childrenBirthYears: needsKids && state.childrenBirthYears.length === 0 ? [""] : state.childrenBirthYears,
+      }
+    }
     case "setProfile":
       return {
         ...state,
         profile: { ...state.profile, [action.field]: action.value },
         errors: withoutError(state.errors, action.field),
+      }
+    case "addChild":
+      return { ...state, childrenBirthYears: [...state.childrenBirthYears, ""] }
+    case "setChild":
+      return {
+        ...state,
+        childrenBirthYears: state.childrenBirthYears.map((v, i) => (i === action.index ? action.value : v)),
+        errors: withoutError(state.errors, `childYear_${action.index}`),
+      }
+    case "removeChild":
+      return {
+        ...state,
+        childrenBirthYears: state.childrenBirthYears.filter((_, i) => i !== action.index),
       }
     case "setCoverage":
       return { ...state, coverageNeeds: { ...state.coverageNeeds, [action.key]: action.value } }
@@ -190,7 +215,18 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
         ...state.profile,
         spouseBirthYear: needsSpouse ? state.profile.spouseBirthYear : "",
       })
-      return result.success ? {} : pickErrors(question, issuesToErrors(result.error.issues))
+      const errors = result.success ? {} : pickErrors(question, issuesToErrors(result.error.issues))
+      if (question === "birth" && requiresChildren(state.insuranceType, state.beneficiaries)) {
+        const currentYear = new Date().getFullYear()
+        for (const [i, year] of state.childrenBirthYears.entries()) {
+          if (year === "") {
+            errors[`childYear_${i}`] = "Saisissez l'année de naissance"
+          } else if (!/^\d{4}$/.test(year) || Number(year) < 1920 || Number(year) > currentYear) {
+            errors[`childYear_${i}`] = "Année de naissance invalide"
+          }
+        }
+      }
+      return errors
     }
     case "product":
     case "needs":
@@ -198,7 +234,7 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
   }
 }
 
-function toPayload(state: FunnelState, needsSpouse: boolean): LeadPayloadInput | null {
+function toPayload(state: FunnelState, needsSpouse: boolean, hasChildren: boolean): LeadPayloadInput | null {
   const { contact } = state
   if (contact.preferredCallback === "") return null
   return {
@@ -218,6 +254,7 @@ function toPayload(state: FunnelState, needsSpouse: boolean): LeadPayloadInput |
       profile: {
         birthYear: state.profile.birthYear,
         spouseBirthYear: needsSpouse ? state.profile.spouseBirthYear : "",
+        childrenBirthYears: hasChildren ? state.childrenBirthYears.filter(Boolean) : [],
         regimeSocial: state.profile.regimeSocial,
       },
       coverageNeeds: state.coverageNeeds,
@@ -235,6 +272,7 @@ export function useQuoteFunnel(preset: FunnelPreset) {
   const flow = useMemo(() => questionFlow({ product: skipProduct, subject: skipSubject }), [skipProduct, skipSubject])
   const product = PRODUCTS[state.insuranceType]
   const needsSpouse = requiresSpouse(state.insuranceType, state.beneficiaries)
+  const needsChildren = requiresChildren(state.insuranceType, state.beneficiaries)
   const question: QuestionId = flow[state.index] ?? "needs"
   const step: StepNumber = QUESTION_STEP[question]
   const isLast = state.index === flow.length - 1
@@ -299,7 +337,7 @@ export function useQuoteFunnel(preset: FunnelPreset) {
       dispatch({ type: "setErrors", errors: issuesToErrors(result.error.issues) })
       return
     }
-    const payload = toPayload(state, needsSpouse)
+    const payload = toPayload(state, needsSpouse, needsChildren)
     if (!payload) return
 
     dispatch({ type: "setSubmission", submission: { status: "submitting" } })
@@ -319,6 +357,7 @@ export function useQuoteFunnel(preset: FunnelPreset) {
     dispatch,
     product,
     needsSpouse,
+    needsChildren,
     flow,
     question,
     step,
