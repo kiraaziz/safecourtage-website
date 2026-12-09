@@ -1,7 +1,7 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowLeft, ArrowRight, BadgeCheck, CircleHelp, Loader2, Mail, Sparkles } from "lucide-react"
+import { ArrowLeft, ArrowRight, CircleHelp, Loader2, Mail, Sparkles } from "lucide-react"
 import { type FormEvent, type ReactNode, useEffect, useRef } from "react"
 import type { ProductConfig } from "@/lib/quote/products"
 import { ContactStep } from "./components/ContactStep"
@@ -232,17 +232,7 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
         aria-busy={isBusy}
         className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-10 sm:px-6 sm:pt-10"
       >
-        {state.index === 0 ? (
-          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-violet/15 bg-lavender px-4 py-3 sm:mb-8">
-            <BadgeCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
-            <div>
-              <p className="text-sm font-bold text-navy sm:text-base">Gratuit, sans frais et sans engagement.</p>
-              <p className="text-xs text-slate-text sm:text-sm">
-                Comparez nos formules en 2 minutes, un conseiller confirme ensuite votre tarif.
-              </p>
-            </div>
-          </div>
-        ) : (
+        {state.index > 0 && (
           <button
             type="button"
             onClick={back}
@@ -253,6 +243,7 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
             Retour
           </button>
         )}
+
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
