@@ -22,7 +22,7 @@ const AUTO_ADVANCE_DELAY_MS = 220
 
 export type ProfileForm = { birthYear: string; spouseBirthYear: string; regimeSocial: string; postalCode: string }
 export type ContactForm = {
-  civility: (typeof CIVILITIES)[number] | ""
+  civility: (typeof CIVILITIES)[number]
   firstName: string
   lastName: string
   email: string
