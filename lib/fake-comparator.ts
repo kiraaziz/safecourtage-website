@@ -176,10 +176,13 @@ const TIER_ADDON: Record<OfferId, number> = { essentielle: 0, equilibre: 20, int
 export const simulateOffers: Comparator = (input) => {
   const product = PRODUCTS[input.insuranceType]
 
-  // Base price = client's age + 10 per child.
-  const age = Math.max(0, input.referenceYear - input.birthYear)
-  const childrenCount = input.childrenBirthYears?.length ?? 0
-  const basePrice = age * 1 + childrenCount * 10
+  // Base price = sum of all family member ages × 1.08.
+  const allAges = [
+    Math.max(0, input.referenceYear - input.birthYear),
+    ...(input.spouseBirthYear ? [Math.max(0, input.referenceYear - input.spouseBirthYear)] : []),
+    ...(input.childrenBirthYears?.map((y) => Math.max(0, input.referenceYear - y)) ?? []),
+  ]
+  const basePrice = allAges.reduce((sum, a) => sum + a, 0) * 1.08
 
   return TIERS.map((tier, tierIndex) => {
     const coverage: OfferCoverage[] = product.coverage.map((category) => {
