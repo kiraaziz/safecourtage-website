@@ -1,9 +1,9 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import type { z } from "zod"
-import { type CoverageLevel, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
+import type { OfferId } from "@/lib/fake-comparator"
+import { type CoverageLevel, type InsuranceType, PRODUCTS, requiresChildren, requiresSpouse } from "@/lib/quote/products"
 import {
   type CallbackSlot,
   type CIVILITIES,
@@ -13,7 +13,7 @@ import {
   refineProfileForProduct,
   subjectStepSchema,
 } from "@/lib/quote/schema"
-import { postLead, saveQuoteResult } from "./lead-client"
+import { postLead } from "./lead-client"
 import { pickErrors, QUESTION_STEP, type QuestionId, questionFlow, type StepNumber } from "./questions"
 
 export const RESULTS_PATH = "/devis/resultats"
@@ -22,7 +22,7 @@ const AUTO_ADVANCE_DELAY_MS = 220
 
 export type ProfileForm = { birthYear: string; spouseBirthYear: string; regimeSocial: string; postalCode: string }
 export type ContactForm = {
-  civility: (typeof CIVILITIES)[number] | ""
+  civility: (typeof CIVILITIES)[number]
   firstName: string
   lastName: string
   email: string
@@ -31,6 +31,9 @@ export type ContactForm = {
   consent: boolean
   website: string
 }
+
+export type FunnelPhase = "questions" | "offers" | "contact" | "done"
+export type ContactIntent = "callback" | "email"
 
 export type SubmissionState =
   | { status: "idle" }
@@ -45,21 +48,34 @@ export type FunnelState = {
   productChosen: boolean
   beneficiaries: string
   profile: ProfileForm
+  childrenBirthYears: string[]
   coverageNeeds: Record<string, CoverageLevel>
   contact: ContactForm
   errors: Record<string, string>
   submission: SubmissionState
+  phase: FunnelPhase
+  contactIntent: ContactIntent
+  selectedOfferId: OfferId | null
+  reference: string | null
 }
 
 export type Action =
   | { type: "setInsuranceType"; value: InsuranceType }
   | { type: "setBeneficiaries"; value: string }
   | { type: "setProfile"; field: keyof ProfileForm; value: string }
+  | { type: "addChild" }
+  | { type: "setChild"; index: number; value: string }
+  | { type: "removeChild"; index: number }
   | { type: "setCoverage"; key: string; value: CoverageLevel }
   | { type: "setContact"; patch: Partial<ContactForm> }
   | { type: "goTo"; index: number }
   | { type: "setErrors"; errors: Record<string, string> }
   | { type: "setSubmission"; submission: SubmissionState }
+  | { type: "goToOffers" }
+  | { type: "goToContact"; intent: ContactIntent; offerId: OfferId | null }
+  | { type: "goToDone"; reference: string }
+  | { type: "backToQuestions" }
+  | { type: "backToOffers" }
 
 function defaultCoverage(type: InsuranceType): Record<string, CoverageLevel> {
   return Object.fromEntries(PRODUCTS[type].coverage.map((category) => [category.key, "moyen" as const]))
@@ -72,19 +88,24 @@ export function createInitialState({ insuranceType, beneficiaries }: FunnelPrese
     productChosen: false,
     beneficiaries: beneficiaries ?? "",
     profile: { birthYear: "", spouseBirthYear: "", regimeSocial: "", postalCode: "" },
+    childrenBirthYears: [],
     coverageNeeds: defaultCoverage(insuranceType),
     contact: {
-      civility: "",
+      civility: "M.",
       firstName: "",
       lastName: "",
       email: "",
       phone: "",
-      preferredCallback: "",
-      consent: false,
+      preferredCallback: "des-que-possible",
+      consent: true,
       website: "",
     },
     errors: {},
     submission: { status: "idle" },
+    phase: "questions",
+    contactIntent: "callback",
+    selectedOfferId: null,
+    reference: null,
   }
 }
 
@@ -108,13 +129,33 @@ function reducer(state: FunnelState, action: Action): FunnelState {
         coverageNeeds: defaultCoverage(action.value),
         errors: {},
       }
-    case "setBeneficiaries":
-      return { ...state, beneficiaries: action.value, errors: withoutError(state.errors, "beneficiaries") }
+    case "setBeneficiaries": {
+      const needsKids = action.value === "enfants" || action.value === "famille"
+      return {
+        ...state,
+        beneficiaries: action.value,
+        errors: withoutError(state.errors, "beneficiaries"),
+        childrenBirthYears: needsKids && state.childrenBirthYears.length === 0 ? [""] : state.childrenBirthYears,
+      }
+    }
     case "setProfile":
       return {
         ...state,
         profile: { ...state.profile, [action.field]: action.value },
         errors: withoutError(state.errors, action.field),
+      }
+    case "addChild":
+      return { ...state, childrenBirthYears: [...state.childrenBirthYears, ""] }
+    case "setChild":
+      return {
+        ...state,
+        childrenBirthYears: state.childrenBirthYears.map((v, i) => (i === action.index ? action.value : v)),
+        errors: withoutError(state.errors, `childYear_${action.index}`),
+      }
+    case "removeChild":
+      return {
+        ...state,
+        childrenBirthYears: state.childrenBirthYears.filter((_, i) => i !== action.index),
       }
     case "setCoverage":
       return { ...state, coverageNeeds: { ...state.coverageNeeds, [action.key]: action.value } }
@@ -131,6 +172,16 @@ function reducer(state: FunnelState, action: Action): FunnelState {
       return { ...state, errors: action.errors }
     case "setSubmission":
       return { ...state, submission: action.submission }
+    case "goToOffers":
+      return { ...state, phase: "offers", errors: {} }
+    case "goToContact":
+      return { ...state, phase: "contact", contactIntent: action.intent, selectedOfferId: action.offerId, errors: {} }
+    case "goToDone":
+      return { ...state, phase: "done", reference: action.reference, submission: { status: "idle" } }
+    case "backToQuestions":
+      return { ...state, phase: "questions", errors: {} }
+    case "backToOffers":
+      return { ...state, phase: "offers", errors: {} }
   }
 }
 
@@ -164,11 +215,18 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
         ...state.profile,
         spouseBirthYear: needsSpouse ? state.profile.spouseBirthYear : "",
       })
-      return result.success ? {} : pickErrors(question, issuesToErrors(result.error.issues))
-    }
-    case "contact": {
-      const result = contactStepSchema.safeParse(state.contact)
-      return result.success ? {} : issuesToErrors(result.error.issues)
+      const errors = result.success ? {} : pickErrors(question, issuesToErrors(result.error.issues))
+      if (question === "birth" && requiresChildren(state.insuranceType, state.beneficiaries)) {
+        const currentYear = new Date().getFullYear()
+        for (const [i, year] of state.childrenBirthYears.entries()) {
+          if (year === "") {
+            errors[`childYear_${i}`] = "Saisissez l'année de naissance"
+          } else if (!/^\d{4}$/.test(year) || Number(year) < 1920 || Number(year) > currentYear) {
+            errors[`childYear_${i}`] = "Année de naissance invalide"
+          }
+        }
+      }
+      return errors
     }
     case "product":
     case "needs":
@@ -176,9 +234,9 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
   }
 }
 
-function toPayload(state: FunnelState, needsSpouse: boolean): LeadPayloadInput | null {
+function toPayload(state: FunnelState, needsSpouse: boolean, hasChildren: boolean): LeadPayloadInput | null {
   const { contact } = state
-  if (contact.civility === "" || contact.preferredCallback === "" || !contact.consent) return null
+  if (contact.preferredCallback === "") return null
   return {
     lead: {
       civility: contact.civility,
@@ -196,6 +254,7 @@ function toPayload(state: FunnelState, needsSpouse: boolean): LeadPayloadInput |
       profile: {
         birthYear: state.profile.birthYear,
         spouseBirthYear: needsSpouse ? state.profile.spouseBirthYear : "",
+        childrenBirthYears: hasChildren ? state.childrenBirthYears.filter(Boolean) : [],
         regimeSocial: state.profile.regimeSocial,
       },
       coverageNeeds: state.coverageNeeds,
@@ -207,14 +266,14 @@ function toPayload(state: FunnelState, needsSpouse: boolean): LeadPayloadInput |
 export type FunnelPreset = { insuranceType: InsuranceType; askProduct: boolean; beneficiaries?: string }
 
 export function useQuoteFunnel(preset: FunnelPreset) {
-  const router = useRouter()
   const [state, dispatch] = useReducer(reducer, preset, createInitialState)
   const skipProduct = !preset.askProduct
   const skipSubject = preset.beneficiaries !== undefined
   const flow = useMemo(() => questionFlow({ product: skipProduct, subject: skipSubject }), [skipProduct, skipSubject])
   const product = PRODUCTS[state.insuranceType]
   const needsSpouse = requiresSpouse(state.insuranceType, state.beneficiaries)
-  const question: QuestionId = flow[state.index] ?? "contact"
+  const needsChildren = requiresChildren(state.insuranceType, state.beneficiaries)
+  const question: QuestionId = flow[state.index] ?? "needs"
   const step: StepNumber = QUESTION_STEP[question]
   const isLast = state.index === flow.length - 1
 
@@ -233,7 +292,11 @@ export function useQuoteFunnel(preset: FunnelPreset) {
       dispatch({ type: "setErrors", errors })
       return
     }
-    if (!isLast) dispatch({ type: "goTo", index: state.index + 1 })
+    if (isLast) {
+      dispatch({ type: "goToOffers" })
+    } else {
+      dispatch({ type: "goTo", index: state.index + 1 })
+    }
   }, [state, question, isLast, clearTimer])
 
   /** Apply a single-choice answer, then move on (the choice is valid by construction). */
@@ -252,27 +315,62 @@ export function useQuoteFunnel(preset: FunnelPreset) {
     if (state.index > 0) dispatch({ type: "goTo", index: state.index - 1 })
   }, [state.index, clearTimer])
 
-  const submit = useCallback(async () => {
-    const errors = validateQuestion(state, "contact")
-    if (Object.keys(errors).length > 0) {
-      dispatch({ type: "setErrors", errors })
+  const backToQuestions = useCallback(() => {
+    dispatch({ type: "backToQuestions" })
+  }, [])
+
+  const backToOffers = useCallback(() => {
+    dispatch({ type: "backToOffers" })
+  }, [])
+
+  const startCallback = useCallback((offerId: OfferId | null) => {
+    dispatch({ type: "goToContact", intent: "callback", offerId })
+  }, [])
+
+  const startEmail = useCallback((offerId: OfferId | null) => {
+    dispatch({ type: "goToContact", intent: "email", offerId })
+  }, [])
+
+  const submitContact = useCallback(async () => {
+    const result = contactStepSchema.safeParse(state.contact)
+    if (!result.success) {
+      dispatch({ type: "setErrors", errors: issuesToErrors(result.error.issues) })
       return
     }
-    const payload = toPayload(state, needsSpouse)
+    const payload = toPayload(state, needsSpouse, needsChildren)
     if (!payload) return
 
     dispatch({ type: "setSubmission", submission: { status: "submitting" } })
-    const result = await postLead(payload, { website: state.contact.website })
-    if (result.status === "error") {
-      dispatch({ type: "setSubmission", submission: result })
+    const response = await postLead(payload, {
+      selectedPlanId: state.selectedOfferId ?? undefined,
+      website: state.contact.website,
+    })
+    if (response.status === "error") {
+      dispatch({ type: "setSubmission", submission: { status: "error", message: response.message } })
       return
     }
-    saveQuoteResult({ reference: result.reference, payload })
-    dispatch({ type: "setSubmission", submission: { status: "redirecting" } })
-    router.push(RESULTS_PATH)
-  }, [state, needsSpouse, router])
+    dispatch({ type: "goToDone", reference: response.reference })
+  }, [state, needsSpouse])
 
-  return { state, dispatch, product, needsSpouse, flow, question, step, isLast, next, choose, back, submit }
+  return {
+    state,
+    dispatch,
+    product,
+    needsSpouse,
+    needsChildren,
+    flow,
+    question,
+    step,
+    isLast,
+    next,
+    choose,
+    back,
+    backToQuestions,
+    backToOffers,
+    startCallback,
+    startEmail,
+    submitContact,
+  }
 }
 
 export type QuoteFunnelApi = ReturnType<typeof useQuoteFunnel>

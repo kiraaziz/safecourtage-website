@@ -55,6 +55,7 @@ export const subjectStepSchema = z
 export const profileStepSchema = z.object({
   birthYear,
   spouseBirthYear: z.union([birthYear, z.literal("")]).optional(),
+  childrenBirthYears: z.array(z.string()).optional(),
   regimeSocial: z.string().min(1, "Sélectionnez une option"),
   postalCode: z.string().trim().regex(POSTAL_CODE, "Code postal invalide (5 chiffres)"),
 })
@@ -121,7 +122,7 @@ export const leadSubmissionBaseSchema = z.object({
     quoteRequest: z.object({
       insuranceType: z.enum(INSURANCE_TYPES),
       beneficiaries: z.string().min(1),
-      profile: profileStepSchema.pick({ birthYear: true, spouseBirthYear: true, regimeSocial: true }),
+      profile: profileStepSchema.pick({ birthYear: true, spouseBirthYear: true, childrenBirthYears: true, regimeSocial: true }),
       coverageNeeds: coverageNeedsSchema,
     }),
     /** Absent on the first submission (lead captured before results are shown). */

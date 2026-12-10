@@ -7,11 +7,10 @@ export const STEPS = [
   { id: 1, label: "Profil" },
   { id: 2, label: "Situation" },
   { id: 3, label: "Besoins" },
-  { id: 4, label: "Coordonnées" },
 ] as const
 export type StepNumber = (typeof STEPS)[number]["id"]
 
-export const QUESTION_IDS = ["product", "subject", "birth", "situation", "postal", "needs", "contact"] as const
+export const QUESTION_IDS = ["product", "subject", "birth", "situation", "postal", "needs"] as const
 export type QuestionId = (typeof QUESTION_IDS)[number]
 
 export const QUESTION_STEP: Record<QuestionId, StepNumber> = {
@@ -21,7 +20,6 @@ export const QUESTION_STEP: Record<QuestionId, StepNumber> = {
   situation: 2,
   postal: 2,
   needs: 3,
-  contact: 4,
 }
 
 /** Fields whose errors belong to the question; `"all"` keeps every error of its schema. */
@@ -32,7 +30,6 @@ export const QUESTION_FIELDS: Record<QuestionId, readonly string[] | "all"> = {
   situation: ["regimeSocial"],
   postal: ["postalCode"],
   needs: [],
-  contact: "all",
 }
 
 /** Single-choice questions move on as soon as an option is picked. */
