@@ -7,8 +7,8 @@ type CtaTone = "cta" | "primary" | "light" | "soft" | "sun"
 type CtaSize = "sm" | "md" | "lg"
 
 const TONE: Record<CtaTone, string> = {
-  cta: "bg-cta text-cta-foreground shadow-[0_10px_24px_-10px_rgb(107_47_179/0.7)] hover:bg-cta-hover focus-visible:ring-cta/40",
-  primary: "bg-cta text-cta-foreground shadow-[0_10px_24px_-10px_rgb(107_47_179/0.7)] hover:bg-cta-hover focus-visible:ring-cta/40",
+  cta: "bg-cta text-cta-foreground hover:bg-cta-hover focus-visible:ring-cta/40",
+  primary: "bg-cta text-cta-foreground hover:bg-cta-hover focus-visible:ring-cta/40",
   light: "bg-white text-navy hover:bg-lavender focus-visible:ring-white/60",
   soft: "bg-lavender text-navy hover:bg-lavender-strong focus-visible:ring-violet/30",
   sun: "bg-sun text-navy hover:bg-[#ffa726] focus-visible:ring-sun/50",
