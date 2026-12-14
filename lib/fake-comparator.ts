@@ -93,7 +93,7 @@ const LEVEL_WEIGHT: Record<CoverageLevel, number> = { eco: 0.8, moyen: 1, renfor
 
 const SUBJECT_FACTOR: Record<InsuranceType, Record<string, number>> = {
   sante: { moi: 1, couple: 1.9, enfants: 1.55, famille: 2.4 },
-  auto: { citadine: 0.9, berline: 1.15, utilitaire: 1.25, "deux-roues": 0.7 },
+  auto: { citadine: 0.9, berline: 1.15, utilitaire: 1.25, electrique: 1.05 },
   habitation: { appartement: 1, maison: 1.45, location: 0.75, "residence-secondaire": 1.1 },
   emprunteur: {
     "residence-principale": 1,
@@ -182,13 +182,25 @@ const TIER_ADDON: Record<OfferId, number> = { essentielle: 0, equilibre: 20, int
 export const simulateOffers: Comparator = (input) => {
   const product = PRODUCTS[input.insuranceType]
 
-  // Base price = sum of all family member ages × 1.08.
   const allAges = [
     Math.max(0, input.referenceYear - input.birthYear),
     ...(input.spouseBirthYear ? [Math.max(0, input.referenceYear - input.spouseBirthYear)] : []),
     ...(input.childrenBirthYears?.map((y) => Math.max(0, input.referenceYear - y)) ?? []),
   ]
-  const basePrice = allAges.reduce((sum, a) => sum + a, 0) * 1.08
+
+  // Santé: price from sum of family ages × 1.08 with flat tier add-ons (preserves original behaviour).
+  // All other products: use the product's base price scaled by profile factors, then
+  // multiply by the tier's priceFactor so prices stay proportional.
+  const isSante = input.insuranceType === "sante"
+
+  const basePrice = isSante
+    ? allAges.reduce((sum, a) => sum + a, 0) * 1.08
+    : product.basePrice
+        * (SUBJECT_FACTOR[input.insuranceType]?.[input.beneficiaries] ?? 1)
+        * (SITUATION_FACTOR[input.insuranceType]?.[input.regimeSocial] ?? 1)
+        * ageFactor(input)
+        * regionFactor(input.postalCode)
+        * jitter(`${input.insuranceType}-${input.beneficiaries}-${input.regimeSocial}-${input.birthYear}`)
 
   return TIERS.map((tier, tierIndex) => {
     const coverage: OfferCoverage[] = product.coverage.map((category) => {
@@ -203,11 +215,15 @@ export const simulateOffers: Comparator = (input) => {
       }
     })
 
+    const monthlyPrice = isSante
+      ? roundPrice(basePrice + TIER_ADDON[tier.id])
+      : roundPrice(basePrice * tier.priceFactor)
+
     return {
       id: tier.id,
       name: tier.name,
       tagline: tier.tagline,
-      monthlyPrice: roundPrice(basePrice + TIER_ADDON[tier.id]),
+      monthlyPrice,
       recommended: tier.id === "equilibre",
       coverage,
       highlights: [...(product.tierHighlights[tierIndex] ?? [])],

@@ -137,7 +137,7 @@ export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
         { value: "citadine", label: "Citadine", description: "Petite voiture urbaine", icon: "car-front" },
         { value: "berline", label: "Berline / SUV", description: "Véhicule familial", icon: "car" },
         { value: "utilitaire", label: "Utilitaire", description: "Usage professionnel léger", icon: "truck" },
-        { value: "deux-roues", label: "Deux-roues", description: "Moto ou scooter", icon: "bike" },
+        { value: "electrique", label: "Électrique / Hybride", description: "Voiture électrique ou hybride", icon: "car-front" },
       ],
     },
     situation: {

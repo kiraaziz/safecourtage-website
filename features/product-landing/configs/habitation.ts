@@ -1,8 +1,5 @@
 import { Building2, Castle, Clock, Headset, Home, KeyRound, PiggyBank } from "lucide-react"
-import { pages } from "@/lib/data/pages"
 import { type LandingConfig, makeSteps } from "../types"
-
-const legacy = pages.find((page) => page.id === "assurance-habitation")
 
 export const habitationLanding: LandingConfig = {
   productType: "habitation",
@@ -18,7 +15,6 @@ export const habitationLanding: LandingConfig = {
     bullets: ["Jusqu'à 238 € d'économies* sur votre assurance habitation", "Locataire ou propriétaire : vos formules en 2 minutes"],
     // Same "238 €" figure as the existing site copy — to be confirmed by Safe Courtage.
     footnote: "* Montant maximal à titre indicatif : l'économie réelle dépend de votre contrat actuel et de votre logement.",
-    image: legacy?.image,
     pickerLabel: "Mon logement",
   },
   stats: [
@@ -90,8 +86,70 @@ export const habitationLanding: LandingConfig = {
     "Appartement, maison, location ou résidence secondaire.",
     "Statut d'occupation, code postal et niveau souhaité pour chaque garantie.",
   ),
-  sections: (legacy?.sections ?? []).map((section) => ({ ...section, image: section.image ?? undefined })),
-  faq: legacy?.faq ?? [],
+  sections: [
+    {
+      title: "Safe Courtage, votre courtier en assurance habitation",
+      paragraphs: [
+        "En tant que courtier indépendant, Safe Courtage compare pour vous les offres de ses partenaires assureurs afin de vous proposer la multirisque habitation la plus adaptée à votre logement, à votre situation et à votre budget.",
+        "Un conseiller dédié vous accompagne de la comparaison jusqu'à la signature, et peut se charger de la résiliation de votre contrat actuel dès la première année.",
+      ],
+      image: "/images/4.jpg",
+    },
+    {
+      title: "Propriétaire ou locataire : des obligations différentes",
+      paragraphs: [
+        "Le locataire est tenu de souscrire a minima une assurance des risques locatifs couvrant les dégâts des eaux, l'incendie et l'explosion. Le propriétaire occupant n'est pas légalement obligé de s'assurer, mais aucune banque n'accorde un prêt immobilier sans assurance habitation.",
+        "En copropriété, chaque copropriétaire doit au moins couvrir sa responsabilité civile. La garantie dégâts des eaux est particulièrement importante en immeuble collectif, car un sinistre peut rapidement affecter plusieurs appartements.",
+      ],
+      image: "/images/5.jpg",
+    },
+    {
+      title: "Comment choisir son niveau de garanties ?",
+      paragraphs: [
+        "Pour un appartement en location, une formule essentielle couvrant les risques locatifs et la responsabilité civile suffit souvent. Si la valeur de votre mobilier est significative, ajoutez la garantie vol et cambriolage.",
+        "Pour une maison ou un appartement dont vous êtes propriétaire, le niveau standard ou étendu est recommandé : il couvre le rééquipement à neuf, les dommages aux équipements et une assistance 24h/24.",
+        "Dans tous les cas, vérifiez les plafonds d'indemnisation et les franchises avant de signer : un contrat moins cher peut s'avérer plus coûteux après un sinistre si ses plafonds sont insuffisants.",
+      ],
+    },
+  ],
+  faq: [
+    {
+      q: "L'assurance habitation est-elle obligatoire ?",
+      a: [
+        "Elle est obligatoire pour les locataires, qui doivent au minimum couvrir les risques locatifs (incendie, dégâts des eaux, explosion). Pour les propriétaires, elle n'est pas légalement obligatoire, mais pratiquement indispensable : les banques l'exigent pour tout prêt immobilier, et les syndicats de copropriété pour les copropriétaires.",
+      ],
+    },
+    {
+      q: "Quels sont les sinistres les plus couverts par l'assurance habitation ?",
+      a: [
+        "Les dégâts des eaux représentent la majorité des sinistres en France, suivis par les incendies, les vols avec effraction et les bris de glace. Tout contrat multirisque habitation couvre également les catastrophes naturelles reconnues par arrêté ministériel.",
+      ],
+    },
+    {
+      q: "Comment est calculé le montant de l'assurance habitation ?",
+      a: [
+        "Le tarif tient compte du type de logement (appartement, maison), de sa superficie, de sa localisation, de votre statut (locataire, propriétaire), de la valeur estimée de vos biens et du niveau de garanties choisi.",
+      ],
+    },
+    {
+      q: "Peut-on changer d'assurance habitation en cours d'année ?",
+      a: [
+        "Oui. La loi Hamon permet de résilier votre assurance habitation à tout moment après un an de contrat, sans frais ni justification. La résiliation prend effet un mois après la réception de la demande. Votre nouveau courtier peut se charger de toutes les démarches.",
+      ],
+    },
+    {
+      q: "Le propriétaire non occupant (PNO) doit-il s'assurer ?",
+      a: [
+        "Oui, le propriétaire non occupant est légalement obligé de souscrire une assurance PNO depuis la loi ALUR de 2014. Elle couvre votre responsabilité civile en cas de sinistre survenant dans votre logement entre deux locations.",
+      ],
+    },
+    {
+      q: "Qu'est-ce que la garantie rééquipement à neuf ?",
+      a: [
+        "Sans cette garantie, l'assureur indemnise vos biens en tenant compte de leur vétusté. Avec la garantie rééquipement à neuf, il vous rembourse le prix d'achat d'un bien équivalent neuf, sans déduction pour usure. Elle est incluse dans les formules Standard et supérieures chez Safe Courtage.",
+      ],
+    },
+  ],
   finalCta: { title: "Prêt à mieux protéger votre logement ?", text: "Comparez nos formules en 2 minutes, gratuitement et sans engagement." },
   ctaLabel: "Comparer les assurances habitation",
 }

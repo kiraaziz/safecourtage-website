@@ -1,4 +1,4 @@
-import { Bike, Car, CarFront, Clock, Gauge, Headset, Truck } from "lucide-react"
+import { Car, CarFront, Clock, Gauge, Headset, Truck, Zap } from "lucide-react"
 import { type LandingConfig, makeSteps } from "../types"
 
 export const autoLanding: LandingConfig = {
@@ -71,16 +71,16 @@ export const autoLanding: LandingConfig = {
         cta: "Assurer mon utilitaire",
       },
       {
-        icon: Bike,
-        title: "Deux-roues",
-        text: "Pensez à la garantie équipements (casque, gants, blouson) et à la protection du conducteur, plus exposé qu'en voiture.",
-        beneficiaries: "deux-roues",
-        cta: "Assurer mon deux-roues",
+        icon: Zap,
+        title: "Électrique / Hybride",
+        text: "Les véhicules électriques et hybrides peuvent bénéficier de garanties spécifiques pour la batterie et la borne de recharge.",
+        beneficiaries: "electrique",
+        cta: "Assurer mon véhicule électrique",
       },
     ],
   },
   steps: makeSteps(
-    "Citadine, berline, utilitaire ou deux-roues.",
+    "Citadine, berline, utilitaire ou électrique.",
     "Année de naissance, profil de conducteur, code postal et garanties souhaitées.",
   ),
   sections: [
