@@ -20,6 +20,9 @@ const HERO_PHOTO: Record<InsuranceType, Photo> = {
   habitation: SIGNING,
   auto: TEAM,
   rcpro: TEAM,
+  moto: TEAM,
+  prevoyance: SIGNING,
+  animaux: COUPLE,
 }
 
 /**

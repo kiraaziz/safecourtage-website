@@ -4,7 +4,7 @@
  * comparator and the server-side validation of `/api/crm/leads`.
  */
 
-export const INSURANCE_TYPES = ["sante", "auto", "habitation", "emprunteur", "rcpro"] as const
+export const INSURANCE_TYPES = ["sante", "auto", "habitation", "emprunteur", "rcpro", "moto", "prevoyance", "animaux"] as const
 export type InsuranceType = (typeof INSURANCE_TYPES)[number]
 
 export const COVERAGE_LEVELS = ["eco", "moyen", "renforce", "max"] as const
@@ -283,6 +283,126 @@ export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
       ["RC professionnelle", "Attestation immédiate", "Résiliable chaque année"],
       ["RC professionnelle", "Défense pénale et recours", "Conseiller dédié"],
       ["RC professionnelle", "Défense pénale et recours", "Perte d'exploitation", "Conseiller dédié"],
+    ],
+  },
+  moto: {
+    type: "moto",
+    label: "Assurance moto",
+    shortLabel: "Moto",
+    icon: "bike",
+    subject: {
+      title: "Quel deux-roues souhaitez-vous assurer ?",
+      subtitle: "Choisissez la catégorie de votre véhicule.",
+      options: [
+        { value: "moto", label: "Moto", description: "Moto > 125 cc", icon: "bike" },
+        { value: "scooter-125", label: "Scooter 125 cc", description: "Cylindrée limitée à 125 cc", icon: "bike" },
+        { value: "scooter", label: "Scooter > 125 cc", description: "Grand scooter, maxi-scooter", icon: "bike" },
+        { value: "cyclomoteur", label: "Cyclomoteur 50 cc", description: "Sans permis moto", icon: "bike" },
+      ],
+    },
+    situation: {
+      label: "Profil conducteur",
+      options: [
+        { value: "debutant", label: "Débutant (< 2 ans de permis moto)" },
+        { value: "experimente", label: "Motard expérimenté" },
+        { value: "bonus-max", label: "Bonus maximal (0,50)" },
+        { value: "malusse", label: "Conducteur malussé" },
+      ],
+    },
+    birthYearLabel: "Naissance conducteur",
+    subjectsWithSpouse: [],
+    coverage: [
+      { key: "rc", label: "Responsabilité civile", description: "Obligatoire : dommages aux tiers" },
+      { key: "volIncendie", label: "Vol & incendie", description: "Protection du véhicule" },
+      { key: "dommages", label: "Dommages collisions", description: "Accidents responsables ou sans tiers" },
+      { key: "equipements", label: "Équipements conducteur", description: "Casque, blouson, gants" },
+    ],
+    levelDisplay: { eco: "Tiers", moyen: "Intermédiaire", renforce: "Étendu", max: "Tous risques" },
+    basePrice: 20,
+    tierHighlights: [
+      ["Responsabilité civile incluse", "Assistance panne", "Résiliable après un an"],
+      ["Vol & incendie inclus", "Assistance 0 km", "Conseiller dédié", "Résiliable après un an"],
+      ["Tous risques", "Équipements conducteur", "Véhicule de prêt", "Conseiller dédié"],
+    ],
+  },
+  prevoyance: {
+    type: "prevoyance",
+    label: "Prévoyance",
+    shortLabel: "Prévoyance",
+    icon: "shield",
+    subject: {
+      title: "Quel est votre statut professionnel ?",
+      subtitle: "Votre statut détermine les garanties les mieux adaptées.",
+      options: [
+        { value: "salarie", label: "Salarié", description: "Secteur privé ou public", icon: "briefcase" },
+        { value: "tns", label: "Indépendant / TNS", description: "Auto-entrepreneur, libéral", icon: "store" },
+        { value: "dirigeant", label: "Dirigeant de société", description: "Gérant, président", icon: "briefcase" },
+        { value: "retraite", label: "Retraité", description: "Prévoyance à la retraite", icon: "user" },
+      ],
+    },
+    situation: {
+      label: "Situation familiale",
+      options: [
+        { value: "seul", label: "Célibataire / Divorcé" },
+        { value: "marie", label: "Marié / Pacsé" },
+        { value: "marie-enfants", label: "Marié avec enfants" },
+        { value: "seul-enfants", label: "Parent isolé" },
+      ],
+    },
+    birthYearLabel: "Année de naissance",
+    subjectsWithSpouse: [],
+    coverage: [
+      { key: "deces", label: "Décès & PTIA", description: "Capital versé aux proches" },
+      { key: "itt", label: "Incapacité de travail (ITT)", description: "Revenus maintenus en arrêt" },
+      { key: "invalidite", label: "Invalidité permanente", description: "Rente mensuelle IPP/IPT" },
+      { key: "ijh", label: "Hospitalisation (IJH)", description: "Indemnité journalière" },
+    ],
+    levelDisplay: { eco: "Socle", moyen: "Standard", renforce: "Étendu", max: "Premium" },
+    basePrice: 25,
+    tierHighlights: [
+      ["Décès & PTIA", "Capital famille protégé", "Résiliable chaque année"],
+      ["Décès, PTIA & ITT", "Franchise 15 jours", "Conseiller dédié"],
+      ["Toutes garanties", "Franchise 3 jours", "IJH hospitalisation incluse", "Conseiller dédié"],
+    ],
+  },
+  animaux: {
+    type: "animaux",
+    label: "Assurance animaux",
+    shortLabel: "Animaux",
+    icon: "heart",
+    subject: {
+      title: "Quel animal souhaitez-vous assurer ?",
+      subtitle: "Le type d'animal détermine les couvertures disponibles.",
+      options: [
+        { value: "chien", label: "Chien", description: "Toutes races et tailles", icon: "heart" },
+        { value: "chat", label: "Chat", description: "Chat d'intérieur ou extérieur", icon: "heart" },
+        { value: "chien-categorie", label: "Chien catégorisé", description: "Race catégorisée (1re ou 2e)", icon: "shield" },
+        { value: "nac", label: "NAC", description: "Lapin, rongeur, reptile, oiseau", icon: "heart" },
+      ],
+    },
+    situation: {
+      label: "Âge de l'animal",
+      options: [
+        { value: "bebe", label: "Moins de 1 an" },
+        { value: "jeune", label: "1 à 5 ans" },
+        { value: "adulte", label: "5 à 10 ans" },
+        { value: "senior", label: "Plus de 10 ans" },
+      ],
+    },
+    birthYearLabel: "Votre année de naissance",
+    subjectsWithSpouse: [],
+    coverage: [
+      { key: "accidents", label: "Accidents", description: "Soins vétérinaires après accident" },
+      { key: "maladies", label: "Maladies", description: "Traitements médicaux et chirurgie" },
+      { key: "prevention", label: "Prévention", description: "Vaccins, vermifuges, stérilisation" },
+      { key: "rcAnimal", label: "Responsabilité civile", description: "Dommages causés à des tiers" },
+    ],
+    levelDisplay: { eco: "Accident", moyen: "Maladie+", renforce: "Complet", max: "Premium" },
+    basePrice: 15,
+    tierHighlights: [
+      ["Accidents uniquement", "Urgences vétérinaires 24h/24", "Résiliable après un an"],
+      ["Accidents & maladies", "Chirurgie couverte", "Conseiller dédié"],
+      ["Couverture complète", "Prévention & RC incluses", "Dentaire couvert", "Conseiller dédié"],
     ],
   },
 }

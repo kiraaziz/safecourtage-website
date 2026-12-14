@@ -102,6 +102,9 @@ const SUBJECT_FACTOR: Record<InsuranceType, Record<string, number>> = {
     changement: 0.9,
   },
   rcpro: { conseil: 1, batiment: 1.8, commerce: 1.2, sante: 1.35 },
+  moto: { moto: 1.2, "scooter-125": 0.75, scooter: 1, cyclomoteur: 0.55 },
+  prevoyance: { salarie: 1, tns: 1.15, dirigeant: 1.2, retraite: 0.85 },
+  animaux: { chien: 1, chat: 0.8, "chien-categorie": 1.3, nac: 0.65 },
 }
 
 const SITUATION_FACTOR: Record<InsuranceType, Record<string, number>> = {
@@ -115,6 +118,9 @@ const SITUATION_FACTOR: Record<InsuranceType, Record<string, number>> = {
   },
   emprunteur: { salarie: 1, fonctionnaire: 0.92, independant: 1.15, "sans-activite": 1.3 },
   rcpro: { "micro-entreprise": 0.85, "eurl-sasu": 1, "sarl-sas": 1.2, "profession-liberale": 1.1 },
+  moto: { debutant: 1.6, experimente: 1, "bonus-max": 0.82, malusse: 1.4 },
+  prevoyance: { seul: 1, marie: 1.05, "marie-enfants": 1.1, "seul-enfants": 1.08 },
+  animaux: { bebe: 0.85, jeune: 1, adulte: 1.2, senior: 1.5 },
 }
 
 const HIGH_COST_DEPARTMENTS = new Set(["75", "92", "93", "94"])
