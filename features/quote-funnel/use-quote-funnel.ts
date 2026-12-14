@@ -14,7 +14,7 @@ import {
   subjectStepSchema,
 } from "@/lib/quote/schema"
 import { postLead } from "./lead-client"
-import { pickErrors, QUESTION_STEP, type QuestionId, questionFlow, type StepNumber } from "./questions"
+import { pickErrors, QUESTION_STEP, type QuestionId, questionFlow, SKIP_BIRTH_TYPES, type StepNumber } from "./questions"
 
 export const RESULTS_PATH = "/devis/resultats"
 /** Lets the visitor see their pick highlighted before the next question slides in. */
@@ -269,7 +269,11 @@ export function useQuoteFunnel(preset: FunnelPreset) {
   const [state, dispatch] = useReducer(reducer, preset, createInitialState)
   const skipProduct = !preset.askProduct
   const skipSubject = preset.beneficiaries !== undefined
-  const flow = useMemo(() => questionFlow({ product: skipProduct, subject: skipSubject }), [skipProduct, skipSubject])
+  const skipBirth = SKIP_BIRTH_TYPES.has(state.insuranceType)
+  const flow = useMemo(
+    () => questionFlow({ product: skipProduct, subject: skipSubject, birth: skipBirth }),
+    [skipProduct, skipSubject, skipBirth],
+  )
   const product = PRODUCTS[state.insuranceType]
   const needsSpouse = requiresSpouse(state.insuranceType, state.beneficiaries)
   const needsChildren = requiresChildren(state.insuranceType, state.beneficiaries)

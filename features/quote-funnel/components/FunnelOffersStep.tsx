@@ -12,21 +12,26 @@ export function FunnelOffersStep({ funnel }: { funnel: QuoteFunnelApi }) {
   const { state, needsSpouse, needsChildren, backToQuestions, startCallback, startEmail } = funnel
   const { insuranceType, beneficiaries, profile, coverageNeeds, childrenBirthYears } = state
 
+  const referenceYear = new Date().getFullYear()
+  // When birth year is not asked (e.g. habitation), fall back to age 40 so the
+  // simulator produces a sensible base price without crashing on 0.
+  const birthYear = profile.birthYear ? Number(profile.birthYear) : referenceYear - 40
+
   const offers = useMemo(
     () =>
       simulateOffers({
         insuranceType,
         beneficiaries,
-        birthYear: Number(profile.birthYear),
+        birthYear,
         spouseBirthYear: needsSpouse && profile.spouseBirthYear ? Number(profile.spouseBirthYear) : undefined,
         childrenBirthYears: needsChildren ? childrenBirthYears.filter(Boolean).map(Number) : undefined,
         regimeSocial: profile.regimeSocial,
         postalCode: profile.postalCode,
         coverageNeeds,
-        referenceYear: new Date().getFullYear(),
+        referenceYear,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insuranceType, beneficiaries, profile.birthYear, profile.spouseBirthYear, profile.regimeSocial, profile.postalCode, coverageNeeds, needsSpouse, needsChildren, childrenBirthYears],
+    [insuranceType, beneficiaries, birthYear, profile.spouseBirthYear, profile.regimeSocial, profile.postalCode, coverageNeeds, needsSpouse, needsChildren, childrenBirthYears],
   )
 
   return (

@@ -35,9 +35,25 @@ export const QUESTION_FIELDS: Record<QuestionId, readonly string[] | "all"> = {
 /** Single-choice questions move on as soon as an option is picked. */
 export const AUTO_ADVANCE: ReadonlySet<QuestionId> = new Set(["product", "subject", "situation"])
 
+/**
+ * Insurance types where asking for birth year makes no UX sense: age does not
+ * affect the simulated price (ageFactor returns 1) and real insurers don't ask it.
+ */
+export const SKIP_BIRTH_TYPES: ReadonlySet<string> = new Set([
+  "habitation",
+  "rcpro",
+  "prevoyance",
+  "animaux",
+])
+
 /** Questions already answered by the entry link (`?type=` / `?beneficiaries=`) are skipped. */
-export function questionFlow(skip: { product: boolean; subject: boolean }): readonly QuestionId[] {
-  return QUESTION_IDS.filter((id) => !(id === "product" && skip.product) && !(id === "subject" && skip.subject))
+export function questionFlow(skip: { product: boolean; subject: boolean; birth?: boolean }): readonly QuestionId[] {
+  return QUESTION_IDS.filter(
+    (id) =>
+      !(id === "product" && skip.product) &&
+      !(id === "subject" && skip.subject) &&
+      !(id === "birth" && skip.birth),
+  )
 }
 
 export function pickErrors(question: QuestionId, errors: Record<string, string>): Record<string, string> {
