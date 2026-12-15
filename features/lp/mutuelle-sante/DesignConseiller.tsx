@@ -21,7 +21,7 @@ const COVERAGE_ITEMS = [
 ] as const
 
 const COMPARISON = [
-  { topic: "Temps", alone: "Un devis par assureur", withUs: "1 demande, 2 minutes" },
+  { topic: "Temps", alone: "Un devis par assureur", withUs: "1 demande, plusieurs offres" },
   { topic: "Offres", alone: "1 assureur à la fois", withUs: "Plusieurs assureurs comparés" },
   { topic: "Garanties", alone: "À décrypter seul", withUs: "Expliquées par un conseiller" },
   { topic: "Résiliation", alone: "À votre charge", withUs: "On s’en occupe" },
