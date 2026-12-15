@@ -1,6 +1,8 @@
 /**
  * Fake (simulated) insurance comparator.
  *
+ * Prices follow the coverage levels chosen per category (éco < moyen < renforcé < max).
+ *
  * Deterministic, pure and dependency-free: the same input always yields the
  * same three offers, so the client preview and the server-side recomputation
  * in `/api/crm/leads` always agree.
@@ -177,6 +179,21 @@ function roundPrice(value: number): number {
   return Math.round(value * 10) / 10
 }
 
+/** Average level weight across categories. */
+function levelCost(levels: readonly CoverageLevel[]): number {
+  return levels.reduce((sum, level) => sum + LEVEL_WEIGHT[level], 0) / Math.max(1, levels.length)
+}
+
+/**
+ * How much more (or less) every formula costs because of the levels the visitor chose,
+ * compared with the default "moyen" everywhere (weight 1). Based on the chosen levels,
+ * not the tier-shifted ones, so each step éco → max changes all three prices.
+ * Equals 1 for the default choice, so reference prices ("dès X €") are unchanged.
+ */
+function coverageFactor(desiredLevels: readonly CoverageLevel[]): number {
+  return levelCost(desiredLevels) / LEVEL_WEIGHT.moyen
+}
+
 /** Price add-ons per tier: essentielle +0, equilibre +20, integrale +40. */
 const TIER_ADDON: Record<OfferId, number> = { essentielle: 0, equilibre: 20, integrale: 40 }
 
@@ -203,6 +220,10 @@ export const simulateOffers: Comparator = (input) => {
         * regionFactor(input.postalCode)
         * jitter(`${input.insuranceType}-${input.beneficiaries}-${input.regimeSocial}-${input.birthYear}`)
 
+  const levelsFactor = coverageFactor(
+    product.coverage.map((category) => input.coverageNeeds[category.key] ?? "moyen"),
+  )
+
   return TIERS.map((tier, tierIndex) => {
     const coverage: OfferCoverage[] = product.coverage.map((category) => {
       const desired = input.coverageNeeds[category.key] ?? "moyen"
@@ -217,8 +238,8 @@ export const simulateOffers: Comparator = (input) => {
     })
 
     const monthlyPrice = isSante
-      ? roundPrice(basePrice + TIER_ADDON[tier.id])
-      : roundPrice(basePrice * tier.priceFactor)
+      ? roundPrice((basePrice + TIER_ADDON[tier.id]) * levelsFactor)
+      : roundPrice(basePrice * tier.priceFactor * levelsFactor)
 
     return {
       id: tier.id,
