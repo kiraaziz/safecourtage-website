@@ -50,6 +50,8 @@ export type FunnelState = {
   profile: ProfileForm
   childrenBirthYears: string[]
   coverageNeeds: Record<string, CoverageLevel>
+  /** Keys of the optional add-ons the visitor ticked. */
+  extras: string[]
   contact: ContactForm
   errors: Record<string, string>
   submission: SubmissionState
@@ -67,6 +69,7 @@ export type Action =
   | { type: "setChild"; index: number; value: string }
   | { type: "removeChild"; index: number }
   | { type: "setCoverage"; key: string; value: CoverageLevel }
+  | { type: "toggleExtra"; key: string }
   | { type: "setContact"; patch: Partial<ContactForm> }
   | { type: "goTo"; index: number }
   | { type: "setErrors"; errors: Record<string, string> }
@@ -90,6 +93,7 @@ export function createInitialState({ insuranceType, beneficiaries }: FunnelPrese
     profile: { birthYear: "", spouseBirthYear: "", regimeSocial: "", postalCode: "" },
     childrenBirthYears: [],
     coverageNeeds: defaultCoverage(insuranceType),
+    extras: [],
     contact: {
       civility: "M.",
       firstName: "",
@@ -127,6 +131,7 @@ function reducer(state: FunnelState, action: Action): FunnelState {
         beneficiaries: "",
         profile: { ...state.profile, regimeSocial: "", spouseBirthYear: "" },
         coverageNeeds: defaultCoverage(action.value),
+        extras: [],
         errors: {},
       }
     case "setBeneficiaries": {
@@ -159,6 +164,13 @@ function reducer(state: FunnelState, action: Action): FunnelState {
       }
     case "setCoverage":
       return { ...state, coverageNeeds: { ...state.coverageNeeds, [action.key]: action.value } }
+    case "toggleExtra":
+      return {
+        ...state,
+        extras: state.extras.includes(action.key)
+          ? state.extras.filter((key) => key !== action.key)
+          : [...state.extras, action.key],
+      }
     case "setContact":
       return {
         ...state,
@@ -258,6 +270,7 @@ function toPayload(state: FunnelState, needsSpouse: boolean, hasChildren: boolea
         regimeSocial: state.profile.regimeSocial,
       },
       coverageNeeds: state.coverageNeeds,
+      extras: state.extras,
     },
   }
 }

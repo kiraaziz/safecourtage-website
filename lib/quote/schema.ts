@@ -124,6 +124,8 @@ export const leadSubmissionBaseSchema = z.object({
       beneficiaries: z.string().min(1),
       profile: profileStepSchema.pick({ birthYear: true, spouseBirthYear: true, childrenBirthYears: true, regimeSocial: true }),
       coverageNeeds: coverageNeedsSchema,
+      /** Optional add-ons ticked on the needs step (e.g. médecine douce). */
+      extras: z.array(z.string().max(40)).max(10).optional(),
     }),
     /** Absent on the first submission (lead captured before results are shown). */
     selectedPlanId: z.enum(OFFER_IDS).optional(),
@@ -147,6 +149,10 @@ export const leadSubmissionSchema = leadSubmissionBaseSchema
     }
     refineProfileForProduct(insuranceType, beneficiaries, profile, ctx, ["quoteRequest", "profile"])
     refineCoverageForProduct(insuranceType, coverageNeeds, ctx, ["quoteRequest", "coverageNeeds"])
+    const allowedExtras = new Set((PRODUCTS[insuranceType].extras ?? []).map((extra) => extra.key))
+    if (value.quoteRequest.extras?.some((key) => !allowedExtras.has(key))) {
+      ctx.addIssue({ code: "custom", path: ["quoteRequest", "extras"], message: "Option invalide" })
+    }
   })
 
 export type LeadSubmission = z.infer<typeof leadSubmissionSchema>

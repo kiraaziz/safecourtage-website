@@ -1,5 +1,6 @@
 "use client"
 
+import { Check } from "lucide-react"
 import { cn } from "cn"
 import { COVERAGE_LEVEL_LABELS, COVERAGE_LEVELS, coverageLevelDisplay } from "@/lib/quote/products"
 import type { QuoteFunnelApi } from "../use-quote-funnel"
@@ -50,6 +51,48 @@ export function NeedsStep({ funnel }: { funnel: QuoteFunnelApi }) {
           )
         })}
       </div>
+
+      {product.extras && product.extras.length > 0 && (
+        <fieldset className="mt-4">
+          <legend className="mb-2 text-sm font-semibold text-navy">
+            Options <span className="font-normal text-slate-text">(facultatif)</span>
+          </legend>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
+            {product.extras.map((extra) => {
+              const checked = state.extras.includes(extra.key)
+              return (
+                <label
+                  key={extra.key}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-2xl border bg-white p-3 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-violet/40 sm:p-4",
+                    checked ? "border-violet bg-lavender" : "border-border hover:border-violet/40",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => dispatch({ type: "toggleExtra", key: extra.key })}
+                    className="sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
+                      checked ? "border-violet bg-violet text-white" : "border-slate-text/40 bg-white",
+                    )}
+                  >
+                    {checked && <Check className="size-3.5" strokeWidth={3.5} />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-navy">{extra.label}</span>
+                    <span className="block truncate text-xs text-slate-text">{extra.description}</span>
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+        </fieldset>
+      )}
     </div>
   )
 }

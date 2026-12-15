@@ -84,6 +84,14 @@ export type ProductConfig = {
   basePrice: number
   /** Selling points shown on each simulated formula (Essentielle, Équilibre, Intégrale). */
   tierHighlights: readonly [readonly string[], readonly string[], readonly string[]]
+  /** Optional add-ons the visitor can tick on the needs step (sent as `quoteRequest.extras`). */
+  extras?: readonly ExtraOption[]
+}
+
+export type ExtraOption = {
+  key: string
+  label: string
+  description: string
 }
 
 export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
@@ -130,6 +138,10 @@ export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
       { key: "dentaire", label: "Dentaire", description: "Soins, prothèses, orthodontie" },
     ],
     levelDisplay: { eco: "100%", moyen: "150%", renforce: "250%", max: "400%" },
+    extras: [
+      { key: "medecineDouce", label: "Médecine douce", description: "Ostéopathie, acupuncture, naturopathie…" },
+      { key: "cureThermale", label: "Cure thermale", description: "Soins, hébergement et transport" },
+    ],
     basePrice: 38,
     tierHighlights: [
       ["Tiers payant", "Sans délai de carence", "Résiliable après un an"],

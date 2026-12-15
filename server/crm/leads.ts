@@ -3,6 +3,7 @@ import "server-only"
 import { z } from "zod"
 import { type SimulatedOffer, simulateOffers } from "@/lib/fake-comparator"
 import { type Attribution, deriveChannel, type LeadChannel } from "@/lib/attribution"
+import { PRODUCTS } from "@/lib/quote/products"
 import type { LeadSubmission } from "@/lib/quote/schema"
 
 /* ── Environment (validated once, lazily) ────────────────────────── */
@@ -52,6 +53,8 @@ export type CrmLeadPayload = {
     beneficiaries: string
     profile: { birthYear: string; spouseBirthYear: string; regimeSocial: string }
     coverageNeeds: Record<string, string>
+    /** Optional add-ons the visitor ticked, as labels (e.g. "Médecine douce"). */
+    extras: string[]
     selectedPlan: SimulatedOffer | null
     simulatedOffers: SimulatedOffer[]
   }
@@ -106,6 +109,9 @@ export function buildCrmPayload(
         regimeSocial: quoteRequest.profile.regimeSocial,
       },
       coverageNeeds: quoteRequest.coverageNeeds,
+      extras: (quoteRequest.extras ?? []).map(
+        (key) => PRODUCTS[quoteRequest.insuranceType].extras?.find((extra) => extra.key === key)?.label ?? key,
+      ),
       selectedPlan,
       simulatedOffers: offers,
     },
