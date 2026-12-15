@@ -1,7 +1,6 @@
 import { Baby, Heart, type LucideIcon, User, Users } from "lucide-react"
 import { shared } from "@/lib/data/shared"
 import { PRODUCTS } from "@/lib/quote/products"
-import { SITE } from "@/lib/site"
 import { quoteHref } from "@/features/product-landing/types"
 
 export const QUOTE_HREF = quoteHref("sante")
@@ -18,7 +17,7 @@ export const PROFILES = PRODUCTS.sante.subject.options.map((option) => ({
 
 export const STEPS = [
   { title: "Votre profil", text: "Qui assurer, votre âge, votre régime." },
-  { title: "Vos offres", text: `Les tarifs de ${SITE.insurers} assureurs comparés.` },
+  { title: "Vos offres", text: "Les tarifs de plusieurs assureurs comparés." },
   { title: "Un conseiller vous rappelle", text: "Il valide votre tarif et résilie l’ancien contrat." },
 ] as const
 

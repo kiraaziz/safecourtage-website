@@ -1,11 +1,11 @@
 import { ArrowRight, BedDouble, Check, ChevronRight, Glasses, Phone, Quote, Smile, Stethoscope, X } from "lucide-react"
-import Image from "next/image"
 import Link from "next/link"
 import { StickyCta } from "@/features/product-landing/components/StickyCta"
 import { HERO_PICKER_ID } from "@/features/product-landing/types"
 import { SITE } from "@/lib/site"
 import { PROFILES, QUOTE_HREF, STEPS, TESTIMONIALS } from "./content"
 import { FaqList } from "./FaqList"
+import { HealthIllustration } from "./HealthIllustration"
 
 const HERO_POINTS = [
   { strong: "Vos tarifs", rest: "en 2 minutes" },
@@ -22,7 +22,7 @@ const COVERAGE_ITEMS = [
 
 const COMPARISON = [
   { topic: "Temps", alone: "Un devis par assureur", withUs: "1 demande, 2 minutes" },
-  { topic: "Offres", alone: "1 assureur à la fois", withUs: `${SITE.insurers} assureurs comparés` },
+  { topic: "Offres", alone: "1 assureur à la fois", withUs: "Plusieurs assureurs comparés" },
   { topic: "Garanties", alone: "À décrypter seul", withUs: "Expliquées par un conseiller" },
   { topic: "Résiliation", alone: "À votre charge", withUs: "On s’en occupe" },
 ] as const
@@ -73,7 +73,7 @@ export function DesignConseiller() {
             </div>
 
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#d9c8f2]">
-              {["Gratuit", "Sans engagement", `${SITE.insurers} assureurs comparés`].map((item) => (
+              {["Gratuit", "Sans engagement", "Plusieurs assureurs comparés"].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <Check className="size-4 text-sun" strokeWidth={3} aria-hidden="true" />
                   {item}
@@ -84,14 +84,7 @@ export function DesignConseiller() {
 
           <div className="overflow-hidden rounded-[32px] bg-white text-navy shadow-[0_40px_80px_-32px_rgb(0_0_0/0.6)]">
             <div className="relative h-44 sm:h-52">
-              <Image
-                src="/images/6.jpg"
-                alt="Médecin remplissant un dossier de santé avec son patient"
-                fill
-                priority
-                sizes="(min-width: 1024px) 440px, 90vw"
-                className="object-cover object-[60%_45%]"
-              />
+              <HealthIllustration />
               <span className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-navy">
                 <span className="size-2 rounded-full bg-[#22c55e]" aria-hidden="true" />
                 Conseillers disponibles 9h–18h
