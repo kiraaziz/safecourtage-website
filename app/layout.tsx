@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next"
 import { Bricolage_Grotesque, Inter } from "next/font/google"
 import { MotionProvider } from "@/components/global/MotionProvider"
 import { AttributionCapture } from "@/features/attribution/AttributionCapture"
+import { CookieConsent } from "@/features/consent/CookieConsent"
+import { ConsentDefaults, GoogleTag } from "@/features/consent/GoogleTag"
 import "./globals.css"
 
 const inter = Inter({
@@ -36,9 +38,16 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={`${inter.variable} ${bricolage.variable} h-full antialiased`}>
+      <head>
+        <ConsentDefaults />
+      </head>
       <body className="min-h-full flex flex-col">
         <AttributionCapture />
-        <MotionProvider>{children}</MotionProvider>
+        <MotionProvider>
+          {children}
+          <CookieConsent />
+        </MotionProvider>
+        <GoogleTag />
       </body>
     </html>
   )

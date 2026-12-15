@@ -1,0 +1,114 @@
+import { CtaLink } from "@/components/global/CtaLink"
+import { CheckCircle2 } from "lucide-react"
+
+const COVERAGE = [
+  "Responsabilité civile obligatoire",
+  "Garantie dommages tous accidents",
+  "Vol et tentative de vol",
+  "Incendie et explosion",
+  "Bris de glace",
+  "Assistance et remorquage",
+  "Protection du conducteur",
+]
+
+const FAQ = [
+  {
+    q: "Qu'est-ce qu'un véhicule sans permis (VSP) ?",
+    a: "Un VSP (voiturette ou quadricycle léger à moteur) est un véhicule plafonné à 45 km/h, accessible dès 14 ans avec le permis AM (anciennement BSR). Il ne nécessite pas de permis de conduire standard.",
+  },
+  {
+    q: "L'assurance VSP est-elle obligatoire ?",
+    a: "Oui, comme tout véhicule motorisé circulant sur la voie publique, le VSP doit être couvert a minima en responsabilité civile.",
+  },
+  {
+    q: "Le prix de l'assurance VSP est-il élevé ?",
+    a: "Les primes pour VSP sont souvent comparables à celles d'une assurance moto. Le tarif varie selon le conducteur, sa tranche d'âge et les garanties choisies.",
+  },
+]
+
+export const metadata = {
+  title: "Assurance Véhicule Sans Permis (VSP) | Safe Courtage",
+  description: "Assurance voiturette et véhicule sans permis (VSP). Responsabilité civile, tous risques, protection du conducteur. Devis en ligne.",
+}
+
+export default function AssuranceVSPPage() {
+  return (
+    <div className="-mt-20">
+      <section className="relative overflow-hidden bg-linear-to-b from-primary/15 via-primary/5 to-transparent pt-32 pb-16 sm:pt-40 sm:pb-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl">
+            <span className="inline-block text-xs font-medium text-primary bg-primary/10 px-4 py-1.5 rounded-full mb-4">
+              Véhicule léger
+            </span>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-navy leading-tight">
+              Assurance véhicule sans permis
+            </h1>
+            <p className="mt-5 text-base sm:text-lg text-foreground/70 leading-relaxed max-w-xl">
+              Voiturette, quadricycle léger… assurez votre véhicule sans permis avec une couverture complète et adaptée à ce type de véhicule.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <CtaLink href="/devis?type=moto" arrow>
+                Mon devis en 2 min
+              </CtaLink>
+              <a
+                href="tel:0189711876"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-primary/30 bg-background px-6 text-sm font-semibold text-primary transition-colors hover:bg-primary/5"
+              >
+                01 89 71 18 76
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+          <div>
+            <h2 className="text-2xl font-bold text-navy mb-6">Ce qui est couvert</h2>
+            <ul className="space-y-3">
+              {COVERAGE.map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <CheckCircle2 className="size-5 text-primary shrink-0 mt-0.5" />
+                  <span className="text-foreground/80">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-3xl overflow-hidden h-72 sm:h-80 bg-primary/10">
+            <img src="/images/5.jpg" alt="Assurance véhicule sans permis" className="w-full h-full object-cover" />
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-primary/5 py-16 sm:py-20">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <h2 className="text-2xl font-bold text-navy mb-8 text-center">Questions fréquentes</h2>
+          <div className="space-y-4">
+            {FAQ.map(({ q, a }) => (
+              <details key={q} className="group rounded-2xl bg-background border border-primary/10 px-6 py-5">
+                <summary className="flex cursor-pointer items-center justify-between font-semibold text-foreground">
+                  {q}
+                </summary>
+                <p className="mt-3 text-sm text-foreground/70 leading-relaxed">{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div className="rounded-3xl bg-primary/10 p-8 sm:p-12 text-center">
+          <h2 className="text-2xl sm:text-3xl font-bold text-navy">Votre devis VSP en 2 minutes</h2>
+          <p className="mt-3 text-foreground/70 max-w-lg mx-auto">
+            Comparez les offres et trouvez la meilleure couverture pour votre voiturette.
+          </p>
+          <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+            <CtaLink href="/devis?type=moto" arrow>
+              Démarrer mon devis
+            </CtaLink>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}

@@ -25,7 +25,7 @@ const PARTICULIER_GROUPS = [
       { label: "Assurance emprunteur", href: "/assurance-emprunteur" },
       { label: "Assurance prévoyance", href: "/assurance-prevoyance" },
       { label: "Protection juridique", href: "/assurance_juridique" },
-      { label: "Assurance voyage", href: "/comment-opter-pour-une-assurance-assurance-voyage" },
+      { label: "Assurance voyage", href: "/assurance-prevoyance" },
     ],
   },
   {
@@ -277,7 +277,7 @@ export function Header() {
 
                       <div className="space-y-4 rounded-2xl bg-background/85 p-5 text-center backdrop-blur-sm">
                         <CtaLink
-                          href="/comparateur-assurance-nos-produits-assurance#produitsAssurances"
+                          href="/assurances"
                           tone="primary"
                         >
                           Voir tous nos produits
@@ -377,7 +377,7 @@ export function Header() {
               <div className="relative space-y-5 rounded-3xl bg-primary/10 p-5 text-center">
                 <SheetClose
                   nativeButton={false}
-                  render={<CtaLink href="/assurances#produitsAssurances" tone="primary" />}
+                  render={<CtaLink href="/assurances" tone="primary" />}
                 >
                   Voir tous nos produits
                 </SheetClose>

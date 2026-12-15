@@ -1,6 +1,7 @@
-import Link from "next/link"
 import { Phone } from "lucide-react"
+import Link from "next/link"
 import { Logo } from "@/components/global/Logo"
+import { CookieSettingsButton } from "@/features/consent/CookieSettingsButton"
 import { SITE } from "@/lib/site"
 
 const COLUMNS = [
@@ -92,6 +93,11 @@ export function Footer() {
             © {new Date().getFullYear()} Safe Courtage · Courtier en assurance
             {SITE.orias ? ` · ORIAS n° ${SITE.orias}` : ""} · Contrôlé par l’ACPR
           </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link href="/cookies" className="hover:text-white">
+            Politique cookies
+          </Link>
+          <CookieSettingsButton className="cursor-pointer hover:text-white" />
           <a
             href="https://call.safecourtage.fr/airCall"
             target="_blank"
@@ -100,6 +106,7 @@ export function Footer() {
           >
             Espace agents
           </a>
+          </div>
         </div>
       </div>
     </footer>
