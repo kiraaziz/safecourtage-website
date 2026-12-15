@@ -7,10 +7,12 @@ import { NextResponse, type NextRequest } from "next/server"
  * any recognised ad tracking param to the equivalent organic page.
  *
  * Params that indicate a paid-ad click:
- *   gclid  — Google Ads auto-tagging
+ *   gclid / gbraid / wbraid — Google Ads auto-tagging (gbraid/wbraid replace gclid on many iOS clicks)
  *   msclkid — Microsoft Ads
- *   utm_source — manual UTM tagging
- *   utm_campaign — manual UTM tagging
+ *   utm_source / utm_campaign — manual UTM tagging
+ *
+ * Google's crawlers are always let through: Ads reviews the landing page without click params,
+ * and a redirect there gets ads disapproved. noindex keeps the page out of organic results.
  *
  * To preview a landing page without ad params, append ?preview=1 to the URL.
  */
@@ -19,14 +21,12 @@ const LP_ORGANIC_MAP: Record<string, string> = {
   "/lp/mutuelle-sante": "/mutuelle-sante",
 }
 
+const AD_PARAMS = ["gclid", "gbraid", "wbraid", "msclkid", "utm_source", "utm_campaign", "preview"] as const
+
+const GOOGLE_CRAWLER = /AdsBot-Google|Googlebot|Google-InspectionTool|Mediapartners-Google|Google-Adwords/i
+
 function hasAdParam(url: URL): boolean {
-  return (
-    url.searchParams.has("gclid") ||
-    url.searchParams.has("msclkid") ||
-    url.searchParams.has("utm_source") ||
-    url.searchParams.has("utm_campaign") ||
-    url.searchParams.has("preview")
-  )
+  return AD_PARAMS.some((param) => url.searchParams.has(param))
 }
 
 export function proxy(request: NextRequest) {
@@ -35,6 +35,8 @@ export function proxy(request: NextRequest) {
   if (!pathname.startsWith("/lp/")) return NextResponse.next()
 
   if (hasAdParam(request.nextUrl)) return NextResponse.next()
+
+  if (GOOGLE_CRAWLER.test(request.headers.get("user-agent") ?? "")) return NextResponse.next()
 
   const redirect = LP_ORGANIC_MAP[pathname] ?? "/"
   return NextResponse.redirect(new URL(redirect, request.url), { status: 302 })
