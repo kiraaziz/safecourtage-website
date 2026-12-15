@@ -27,6 +27,19 @@ const COMPARISON = [
   { topic: "Résiliation", alone: "À votre charge", withUs: "On s’en occupe" },
 ] as const
 
+/** The page's one call to action, repeated at the end of each section. */
+function QuoteButton({ className = "" }: { className?: string }) {
+  return (
+    <Link
+      href={QUOTE_HREF}
+      className={`inline-flex h-14 items-center justify-center gap-2 rounded-full bg-sun px-8 text-base font-extrabold text-navy transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-[#ffa726] ${className}`}
+    >
+      Devis mutuelle gratuit
+      <ArrowRight className="size-5" aria-hidden="true" />
+    </Link>
+  )
+}
+
 /** Design B — advisor-led: reassurance first, a human to talk to, then the comparison. */
 export function DesignConseiller() {
   const featured = TESTIMONIALS[1] ?? TESTIMONIALS[0]
@@ -139,6 +152,9 @@ export function DesignConseiller() {
             </div>
           ))}
         </div>
+        <div className="mt-10 flex justify-center max-lg:hidden">
+          <QuoteButton />
+        </div>
       </section>
 
       <section className="bg-page py-14 sm:py-20">
@@ -155,6 +171,9 @@ export function DesignConseiller() {
               </li>
             ))}
           </ul>
+          <div className="mt-10 flex justify-center max-lg:hidden">
+            <QuoteButton />
+          </div>
         </div>
       </section>
 
@@ -175,6 +194,7 @@ export function DesignConseiller() {
                 </li>
               ))}
             </ol>
+            <QuoteButton className="mt-8 max-lg:hidden" />
           </div>
 
           {featured && (
@@ -202,6 +222,9 @@ export function DesignConseiller() {
             </span>
             {SITE.phone.display}
           </a>
+          <div className="mt-4 max-lg:hidden">
+            <QuoteButton />
+          </div>
         </div>
         <FaqList />
       </section>
