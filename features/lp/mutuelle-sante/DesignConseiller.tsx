@@ -39,8 +39,7 @@ export function DesignConseiller() {
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-16 sm:px-8 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:pb-24">
           <div className="min-w-0">
-            <p className="text-sm font-bold tracking-wide text-sun">Courtier indépendant · Contrôlé par l’ACPR</p>
-            <h1 className="mt-4 text-4xl leading-[1.05] font-extrabold text-white sm:text-5xl lg:text-[3.4rem]">
+            <h1 className="text-4xl leading-[1.05] font-extrabold text-white sm:text-5xl lg:text-[3.4rem]">
               Mutuelle santé&nbsp;: <span className="text-sun">comparez les meilleurs tarifs</span>
             </h1>
             <ul className="mt-6 space-y-3 text-lg text-[#e9ddfb]">
