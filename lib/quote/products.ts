@@ -53,6 +53,8 @@ export type CoverageCategory = {
   key: string
   label: string
   description: string
+  /** Overrides the product's `levelDisplay` for this category only (e.g. optique in euros). */
+  levelDisplay?: Record<CoverageLevel, string>
 }
 
 export type ProductConfig = {
@@ -112,9 +114,19 @@ export const PRODUCTS: Record<InsuranceType, ProductConfig> = {
     birthYearLabel: "Année de naissance",
     subjectsWithSpouse: ["couple", "famille"],
     coverage: [
-      { key: "soinsCourants", label: "Soins courants", description: "Consultations, pharmacie, analyses" },
+      {
+        key: "soinsCourants",
+        label: "Soins courants",
+        description: "Consultations, pharmacie, analyses",
+        levelDisplay: { eco: "100%", moyen: "150%", renforce: "200%", max: "250%" },
+      },
       { key: "hospitalisation", label: "Hospitalisation", description: "Séjour, chambre particulière, honoraires" },
-      { key: "optique", label: "Optique", description: "Lunettes, lentilles, chirurgie" },
+      {
+        key: "optique",
+        label: "Optique",
+        description: "Lunettes, lentilles, chirurgie",
+        levelDisplay: { eco: "100%", moyen: "200 €", renforce: "300 €", max: "450 €" },
+      },
       { key: "dentaire", label: "Dentaire", description: "Soins, prothèses, orthodontie" },
     ],
     levelDisplay: { eco: "100%", moyen: "150%", renforce: "250%", max: "400%" },
@@ -417,4 +429,9 @@ export function requiresSpouse(type: InsuranceType, subject: string): boolean {
 
 export function requiresChildren(_type: InsuranceType, subject: string): boolean {
   return subject === "enfants" || subject === "famille"
+}
+
+/** Label for a coverage level in one category, falling back to the product-wide label. */
+export function coverageLevelDisplay(product: ProductConfig, category: CoverageCategory, level: CoverageLevel): string {
+  return (category.levelDisplay ?? product.levelDisplay)[level]
 }

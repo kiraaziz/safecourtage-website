@@ -4,7 +4,14 @@ import { useState } from "react"
 import { Check } from "lucide-react"
 import { cn } from "cn"
 import { CtaLink } from "@/components/global/CtaLink"
-import { COVERAGE_LEVEL_LABELS, COVERAGE_LEVELS, type CoverageLevel, type InsuranceType, PRODUCTS } from "@/lib/quote/products"
+import {
+  COVERAGE_LEVEL_LABELS,
+  COVERAGE_LEVELS,
+  type CoverageLevel,
+  coverageLevelDisplay,
+  type InsuranceType,
+  PRODUCTS,
+} from "@/lib/quote/products"
 import { quoteHref } from "../types"
 
 type CoverageExplorerProps = {
@@ -78,7 +85,7 @@ export function CoverageExplorer({ productType, title, intro, examples, note }: 
               <div key={category.key}>
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="font-bold text-navy">{category.label}</dt>
-                  <dd className="m-0 font-bold tabular-nums text-violet">{product.levelDisplay[level]}</dd>
+                  <dd className="m-0 font-bold tabular-nums text-violet">{coverageLevelDisplay(product, category, level)}</dd>
                 </div>
                 <div aria-hidden="true" className="mt-2 h-3 overflow-hidden rounded-full bg-lavender-strong">
                   <div

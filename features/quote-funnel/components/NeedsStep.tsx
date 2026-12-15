@@ -1,7 +1,7 @@
 "use client"
 
 import { cn } from "cn"
-import { COVERAGE_LEVEL_LABELS, COVERAGE_LEVELS } from "@/lib/quote/products"
+import { COVERAGE_LEVEL_LABELS, COVERAGE_LEVELS, coverageLevelDisplay } from "@/lib/quote/products"
 import type { QuoteFunnelApi } from "../use-quote-funnel"
 
 export function NeedsStep({ funnel }: { funnel: QuoteFunnelApi }) {
@@ -20,7 +20,7 @@ export function NeedsStep({ funnel }: { funnel: QuoteFunnelApi }) {
                   <p className="text-sm font-semibold text-navy">{category.label}</p>
                   <p className="hidden truncate text-xs text-slate-text sm:block">{category.description}</p>
                 </div>
-                <span className="shrink-0 text-sm font-bold text-success">{product.levelDisplay[current]}</span>
+                <span className="shrink-0 text-sm font-bold text-success">{coverageLevelDisplay(product, category, current)}</span>
               </div>
               <div className="grid grid-cols-4 gap-1 rounded-full bg-lavender p-1">
                 {COVERAGE_LEVELS.map((level) => {

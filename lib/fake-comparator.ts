@@ -14,6 +14,7 @@ import {
   COVERAGE_LEVEL_LABELS,
   COVERAGE_LEVELS,
   type CoverageLevel,
+  coverageLevelDisplay,
   type InsuranceType,
   PRODUCTS,
 } from "@/lib/quote/products"
@@ -211,7 +212,7 @@ export const simulateOffers: Comparator = (input) => {
         label: category.label,
         level,
         levelLabel: COVERAGE_LEVEL_LABELS[level],
-        display: product.levelDisplay[level],
+        display: coverageLevelDisplay(product, category, level),
       }
     })
 
