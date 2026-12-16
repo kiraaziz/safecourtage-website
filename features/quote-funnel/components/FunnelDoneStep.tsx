@@ -8,6 +8,8 @@ import type { QuoteFunnelApi } from "../use-quote-funnel"
 export function FunnelDoneStep({ funnel }: { funnel: QuoteFunnelApi }) {
   const { state } = funnel
   const { contact, reference, contactIntent } = state
+  // Ad landing page funnels keep the visitor on the page: no way back into the site.
+  const showHomeLink = funnel.entry === "site"
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pt-10 pb-16 sm:px-6">
@@ -43,12 +45,11 @@ export function FunnelDoneStep({ funnel }: { funnel: QuoteFunnelApi }) {
             <Phone className="size-4" aria-hidden />
             Appeler maintenant
           </a>
-          <Link
-            href="/"
-            className="text-sm font-semibold text-violet underline-offset-4 hover:underline"
-          >
-            Retour à l'accueil
-          </Link>
+          {showHomeLink && (
+            <Link href="/" className="text-sm font-semibold text-violet underline-offset-4 hover:underline">
+              Retour à l'accueil
+            </Link>
+          )}
         </div>
 
         <p className="mt-8 text-[11px] text-slate-text">* Tarif indicatif simulé, confirmé par votre conseiller.</p>

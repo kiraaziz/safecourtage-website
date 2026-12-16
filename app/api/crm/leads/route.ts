@@ -3,6 +3,8 @@ import { z } from "zod"
 import { type LeadApiResponse, leadSubmissionSchema } from "@/lib/quote/schema"
 import { buildCrmPayload, forwardLeadToCrm, makeReference } from "@/server/crm/leads"
 import { deliverLeadAlert, sendLeadAlert } from "@/server/notifications/lead-alert"
+import { checkLead } from "@/server/security/lead-guard"
+import { requestInfo } from "@/server/security/request-info"
 
 const MAX_BODY_BYTES = 16_000
 
@@ -36,8 +38,19 @@ export async function POST(request: Request): Promise<NextResponse<LeadApiRespon
     return NextResponse.json({ status: "success", reference: "SC-OK" })
   }
 
+  // Flood protection: refuse obvious bursts, flag the rest for the CRM.
+  const client = requestInfo(request.headers)
+  const guard = checkLead(client, parsed.data.journey, parsed.data.reference !== undefined)
+  if (!guard.allowed) {
+    console.warn("[crm] lead rate limit reached", { ip: client.ip })
+    return NextResponse.json(
+      { status: "error", message: "Trop de demandes envoyées. Merci de réessayer plus tard ou de nous appeler." },
+      { status: 429 },
+    )
+  }
+
   const reference = parsed.data.reference ?? makeReference()
-  const payload = buildCrmPayload(parsed.data, reference)
+  const payload = buildCrmPayload(parsed.data, reference, { ...client, riskSignals: guard.riskSignals })
   const result = await forwardLeadToCrm(payload)
   if (result.status === "failed") {
     console.error("[crm] lead forwarding failed:", result.reason, { reference })

@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowLeft, ArrowRight, CircleHelp, Loader2, Mail, Sparkles } from "lucide-react"
 import { type FormEvent, type ReactNode, useEffect, useRef } from "react"
+import type { FunnelEntry } from "@/lib/journey"
 import type { ProductConfig } from "@/lib/quote/products"
 import { ContactStep } from "./components/ContactStep"
 import { FunnelDoneStep } from "./components/FunnelDoneStep"
@@ -86,8 +87,9 @@ function hasAnswer(funnel: QuoteFunnelApi): boolean {
   return question === "product" && state.productChosen
 }
 
-export function QuoteFunnel({ preset }: { preset: FunnelPreset }) {
-  const funnel = useQuoteFunnel(preset)
+/** `entry` names the funnel in Analytics and the CRM; a landing page's funnel never links back into the site. */
+export function QuoteFunnel({ preset, entry = "site" }: { preset: FunnelPreset; entry?: FunnelEntry }) {
+  const funnel = useQuoteFunnel(preset, entry)
   const { state } = funnel
 
   if (state.phase === "offers") return <FunnelOffersStep funnel={funnel} />

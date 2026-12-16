@@ -5,6 +5,8 @@
 
 import { z } from "zod"
 import { attributionSchema } from "@/lib/attribution"
+import { visitIdSchema } from "@/lib/ad-visit"
+import { journeySchema } from "@/lib/journey"
 import { OFFER_IDS } from "@/lib/fake-comparator"
 import { COVERAGE_LEVELS, INSURANCE_TYPES, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
 
@@ -136,6 +138,10 @@ export const leadSubmissionBaseSchema = z.object({
       .optional(),
     /** Where the visitor came from (Google Ads click id, UTM tags…), captured in the browser. */
     attribution: attributionSchema.optional(),
+    /** Which funnel was used and how the visitor went through it. */
+    journey: journeySchema.optional(),
+    /** Ad visit this lead came from (landing pages only): joins the lead to its click-fraud monitoring. */
+    visitId: visitIdSchema.optional(),
     /** Honeypot: hidden from humans; a non-empty value marks a bot. */
     website: z.string().max(200).optional(),
   })
@@ -157,7 +163,7 @@ export const leadSubmissionSchema = leadSubmissionBaseSchema
 
 export type LeadSubmission = z.infer<typeof leadSubmissionSchema>
 export type LeadSubmissionInput = z.input<typeof leadSubmissionSchema>
-export type LeadPayloadInput = Omit<LeadSubmissionInput, "selectedPlanId" | "reference" | "website" | "attribution">
+export type LeadPayloadInput = Omit<LeadSubmissionInput, "selectedPlanId" | "reference" | "website" | "attribution" | "journey" | "visitId">
 
 /* ── API response contract ───────────────────────────────────────── */
 

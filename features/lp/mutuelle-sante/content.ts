@@ -1,9 +1,10 @@
 import { Baby, Heart, type LucideIcon, User, Users } from "lucide-react"
 import { shared } from "@/lib/data/shared"
 import { PRODUCTS } from "@/lib/quote/products"
-import { quoteHref } from "@/features/product-landing/types"
+/** The landing page's own quote funnel: no link back into the site, tracked as "lp-mutuelle-sante". */
+const LP_QUOTE_PATH = "/lp/mutuelle-sante/devis"
 
-export const QUOTE_HREF = quoteHref("sante")
+export const QUOTE_HREF = LP_QUOTE_PATH
 
 const PROFILE_ICONS: Record<string, LucideIcon> = { moi: User, couple: Heart, enfants: Baby, famille: Users }
 
@@ -12,7 +13,7 @@ export const PROFILES = PRODUCTS.sante.subject.options.map((option) => ({
   label: option.label,
   description: option.description,
   icon: PROFILE_ICONS[option.value] ?? User,
-  href: quoteHref("sante", option.value),
+  href: `${LP_QUOTE_PATH}?beneficiaries=${option.value}`,
 }))
 
 export const STEPS = [

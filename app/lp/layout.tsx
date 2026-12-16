@@ -2,12 +2,15 @@ import { Phone } from "lucide-react"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { Logo } from "@/components/global/Logo"
+import { AdVisitBeacon } from "@/features/ad-guard/AdVisitBeacon"
 import { CookieSettingsButton } from "@/features/consent/CookieSettingsButton"
 
 /** Conversion layout for paid ad landing pages — logo, phone, no nav distractions. */
 export default function LpLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      {/* Click-fraud monitoring: one report per ad visit, across the landing page and its quote funnel */}
+      <AdVisitBeacon />
       <header className="sticky top-0 z-40 border-b border-border/50 bg-white/98 backdrop-blur-sm shadow-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
           <div className="shrink-0">
@@ -34,7 +37,13 @@ export default function LpLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-6xl px-4">
           <p>
             © {new Date().getFullYear()} Safe Courtage · Courtier en assurance · Contrôlé par l'ACPR ·{" "}
-            <Link href="/mentions-legales" className="hover:text-foreground/80 underline">
+            {/* New tab: legal info stays reachable without leaving the ad page */}
+            <Link
+              href="/mentions-legales"
+              target="_blank"
+              rel="noopener"
+              className="hover:text-foreground/80 underline"
+            >
               Mentions légales
             </Link>
             {" · "}

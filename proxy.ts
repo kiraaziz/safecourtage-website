@@ -23,6 +23,9 @@ const LP_ORGANIC_MAP: Record<string, string> = {
 
 const AD_PARAMS = ["gclid", "gbraid", "wbraid", "msclkid", "utm_source", "utm_campaign", "preview"] as const
 
+/** A landing page's own quote funnel (e.g. /lp/mutuelle-sante/devis): reached from the landing page, so no ad params. */
+const LP_FUNNEL = /^\/lp\/[^/]+\/devis\/?$/
+
 const GOOGLE_CRAWLER = /AdsBot-Google|Googlebot|Google-InspectionTool|Mediapartners-Google|Google-Adwords/i
 
 function hasAdParam(url: URL): boolean {
@@ -33,6 +36,8 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if (!pathname.startsWith("/lp/")) return NextResponse.next()
+
+  if (LP_FUNNEL.test(pathname)) return NextResponse.next()
 
   if (hasAdParam(request.nextUrl)) return NextResponse.next()
 

@@ -105,7 +105,12 @@ export function CookieConsent() {
                     l’efficacité de nos publicités. Les cookies nécessaires au fonctionnement du site, eux, sont
                     toujours actifs. Votre choix est conservé 13 mois et modifiable à tout moment via « Gestion des
                     cookies » en bas de page.{" "}
-                    <Link href="/cookies" className="font-semibold text-violet underline underline-offset-2">
+                    <Link
+                      href="/cookies"
+                      target="_blank"
+                      rel="noopener"
+                      className="font-semibold text-violet underline underline-offset-2"
+                    >
                       En savoir plus
                     </Link>
                   </p>

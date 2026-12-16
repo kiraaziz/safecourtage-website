@@ -2,7 +2,9 @@
 
 import { z } from "zod"
 import type { OfferId } from "@/lib/fake-comparator"
+import { readVisitId } from "@/features/ad-guard/visit-store"
 import { readAttribution } from "@/features/attribution/attribution-store"
+import type { Journey } from "@/lib/journey"
 import { type LeadApiResponse, type LeadPayloadInput, leadSubmissionBaseSchema } from "@/lib/quote/schema"
 
 /**
@@ -48,13 +50,13 @@ export type PostLeadResult = { status: "success"; reference: string } | { status
 
 export async function postLead(
   payload: LeadPayloadInput,
-  options: { selectedPlanId?: OfferId; reference?: string; website?: string } = {},
+  options: { selectedPlanId?: OfferId; reference?: string; website?: string; journey?: Journey } = {},
 ): Promise<PostLeadResult> {
   try {
     const response = await fetch("/api/crm/leads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payload, ...options, attribution: readAttribution() }),
+      body: JSON.stringify({ ...payload, ...options, attribution: readAttribution(), visitId: readVisitId() }),
     })
     const json: unknown = await response.json().catch(() => null)
     if (isLeadApiResponse(json)) {

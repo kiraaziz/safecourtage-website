@@ -64,6 +64,9 @@ export default function MentionsLegalesPage() {
           <p className="text-foreground/70 leading-relaxed mt-2">
             Les informations recueillies via nos formulaires sont utilisées uniquement dans le cadre de la gestion de votre demande d'assurance. Elles ne sont pas cédées à des tiers sans votre consentement, à l'exception de nos partenaires assureurs nécessaires à l'établissement de votre devis.
           </p>
+          <p className="text-foreground/70 leading-relaxed mt-2">
+            Lorsque vous arrivez sur notre site depuis une annonce publicitaire, nous enregistrons, sans cookie, l'identifiant du clic, votre adresse IP, le type d'appareil et votre activité sur la page (durée, interactions, demande de devis). Ces données servent uniquement à détecter les clics frauduleux et à protéger nos formulaires (intérêt légitime) ; elles sont conservées 30 jours au plus, puis supprimées.
+          </p>
         </div>
 
         <div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { CallClickTracker } from "@/features/analytics/CallClickTracker"
 import { DesignConseiller } from "@/features/lp/mutuelle-sante/DesignConseiller"
 
 export const metadata: Metadata = {
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 }
 
 export default function LpMutuelleSantePage() {
-  return <DesignConseiller />
+  return (
+    <>
+      <CallClickTracker entry="lp-mutuelle-sante" />
+      <DesignConseiller />
+    </>
+  )
 }

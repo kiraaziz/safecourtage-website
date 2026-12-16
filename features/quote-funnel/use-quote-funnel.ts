@@ -13,8 +13,10 @@ import {
   refineProfileForProduct,
   subjectStepSchema,
 } from "@/lib/quote/schema"
+import type { FunnelEntry } from "@/lib/journey"
 import { postLead } from "./lead-client"
 import { pickErrors, QUESTION_STEP, type QuestionId, questionFlow, SKIP_BIRTH_TYPES, type StepNumber } from "./questions"
+import { useFunnelTracking } from "./use-funnel-tracking"
 
 export const RESULTS_PATH = "/devis/resultats"
 /** Lets the visitor see their pick highlighted before the next question slides in. */
@@ -278,7 +280,7 @@ function toPayload(state: FunnelState, needsSpouse: boolean, hasChildren: boolea
 /** What the entry link already answered. */
 export type FunnelPreset = { insuranceType: InsuranceType; askProduct: boolean; beneficiaries?: string }
 
-export function useQuoteFunnel(preset: FunnelPreset) {
+export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site") {
   const [state, dispatch] = useReducer(reducer, preset, createInitialState)
   const skipProduct = !preset.askProduct
   const skipSubject = preset.beneficiaries !== undefined
@@ -293,6 +295,7 @@ export function useQuoteFunnel(preset: FunnelPreset) {
   const question: QuestionId = flow[state.index] ?? "needs"
   const step: StepNumber = QUESTION_STEP[question]
   const isLast = state.index === flow.length - 1
+  const readJourney = useFunnelTracking(entry, state, flow)
 
   // Pending auto-advance timer: cancelled on unmount or when the visitor navigates manually.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -361,15 +364,17 @@ export function useQuoteFunnel(preset: FunnelPreset) {
     const response = await postLead(payload, {
       selectedPlanId: state.selectedOfferId ?? undefined,
       website: state.contact.website,
+      journey: readJourney(),
     })
     if (response.status === "error") {
       dispatch({ type: "setSubmission", submission: { status: "error", message: response.message } })
       return
     }
     dispatch({ type: "goToDone", reference: response.reference })
-  }, [state, needsSpouse])
+  }, [state, needsSpouse, needsChildren, readJourney])
 
   return {
+    entry,
     state,
     dispatch,
     product,

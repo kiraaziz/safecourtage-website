@@ -3,6 +3,7 @@ import "server-only"
 import { z } from "zod"
 import { type SimulatedOffer, simulateOffers } from "@/lib/fake-comparator"
 import { type Attribution, deriveChannel, type LeadChannel } from "@/lib/attribution"
+import { type Journey, secondsToLead } from "@/lib/journey"
 import { PRODUCTS } from "@/lib/quote/products"
 import type { LeadSubmission } from "@/lib/quote/schema"
 
@@ -38,6 +39,17 @@ export type CrmLeadPayload = {
   channel: LeadChannel
   /** Raw source data. Keep `gclid` to upload offline conversions to Google Ads. */
   attribution: Attribution
+  /** Funnel used ("lp-mutuelle-sante" = ad landing page) and how the visitor went through it. */
+  journey: (Journey & { secondsToLead: number | null }) | null
+  /** Click-fraud data. `ip` is personal data: the CRM must delete it after a short period (e.g. 30 days). */
+  security: {
+    ip: string
+    userAgent: string
+    /** Ad visit this lead came from: join it with the ad-visit reports. */
+    visitId: string | null
+    /** e.g. repeat-ip, fast-submit, no-journey, bot-user-agent. Empty = nothing suspicious. */
+    riskSignals: string[]
+  }
   lead: {
     civility: string
     firstName: string
@@ -67,9 +79,10 @@ export type CrmLeadPayload = {
 export function buildCrmPayload(
   submission: LeadSubmission,
   reference: string,
+  client: { ip: string; userAgent: string; riskSignals: string[] },
   now: Date = new Date(),
 ): CrmLeadPayload {
-  const { lead, quoteRequest, selectedPlanId, attribution = {} } = submission
+  const { lead, quoteRequest, selectedPlanId, attribution = {}, journey, visitId } = submission
   const offers = simulateOffers({
     insuranceType: quoteRequest.insuranceType,
     beneficiaries: quoteRequest.beneficiaries,
@@ -90,6 +103,8 @@ export function buildCrmPayload(
     submittedAt: now.toISOString(),
     channel: deriveChannel(attribution),
     attribution,
+    journey: journey ? { ...journey, secondsToLead: secondsToLead(journey, now) } : null,
+    security: { ip: client.ip, userAgent: client.userAgent, visitId: visitId ?? null, riskSignals: client.riskSignals },
     lead: {
       civility: lead.civility,
       firstName: lead.firstName,
