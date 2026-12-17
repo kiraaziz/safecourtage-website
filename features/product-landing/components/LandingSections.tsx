@@ -1,5 +1,5 @@
-import Link from "next/link"
 import { ArrowRight, Info, Plus } from "lucide-react"
+import Link from "next/link"
 import type { ReactNode } from "react"
 import { CtaLink } from "@/components/global/CtaLink"
 import { formatMonthlyPrice, OFFER_IDS, type OfferId } from "@/lib/fake-comparator"

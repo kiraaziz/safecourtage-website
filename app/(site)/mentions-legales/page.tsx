@@ -1,7 +1,8 @@
-export const metadata = {
-  title: "Mentions légales | Safe Courtage",
+import { pageMetadata } from "@/lib/seo"
+export const metadata = pageMetadata("/mentions-legales", {
+  title: "Mentions légales",
   description: "Mentions légales et informations réglementaires de Safe Courtage, cabinet de courtage en assurance.",
-}
+})
 
 export default function MentionsLegalesPage() {
   return (

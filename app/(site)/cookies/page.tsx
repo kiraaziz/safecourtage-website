@@ -1,11 +1,11 @@
 import { Cookie } from "lucide-react"
-import type { Metadata } from "next"
 import { CookieSettingsButton } from "@/features/consent/CookieSettingsButton"
+import { pageMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata("/cookies", {
   title: "Politique cookies",
   description: "Comment Safe Courtage utilise les cookies et comment gérer vos choix à tout moment.",
-}
+})
 
 const COOKIES = [
   { name: "sc_consent", provider: "Safe Courtage", purpose: "Mémorise votre choix de cookies", category: "Nécessaire", duration: "13 mois" },

@@ -5,7 +5,7 @@ export const obsequesLanding: LandingConfig = {
   productType: "sante",
   breadcrumb: "Assurance obsèques",
   meta: {
-    title: "Assurance obsèques : prévoyez et protégez vos proches | Safe Courtage",
+    title: "Assurance obsèques : prévoyez et protégez vos proches",
     description:
       "Souscrivez une assurance obsèques pour financer votre enterrement et protéger vos proches. Capital garanti, prestations personnalisées. Devis gratuit.",
   },

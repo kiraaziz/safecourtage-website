@@ -1,8 +1,8 @@
 "use client"
 
 import { useEffect } from "react"
-import { readAttribution } from "@/features/attribution/attribution-store"
 import { TRACK_EVENT, type TrackEventDetail } from "@/features/analytics/track"
+import { readAttribution } from "@/features/attribution/attribution-store"
 import type { AdVisitReport } from "@/lib/ad-visit"
 import { getOrCreateVisitId } from "./visit-store"
 

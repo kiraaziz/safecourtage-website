@@ -1,5 +1,6 @@
-import { CtaLink } from "@/components/global/CtaLink"
 import { CheckCircle2 } from "lucide-react"
+import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
 const COVERAGE = [
   "Responsabilité civile obligatoire (depuis la loi LOM)",
@@ -11,10 +12,10 @@ const COVERAGE = [
   "Valable pour trottinettes électriques personnelles",
 ]
 
-export const metadata = {
-  title: "Assurance Trottinette Électrique en France | Safe Courtage",
+export const metadata = pageMetadata("/assurance-trottinette-en-france", {
+  title: "Assurance Trottinette Électrique en France",
   description: "Assurance trottinette électrique obligatoire et complémentaire. Vol, dommages, responsabilité civile. Obtenez votre devis en ligne.",
-}
+})
 
 export default function AssuranceTrottinettePage() {
   return (

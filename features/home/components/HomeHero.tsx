@@ -1,7 +1,7 @@
-import Link from "next/link"
+import { cn } from "cn"
 import type { LucideIcon } from "lucide-react"
 import { ArrowRight, Car, HeartPulse, House, KeyRound, LayoutGrid, Umbrella } from "lucide-react"
-import { cn } from "cn"
+import Link from "next/link"
 import { RatingBadge } from "@/components/marketing/RatingBadge"
 import { SITE } from "@/lib/site"
 

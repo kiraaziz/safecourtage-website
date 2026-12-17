@@ -2,6 +2,7 @@ import { after } from "next/server"
 import { adVisitReportSchema } from "@/lib/ad-visit"
 import { buildAdVisitPayload, forwardAdVisit } from "@/server/crm/ad-visits"
 import { SlidingWindowCounter } from "@/server/security/rate-limit"
+import { readJsonBody } from "@/server/security/read-json"
 import { requestInfo } from "@/server/security/request-info"
 
 const MAX_BODY_BYTES = 8_000
@@ -15,16 +16,9 @@ const reportsPerIp = new SlidingWindowCounter(10 * 60 * 1000)
  */
 export async function POST(request: Request): Promise<Response> {
   const noContent = new Response(null, { status: 204 })
-  const raw = await request.text()
-  if (raw.length > MAX_BODY_BYTES) return noContent
-
-  let body: unknown
-  try {
-    body = JSON.parse(raw)
-  } catch {
-    return noContent
-  }
-  const parsed = adVisitReportSchema.safeParse(body)
+  const body = await readJsonBody(request, MAX_BODY_BYTES)
+  if (!body.ok) return noContent
+  const parsed = adVisitReportSchema.safeParse(body.value)
   if (!parsed.success) return noContent
 
   const client = requestInfo(request.headers)

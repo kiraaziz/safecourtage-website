@@ -3,6 +3,9 @@
  * confirms them, so the site never displays a placeholder or an invented figure.
  */
 export const SITE = {
+  /** Public origin, used for canonical URLs, the sitemap and social previews. */
+  url: "https://comparateur.safecourtage.fr",
+  name: "Safe Courtage",
   phone: { display: "01 89 71 18 76", href: "tel:0189711876" },
   hours: "du lundi au vendredi, de 9h à 18h",
   /** Number of partner insurers compared. */

@@ -1,5 +1,6 @@
-import { CtaLink } from "@/components/global/CtaLink"
 import { CheckCircle2 } from "lucide-react"
+import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
 const COVERAGE = [
   "Responsabilité civile obligatoire",
@@ -26,10 +27,10 @@ const FAQ = [
   },
 ]
 
-export const metadata = {
-  title: "Assurance Véhicule Sans Permis (VSP) | Safe Courtage",
+export const metadata = pageMetadata("/assurance-vehicule-sans-permis", {
+  title: "Assurance Véhicule Sans Permis (VSP)",
   description: "Assurance voiturette et véhicule sans permis (VSP). Responsabilité civile, tous risques, protection du conducteur. Devis en ligne.",
-}
+})
 
 export default function AssuranceVSPPage() {
   return (

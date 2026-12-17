@@ -5,7 +5,7 @@ export const prevoyanceTnsLanding: LandingConfig = {
   productType: "prevoyance",
   breadcrumb: "Prévoyance TNS",
   meta: {
-    title: "Prévoyance TNS et indépendant : devis gratuit | Safe Courtage",
+    title: "Prévoyance TNS et indépendant : devis gratuit",
     description:
       "Prévoyance spéciale TNS, auto-entrepreneur et profession libérale : maintien de revenus, capital décès, invalidité. Contrat Madelin déductible. Devis gratuit.",
   },

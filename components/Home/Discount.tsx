@@ -58,7 +58,7 @@ const cardVariants: Variants = {
 }
 
 function FeaturedCard({ item }: { item: Discount }) {
-  const { percent, title, description, icon } = item
+  const { percent, title, description } = item
 
   return (
     <motion.div
@@ -94,7 +94,7 @@ function FeaturedCard({ item }: { item: Discount }) {
 }
 
 function DiscountRow({ item }: { item: Discount }) {
-  const { percent, title, description, icon } = item
+  const { percent, title, description } = item
 
   return (
     <motion.div

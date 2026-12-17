@@ -1,11 +1,11 @@
-import { Briefcase, Clock, Headset, PiggyBank, TrendingUp, UserRound } from "lucide-react"
+import { Briefcase, Clock, Headset, TrendingUp, UserRound } from "lucide-react"
 import { type LandingConfig, makeSteps } from "../types"
 
 export const perLanding: LandingConfig = {
   productType: "emprunteur",
   breadcrumb: "Plan Épargne Retraite (PER)",
   meta: {
-    title: "Plan Épargne Retraite (PER) : simulation gratuite | Safe Courtage",
+    title: "Plan Épargne Retraite (PER) : simulation gratuite",
     description:
       "Préparez votre retraite avec un PER individuel : versements déductibles, fiscalité avantageuse, sortie en capital ou rente. Simulation gratuite avec un conseiller Safe Courtage.",
   },

@@ -1,6 +1,7 @@
 import { Baby, Heart, type LucideIcon, User, Users } from "lucide-react"
 import { shared } from "@/lib/data/shared"
 import { PRODUCTS } from "@/lib/quote/products"
+
 /** The landing page's own quote funnel: no link back into the site, tracked as "lp-mutuelle-sante". */
 const LP_QUOTE_PATH = "/lp/mutuelle-sante/devis"
 

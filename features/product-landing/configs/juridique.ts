@@ -1,11 +1,11 @@
-import { Briefcase, Clock, Headset, PiggyBank, Scale, Shield, UserRound } from "lucide-react"
+import { Briefcase, Clock, Headset, PiggyBank, Scale, UserRound } from "lucide-react"
 import { type LandingConfig, makeSteps } from "../types"
 
 export const juridiqueLanding: LandingConfig = {
   productType: "rcpro",
   breadcrumb: "Protection juridique",
   meta: {
-    title: "Protection juridique : comparez au meilleur prix | Safe Courtage",
+    title: "Protection juridique : comparez au meilleur prix",
     description:
       "Comparez 3 formules de protection juridique : litiges locatifs, travail, consommation et voisinage. Prise en charge des honoraires d'avocat. Devis gratuit.",
   },

@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Home, Phone } from "lucide-react"
 import Link from "next/link"
-import { Phone, ArrowLeft, Home } from "lucide-react"
+import { useEffect, useState } from "react"
 import { SITE } from "@/lib/site"
 
 function isOpenNow(): boolean {

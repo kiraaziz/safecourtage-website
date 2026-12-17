@@ -4,7 +4,7 @@ import { QuoteFunnel } from "@/features/quote-funnel/QuoteFunnel"
 import { PRODUCTS } from "@/lib/quote/products"
 
 export const metadata: Metadata = {
-  title: "Devis mutuelle santé gratuit | Safe Courtage",
+  title: "Devis mutuelle santé gratuit",
   robots: { index: false, follow: false },
 }
 

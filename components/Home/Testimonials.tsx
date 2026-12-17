@@ -1,8 +1,7 @@
 "use client"
 
-import Link from "next/link"
-import { ArrowUpRight, Star } from "lucide-react"
 import { motion, type Variants } from "framer-motion"
+import { Star } from "lucide-react"
 
 const TESTIMONIALS = [
   {
@@ -137,6 +136,7 @@ export function Testimonials() {
               </div>
 
               <svg
+                aria-hidden="true"
                 className="fill-primary/20 absolute -right-24 -bottom-24 scale-50 pointer-events-none"
                 xmlns="http://www.w3.org/2000/svg"
                 width="256"

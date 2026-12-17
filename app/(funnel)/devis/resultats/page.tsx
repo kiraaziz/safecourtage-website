@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { ComparatorResults } from "@/features/quote-funnel/ComparatorResults"
 
 export const metadata: Metadata = {
-  title: "Vos formules simulées | Safe Courtage",
+  title: "Vos formules simulées",
   robots: { index: false, follow: false },
 }
 

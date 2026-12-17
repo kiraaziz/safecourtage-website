@@ -5,7 +5,7 @@ export const ijhLanding: LandingConfig = {
   productType: "prevoyance",
   breadcrumb: "Assurance IJH",
   meta: {
-    title: "Assurance IJH : indemnité journalière hospitalisation | Safe Courtage",
+    title: "Assurance IJH : indemnité journalière hospitalisation",
     description:
       "Comparez 3 formules d'assurance IJH : indemnité journalière en cas d'hospitalisation pour salarié, TNS et indépendant. Devis gratuit, sans engagement.",
   },

@@ -1,8 +1,8 @@
 "use client"
 
-import Link from "next/link"
 import { motion } from "framer-motion"
-import { Check, HeartHandshake, ShieldCheck, Users, FileText, type LucideIcon, ArrowRight } from "lucide-react"
+import { ArrowRight, Check, HeartHandshake, type LucideIcon, ShieldCheck, Users } from "lucide-react"
+import Link from "next/link"
 
 function CheckItem({ children }: { children: React.ReactNode }) {
   return (
@@ -18,7 +18,6 @@ function CheckItem({ children }: { children: React.ReactNode }) {
 function ImageFrame({
   src,
   alt,
-  icon: Icon,
   flip = false,
   className = "",
 }: {
@@ -86,7 +85,7 @@ export function BrokerTeam() {
             </p>
           </div>
           <div className="pt-2">
-            <Link href={"devis"} className="mt-2 text-foreground/60 hover:text-foreground flex items-center justify-start gap-1 hover:gap-2.5 transition-all ">
+            <Link href="/devis" className="mt-2 text-foreground/60 hover:text-foreground flex items-center justify-start gap-1 hover:gap-2.5 transition-all ">
               Retrouvez tous nos produits comparés
               <ArrowRight className="ml-2 inline-block size-4 text-primary" />
             </Link>

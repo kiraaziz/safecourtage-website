@@ -1,5 +1,6 @@
-import { CtaLink } from "@/components/global/CtaLink"
 import { CheckCircle2 } from "lucide-react"
+import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
 const COVERAGE = [
   "Responsabilité civile obligatoire",
@@ -25,10 +26,10 @@ const FAQ = [
   },
 ]
 
-export const metadata = {
-  title: "Assurance Auto Temporaire | Safe Courtage",
+export const metadata = pageMetadata("/assurance-temporaire-auto", {
+  title: "Assurance Auto Temporaire",
   description: "Assurance auto temporaire de 1 à 90 jours. Idéale pour un prêt de véhicule ou un usage ponctuel. Obtenez votre devis en 2 minutes.",
-}
+})
 
 export default function AssuranceTemporaireAutoPage() {
   return (

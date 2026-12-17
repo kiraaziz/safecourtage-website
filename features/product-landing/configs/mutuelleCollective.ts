@@ -5,7 +5,7 @@ export const mutuelleCollectiveLanding: LandingConfig = {
   productType: "rcpro",
   breadcrumb: "Mutuelle collective entreprise",
   meta: {
-    title: "Mutuelle collective entreprise : devis gratuit | Safe Courtage",
+    title: "Mutuelle collective entreprise : devis gratuit",
     description:
       "Mettez en place la mutuelle obligatoire de votre entreprise ou optimisez votre contrat collectif existant. Tarifs de groupe, prise en charge employeur. Devis gratuit.",
   },

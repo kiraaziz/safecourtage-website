@@ -18,7 +18,7 @@ export function HealthIllustration() {
       <span className="absolute -right-10 -bottom-14 size-48 rounded-full bg-sun/25" />
 
       {/* Pulse line running behind the heart */}
-      <svg viewBox="0 0 400 60" className="absolute inset-x-0 top-1/2 h-12 w-full -translate-y-1/2" preserveAspectRatio="none">
+      <svg aria-hidden="true" viewBox="0 0 400 60" className="absolute inset-x-0 top-1/2 h-12 w-full -translate-y-1/2" preserveAspectRatio="none">
         <polyline
           points="0,30 120,30 140,30 155,8 172,52 188,18 200,30 400,30"
           fill="none"

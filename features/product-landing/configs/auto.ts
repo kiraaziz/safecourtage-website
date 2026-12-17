@@ -5,7 +5,7 @@ export const autoLanding: LandingConfig = {
   productType: "auto",
   breadcrumb: "Assurance auto",
   meta: {
-    title: "Comparateur assurance auto : devis gratuit en 2 minutes | Safe Courtage",
+    title: "Comparateur assurance auto : devis gratuit en 2 minutes",
     description:
       "Comparez 3 formules d'assurance auto, du tiers au tous risques, adaptées à votre véhicule et à votre profil de conducteur. Gratuit, sans engagement, avec un conseiller dédié.",
   },

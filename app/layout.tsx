@@ -4,6 +4,8 @@ import { MotionProvider } from "@/components/global/MotionProvider"
 import { AttributionCapture } from "@/features/attribution/AttributionCapture"
 import { CookieConsent } from "@/features/consent/CookieConsent"
 import { ConsentDefaults, GoogleTag } from "@/features/consent/GoogleTag"
+import { BASE_OPEN_GRAPH } from "@/lib/seo"
+import { SITE } from "@/lib/site"
 import "./globals.css"
 
 const inter = Inter({
@@ -20,13 +22,19 @@ const bricolage = Bricolage_Grotesque({
   display: "swap"
 })
 
+const DEFAULT_TITLE = "Safe Courtage · Courtier en assurance : mutuelle, auto, habitation, emprunteur"
+const DEFAULT_DESCRIPTION =
+  "Cabinet de courtage en assurance : comparez mutuelle santé, assurance auto, habitation, emprunteur et prévoyance, et recevez un devis gratuit en 2 minutes."
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE.url),
   title: {
-    default: "Safe Courtage · Courtier en assurance : mutuelle, auto, habitation, emprunteur",
-    template: "%s · Safe Courtage"
+    default: DEFAULT_TITLE,
+    // Page titles carry no brand of their own; the template adds it once.
+    template: `%s | ${SITE.name}`
   },
-  description:
-    "Cabinet de courtage en assurance : comparez mutuelle santé, assurance auto, habitation, emprunteur et prévoyance, et recevez un devis gratuit en 2 minutes.",
+  description: DEFAULT_DESCRIPTION,
+  openGraph: { ...BASE_OPEN_GRAPH, title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION },
   icons: { icon: "/brand/safe-courtage-logo.png" }
 }
 

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
 const PRODUCTS = [
   {
@@ -50,10 +51,10 @@ const PRODUCTS = [
   },
 ]
 
-export const metadata = {
-  title: "Toutes nos assurances | Safe Courtage",
+export const metadata = pageMetadata("/assurances", {
+  title: "Toutes nos assurances",
   description: "Découvrez toute la gamme d'assurances proposées par Safe Courtage : santé, auto, habitation, prévoyance et bien plus.",
-}
+})
 
 export default function AssurancesPage() {
   return (

@@ -1,7 +1,7 @@
 "use client"
 
-import { Check } from "lucide-react"
 import { cn } from "cn"
+import { Check } from "lucide-react"
 import { COVERAGE_LEVEL_LABELS, COVERAGE_LEVELS, coverageLevelDisplay } from "@/lib/quote/products"
 import type { QuoteFunnelApi } from "../use-quote-funnel"
 

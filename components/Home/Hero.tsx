@@ -1,8 +1,8 @@
 "use client"
-import Link from "next/link"
+import { cn } from "cn"
 import { motion, type Variants } from "framer-motion"
 import { ArrowRight } from "lucide-react"
-import { cn } from "cn"
+import Link from "next/link"
 
 const PARTNERS = [
   { src: "https://safecourtage.fr/wp-content/uploads/2023/01/april-1-e1672739297517.png", alt: "logo april", href: null },
@@ -32,17 +32,7 @@ const heroItemVariants: Variants = {
   },
 }
 
-const visualVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.92, y: 20 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: { duration: 0.75, ease: [0.22, 1, 0.36, 1] },
-  },
-}
-
-const PRODUCTS: any = [
+const PRODUCTS = [
   { label: "Mutuelle santé", detail: "jusqu’à −30 %", href: "/mutuelle-sante", icon: "/icons/1.png", tint: "bg-lavender" },
   { label: "Habitation", detail: "jusqu’à −35 %", href: "/assurance-habitation", icon: "/icons/2.png", tint: "bg-sun-soft" },
   { label: "Emprunteur", detail: "jusqu’à −60 %", href: "/assurance-emprunteur", icon: "/icons/3.png", tint: "bg-navy-soft" },
@@ -73,13 +63,13 @@ export function Hero() {
                 </span>
                 gamme complète de services en assurance.
               </motion.h1>
-              <Link href={"devis"} className="mt-2 text-foreground/60 hover:text-foreground flex items-center justify-start gap-1 hover:gap-2.5 transition-all ">
+              <Link href="/devis" className="mt-2 text-foreground/60 hover:text-foreground flex items-center justify-start gap-1 hover:gap-2.5 transition-all ">
                 Retrouvez tous nos produits comparés
                 <ArrowRight className="ml-2 inline-block size-4 text-primary" />
               </Link>
             </motion.div>
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {PRODUCTS.map(({ label, detail, href, icon }: any) => (
+              {PRODUCTS.map(({ label, detail, href, icon }) => (
                 <li key={href}>
                   <Link
                     href={href}
@@ -88,7 +78,7 @@ export function Hero() {
                     )}
                   >
                     <span className={cn("leaf flex size-14 items-center justify-center mt-auto mb-5")}>
-                      <img src={icon} className="h-10 w-10 object-contain" />
+                      <img src={icon} alt="" className="h-10 w-10 object-contain" />
                     </span>
                     <span>
                       <span className="block font-display text-lg text-foreground leading-tight font-medium tracking-tight sm:text-xl">{label}</span>

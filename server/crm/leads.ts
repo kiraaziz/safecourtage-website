@@ -1,8 +1,8 @@
 import "server-only"
 
 import { z } from "zod"
-import { type SimulatedOffer, simulateOffers } from "@/lib/fake-comparator"
 import { type Attribution, deriveChannel, type LeadChannel } from "@/lib/attribution"
+import { type SimulatedOffer, simulateOffers } from "@/lib/fake-comparator"
 import { type Journey, secondsToLead } from "@/lib/journey"
 import { PRODUCTS } from "@/lib/quote/products"
 import type { LeadSubmission } from "@/lib/quote/schema"

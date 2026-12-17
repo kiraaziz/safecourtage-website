@@ -4,24 +4,21 @@ import { type LeadApiResponse, leadSubmissionSchema } from "@/lib/quote/schema"
 import { buildCrmPayload, forwardLeadToCrm, makeReference } from "@/server/crm/leads"
 import { deliverLeadAlert, sendLeadAlert } from "@/server/notifications/lead-alert"
 import { checkLead } from "@/server/security/lead-guard"
+import { readJsonBody } from "@/server/security/read-json"
 import { requestInfo } from "@/server/security/request-info"
 
 const MAX_BODY_BYTES = 16_000
 
 export async function POST(request: Request): Promise<NextResponse<LeadApiResponse>> {
-  const raw = await request.text()
-  if (raw.length > MAX_BODY_BYTES) {
+  const body = await readJsonBody(request, MAX_BODY_BYTES)
+  if (!body.ok && body.reason === "too-large") {
     return NextResponse.json({ status: "error", message: "Requête trop volumineuse." }, { status: 413 })
   }
-
-  let body: unknown
-  try {
-    body = JSON.parse(raw)
-  } catch {
+  if (!body.ok) {
     return NextResponse.json({ status: "error", message: "Requête invalide." }, { status: 400 })
   }
 
-  const parsed = leadSubmissionSchema.safeParse(body)
+  const parsed = leadSubmissionSchema.safeParse(body.value)
   if (!parsed.success) {
     return NextResponse.json(
       {

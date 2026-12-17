@@ -5,7 +5,7 @@ export const seniorLanding: LandingConfig = {
   productType: "sante",
   breadcrumb: "Mutuelle senior",
   meta: {
-    title: "Mutuelle senior : comparez au meilleur prix après 60 ans | Safe Courtage",
+    title: "Mutuelle senior : comparez au meilleur prix après 60 ans",
     description:
       "Comparez 3 formules de mutuelle senior adaptées à vos besoins : hospitalisation renforcée, optique, dentaire, audition. Tarif indicatif immédiat, gratuit et sans engagement.",
   },

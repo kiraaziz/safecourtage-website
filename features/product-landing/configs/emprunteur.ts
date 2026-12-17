@@ -5,7 +5,7 @@ export const emprunteurLanding: LandingConfig = {
   productType: "emprunteur",
   breadcrumb: "Assurance emprunteur",
   meta: {
-    title: "Comparateur assurance emprunteur : changez à tout moment | Safe Courtage",
+    title: "Comparateur assurance emprunteur : changez à tout moment",
     description:
       "Comparez 3 formules d'assurance de prêt immobilier aux garanties équivalentes à celles exigées par votre banque. Changement possible à tout moment grâce à la loi Lemoine.",
   },

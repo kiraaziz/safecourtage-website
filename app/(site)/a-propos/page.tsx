@@ -1,5 +1,6 @@
+import { Award, Clock, ShieldCheck, Users } from "lucide-react"
 import { CtaLink } from "@/components/global/CtaLink"
-import { ShieldCheck, Users, Award, Clock } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
 
 const VALUES = [
   {
@@ -24,10 +25,10 @@ const VALUES = [
   },
 ]
 
-export const metadata = {
-  title: "À propos de Safe Courtage | Cabinet de courtage en assurance",
+export const metadata = pageMetadata("/a-propos", {
+  title: "À propos : cabinet de courtage en assurance indépendant",
   description: "Découvrez Safe Courtage, cabinet de courtage en assurance indépendant, au service des particuliers et des professionnels.",
-}
+})
 
 export default function AProposPage() {
   return (

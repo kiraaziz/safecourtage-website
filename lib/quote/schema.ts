@@ -4,10 +4,10 @@
  */
 
 import { z } from "zod"
-import { attributionSchema } from "@/lib/attribution"
 import { visitIdSchema } from "@/lib/ad-visit"
-import { journeySchema } from "@/lib/journey"
+import { attributionSchema } from "@/lib/attribution"
 import { OFFER_IDS } from "@/lib/fake-comparator"
+import { journeySchema } from "@/lib/journey"
 import { COVERAGE_LEVELS, INSURANCE_TYPES, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
 
 export const CIVILITIES = ["M.", "Mme"] as const

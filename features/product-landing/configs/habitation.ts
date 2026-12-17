@@ -5,7 +5,7 @@ export const habitationLanding: LandingConfig = {
   productType: "habitation",
   breadcrumb: "Assurance habitation",
   meta: {
-    title: "Comparateur assurance habitation : devis gratuit en 2 minutes | Safe Courtage",
+    title: "Comparateur assurance habitation : devis gratuit en 2 minutes",
     description:
       "Locataire ou propriétaire, comparez 3 formules d'assurance habitation adaptées à votre logement. Tarif indicatif immédiat, gratuit et sans engagement.",
   },

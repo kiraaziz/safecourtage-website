@@ -1,12 +1,12 @@
-import type { Metadata } from "next"
 import { QuoteFunnel } from "@/features/quote-funnel/QuoteFunnel"
 import { isInsuranceType, PRODUCTS } from "@/lib/quote/products"
+import { pageMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = {
-  title: "Devis assurance gratuit – Comparateur | Safe Courtage",
+export const metadata = pageMetadata("/devis", {
+  title: "Devis assurance gratuit – Comparateur",
   description:
     "Comparez en 2 minutes nos formules santé, auto, habitation et RC Pro. Estimation indicative immédiate, confirmée par un conseiller Safe Courtage.",
-}
+})
 
 export default async function DevisPage({ searchParams }: PageProps<"/devis">) {
   const { type, beneficiaries } = await searchParams

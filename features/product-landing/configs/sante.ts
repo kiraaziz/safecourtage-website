@@ -8,7 +8,7 @@ export const santeLanding: LandingConfig = {
   productType: "sante",
   breadcrumb: "Mutuelle santé",
   meta: {
-    title: "Comparateur mutuelle santé : devis gratuit en 2 minutes | Safe Courtage",
+    title: "Comparateur mutuelle santé : devis gratuit en 2 minutes",
     description:
       "Comparez 3 formules de mutuelle santé adaptées à votre profil en 2 minutes. Tarifs indicatifs immédiats, gratuit et sans engagement, avec un conseiller Safe Courtage dédié.",
   },

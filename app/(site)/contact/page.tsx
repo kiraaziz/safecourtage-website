@@ -1,10 +1,11 @@
-import { Phone, Mail, MapPin, Clock } from "lucide-react"
+import { Clock, Mail, Phone } from "lucide-react"
 import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
-export const metadata = {
-  title: "Contact | Safe Courtage",
+export const metadata = pageMetadata("/contact", {
+  title: "Contact",
   description: "Contactez Safe Courtage pour toute question sur vos assurances. Nos conseillers sont disponibles du lundi au vendredi, de 9h à 18h.",
-}
+})
 
 export default function ContactPage() {
   return (

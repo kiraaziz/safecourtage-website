@@ -5,7 +5,7 @@ export const prevoyanceLanding: LandingConfig = {
   productType: "prevoyance",
   breadcrumb: "Assurance prévoyance",
   meta: {
-    title: "Assurance prévoyance individuelle : devis gratuit | Safe Courtage",
+    title: "Assurance prévoyance individuelle : devis gratuit",
     description:
       "Comparez 3 formules de prévoyance individuelle : décès, PTIA, incapacité de travail (ITT) et invalidité. Tarif indicatif immédiat, gratuit et sans engagement.",
   },

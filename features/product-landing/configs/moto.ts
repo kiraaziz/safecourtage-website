@@ -5,7 +5,7 @@ export const motoLanding: LandingConfig = {
   productType: "moto",
   breadcrumb: "Assurance moto",
   meta: {
-    title: "Comparateur assurance moto : devis gratuit en 2 minutes | Safe Courtage",
+    title: "Comparateur assurance moto : devis gratuit en 2 minutes",
     description:
       "Comparez 3 formules d'assurance moto : du tiers au tous risques. Couvre moto, scooter et cyclomoteur. Tarif indicatif immédiat, gratuit et sans engagement.",
   },

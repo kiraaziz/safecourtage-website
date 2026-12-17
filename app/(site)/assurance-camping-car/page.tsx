@@ -1,5 +1,6 @@
-import { CtaLink } from "@/components/global/CtaLink"
 import { CheckCircle2 } from "lucide-react"
+import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
 const COVERAGE = [
   "Responsabilité civile obligatoire",
@@ -26,10 +27,10 @@ const FAQ = [
   },
 ]
 
-export const metadata = {
-  title: "Assurance Camping-Car | Safe Courtage",
+export const metadata = pageMetadata("/assurance-camping-car", {
+  title: "Assurance Camping-Car",
   description: "Assurance camping-car adaptée : responsabilité civile, tous risques, couverture du contenu. Comparez et souscrivez en ligne.",
-}
+})
 
 export default function AssuranceCampingCarPage() {
   return (

@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
-import { Check } from "lucide-react"
 import { cn } from "cn"
+import { Check } from "lucide-react"
+import { useState } from "react"
 import { CtaLink } from "@/components/global/CtaLink"
 import {
   COVERAGE_LEVEL_LABELS,

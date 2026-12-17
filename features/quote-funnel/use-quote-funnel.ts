@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import type { z } from "zod"
 import type { OfferId } from "@/lib/fake-comparator"
+import type { FunnelEntry } from "@/lib/journey"
 import { type CoverageLevel, type InsuranceType, PRODUCTS, requiresChildren, requiresSpouse } from "@/lib/quote/products"
 import {
   type CallbackSlot,
@@ -13,7 +14,6 @@ import {
   refineProfileForProduct,
   subjectStepSchema,
 } from "@/lib/quote/schema"
-import type { FunnelEntry } from "@/lib/journey"
 import { postLead } from "./lead-client"
 import { pickErrors, QUESTION_STEP, type QuestionId, questionFlow, SKIP_BIRTH_TYPES, type StepNumber } from "./questions"
 import { useFunnelTracking } from "./use-funnel-tracking"

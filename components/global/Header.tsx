@@ -1,17 +1,17 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { AnimatePresence, motion, type Variants } from "framer-motion"
+import { ChevronDown, Menu, Phone } from "lucide-react"
 import Link from "next/link"
-import { Menu, ChevronDown, Phone } from "lucide-react"
-import { motion, AnimatePresence, type Variants } from "framer-motion"
-import {
-  Sheet,
-  SheetContent,
-  SheetTrigger,
-  SheetClose,
-} from "@/components/ui/sheet"
+import { useEffect, useState } from "react"
 import { CtaLink } from "@/components/global/CtaLink"
 import { Logo } from "@/components/global/Logo"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 
 const PARTICULIER_GROUPS = [
   {

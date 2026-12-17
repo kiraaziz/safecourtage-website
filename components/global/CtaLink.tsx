@@ -1,7 +1,7 @@
+import { cn } from "cn"
+import { ArrowRight } from "lucide-react"
 import Link from "next/link"
 import type { ComponentProps } from "react"
-import { ArrowRight } from "lucide-react"
-import { cn } from "cn"
 
 type CtaTone = "cta" | "primary" | "light" | "soft" | "sun"
 type CtaSize = "sm" | "md" | "lg"

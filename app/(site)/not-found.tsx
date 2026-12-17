@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { NotFoundContent } from "@/features/not-found/NotFoundContent"
 
 export const metadata: Metadata = {
-  title: "Page introuvable – Safe Courtage",
+  title: "Page introuvable",
   robots: { index: false, follow: false },
 }
 

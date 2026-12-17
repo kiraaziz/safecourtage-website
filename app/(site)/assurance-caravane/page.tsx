@@ -1,5 +1,6 @@
-import { CtaLink } from "@/components/global/CtaLink"
 import { CheckCircle2 } from "lucide-react"
+import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
 const COVERAGE = [
   "Responsabilité civile (obligatoire pendant le tractage)",
@@ -11,10 +12,10 @@ const COVERAGE = [
   "Défense et recours suite à accident",
 ]
 
-export const metadata = {
-  title: "Assurance Caravane | Safe Courtage",
+export const metadata = pageMetadata("/assurance-caravane", {
+  title: "Assurance Caravane",
   description: "Assurance caravane complète : vol, incendie, dommages, contenu. Comparez les meilleures offres et souscrivez en ligne.",
-}
+})
 
 export default function AssuranceCaravanePage() {
   return (

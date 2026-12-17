@@ -5,7 +5,7 @@ export const prevoyanceEntrepriseLanding: LandingConfig = {
   productType: "rcpro",
   breadcrumb: "Prévoyance entreprise",
   meta: {
-    title: "Prévoyance entreprise : devis gratuit | Safe Courtage",
+    title: "Prévoyance entreprise : devis gratuit",
     description:
       "Mettez en place un contrat de prévoyance collective pour vos salariés : décès, incapacité de travail, invalidité. Avantages fiscaux pour l'employeur. Devis gratuit.",
   },

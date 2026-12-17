@@ -1,5 +1,6 @@
-import { CtaLink } from "@/components/global/CtaLink"
 import { CheckCircle2 } from "lucide-react"
+import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
 const COVERAGE = [
   "Vol simple ou avec effraction",
@@ -26,10 +27,10 @@ const FAQ = [
   },
 ]
 
-export const metadata = {
-  title: "Assurance Vélo en France | Safe Courtage",
+export const metadata = pageMetadata("/assurance-velo-en-france", {
+  title: "Assurance Vélo en France",
   description: "Assurance vélo et VAE : vol, dommages accidentels, responsabilité civile. Protégez votre vélo en France et en Europe.",
-}
+})
 
 export default function AssuranceVeloPage() {
   return (

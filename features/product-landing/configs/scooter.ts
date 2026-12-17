@@ -5,7 +5,7 @@ export const scooterLanding: LandingConfig = {
   productType: "moto",
   breadcrumb: "Assurance scooter",
   meta: {
-    title: "Assurance scooter 125 et maxi-scooter : devis gratuit | Safe Courtage",
+    title: "Assurance scooter 125 et maxi-scooter : devis gratuit",
     description:
       "Comparez 3 formules d'assurance scooter : scooter 125 cc accessible avec le permis B, maxi-scooter et grand scooter. Tarif indicatif immédiat, gratuit et sans engagement.",
   },

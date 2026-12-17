@@ -1,6 +1,7 @@
+import { BookOpen } from "lucide-react"
 import Link from "next/link"
 import { CtaLink } from "@/components/global/CtaLink"
-import { BookOpen } from "lucide-react"
+import { pageMetadata } from "@/lib/seo"
 
 const FEATURED_TOPICS = [
   { label: "Mutuelle santé", href: "/mutuelle-sante", desc: "Comment choisir sa complémentaire santé ?" },
@@ -11,10 +12,10 @@ const FEATURED_TOPICS = [
   { label: "Plan Épargne Retraite", href: "/plan-epargne-retraite-per", desc: "Préparer sa retraite avec avantages fiscaux" },
 ]
 
-export const metadata = {
-  title: "Guides pratiques assurance | Safe Courtage",
+export const metadata = pageMetadata("/blog", {
+  title: "Guides pratiques assurance",
   description: "Guides et conseils pour bien choisir votre assurance : santé, auto, habitation, prévoyance et bien plus avec Safe Courtage.",
-}
+})
 
 export default function BlogPage() {
   return (

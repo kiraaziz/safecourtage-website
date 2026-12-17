@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
-import { Header } from "@/components/global/Header"
 import { Footer } from "@/components/global/Footer"
+import { Header } from "@/components/global/Header"
 import { NotFoundContent } from "@/features/not-found/NotFoundContent"
 
 export const metadata: Metadata = {
-  title: "Page introuvable – Safe Courtage",
+  title: "Page introuvable",
   robots: { index: false, follow: false },
 }
 

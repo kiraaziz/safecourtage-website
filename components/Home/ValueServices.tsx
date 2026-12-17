@@ -1,8 +1,8 @@
 "use client"
 
-import Link from "next/link"
 import { motion, type Variants } from "framer-motion"
-import { ArrowRight, HeartPulse, Landmark, ShieldCheck, type LucideIcon } from "lucide-react"
+import { ArrowRight, HeartPulse, Landmark, type LucideIcon, ShieldCheck } from "lucide-react"
+import Link from "next/link"
 
 type Service = {
   title: string
@@ -54,7 +54,7 @@ const cardVariants: Variants = {
 }
 
 function ServiceCard({ service, index }: { service: Service; index: number }) {
-  const { title, description, href, image, icon: Icon } = service
+  const { title, description, href, image } = service
   const reversed = index % 2 === 1
 
   return (

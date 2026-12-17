@@ -1,5 +1,5 @@
-import { ChevronDown } from "lucide-react"
 import { cn } from "cn"
+import { ChevronDown } from "lucide-react"
 import { FAQ } from "./content"
 
 export function FaqList({ itemClassName }: { itemClassName?: string }) {

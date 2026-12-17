@@ -30,8 +30,7 @@ export function FunnelOffersStep({ funnel }: { funnel: QuoteFunnelApi }) {
         coverageNeeds,
         referenceYear,
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insuranceType, beneficiaries, birthYear, profile.spouseBirthYear, profile.regimeSocial, profile.postalCode, coverageNeeds, needsSpouse, needsChildren, childrenBirthYears],
+    [insuranceType, beneficiaries, birthYear, profile.spouseBirthYear, profile.regimeSocial, profile.postalCode, coverageNeeds, needsSpouse, needsChildren, childrenBirthYears, referenceYear],
   )
 
   return (

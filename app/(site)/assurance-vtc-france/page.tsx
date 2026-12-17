@@ -1,5 +1,6 @@
-import { CtaLink } from "@/components/global/CtaLink"
 import { CheckCircle2 } from "lucide-react"
+import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
 const COVERAGE = [
   "Responsabilité civile professionnelle",
@@ -27,10 +28,10 @@ const FAQ = [
   },
 ]
 
-export const metadata = {
-  title: "Assurance VTC en France | Safe Courtage",
+export const metadata = pageMetadata("/assurance-vtc-france", {
+  title: "Assurance VTC en France",
   description: "Assurance VTC professionnelle : responsabilité civile, protection des passagers, dommages véhicule. Devis adapté aux chauffeurs VTC.",
-}
+})
 
 export default function AssuranceVTCPage() {
   return (

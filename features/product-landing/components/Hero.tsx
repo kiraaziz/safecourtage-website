@@ -1,6 +1,6 @@
+import { Check, ChevronRight } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
-import { Check, ChevronRight } from "lucide-react"
 import { CtaLink } from "@/components/global/CtaLink"
 import { RatingBadge } from "@/components/marketing/RatingBadge"
 import { formatMonthlyPrice } from "@/lib/fake-comparator"

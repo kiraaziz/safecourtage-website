@@ -5,6 +5,7 @@ import { HowItWorks } from "@/components/marketing/HowItWorks"
 import { ProofBand } from "@/components/marketing/ProofBand"
 import { Testimonials } from "@/components/marketing/Testimonials"
 import { shared } from "@/lib/data/shared"
+import { pageMetadata } from "@/lib/seo"
 import { CoverageExplorer } from "./components/CoverageExplorer"
 import { Hero } from "./components/Hero"
 import { ContentSections, Faq, Partners, PriceTable, ProfileCards } from "./components/LandingSections"
@@ -12,8 +13,9 @@ import { StickyCta } from "./components/StickyCta"
 import { priceGrid } from "./pricing"
 import { type LandingConfig, quoteHref } from "./types"
 
-export function landingMetadata(config: LandingConfig): Metadata {
-  return { title: config.meta.title, description: config.meta.description }
+/** `path` is the page's own route, used as its canonical URL. */
+export function landingMetadata(config: LandingConfig, path: string): Metadata {
+  return pageMetadata(path, config.meta)
 }
 
 /** Product landing page ("Feuille" design), rendered on the server from a `LandingConfig`. */

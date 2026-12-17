@@ -1,5 +1,6 @@
-import { CtaLink } from "@/components/global/CtaLink"
 import { CheckCircle2 } from "lucide-react"
+import { CtaLink } from "@/components/global/CtaLink"
+import { pageMetadata } from "@/lib/seo"
 
 const COVERAGE = [
   "Responsabilité civile professionnelle obligatoire",
@@ -27,10 +28,10 @@ const FAQ = [
   },
 ]
 
-export const metadata = {
-  title: "Assurance Taxi | Safe Courtage",
+export const metadata = pageMetadata("/assurance-taxi", {
+  title: "Assurance Taxi",
   description: "Assurance taxi professionnelle complète : RC professionnelle, dommages, protection des passagers. Devis personnalisé pour chauffeurs de taxi.",
-}
+})
 
 export default function AssuranceTaxiPage() {
   return (

@@ -1,9 +1,9 @@
 "use client"
 
 import { z } from "zod"
-import type { OfferId } from "@/lib/fake-comparator"
 import { readVisitId } from "@/features/ad-guard/visit-store"
 import { readAttribution } from "@/features/attribution/attribution-store"
+import type { OfferId } from "@/lib/fake-comparator"
 import type { Journey } from "@/lib/journey"
 import { type LeadApiResponse, type LeadPayloadInput, leadSubmissionBaseSchema } from "@/lib/quote/schema"
 

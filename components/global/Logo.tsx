@@ -1,5 +1,5 @@
-import Image from "next/image"
 import { cn } from "cn"
+import Image from "next/image"
 
 type LogoProps = {
   /** `white` renders the logo in one flat colour for dark backgrounds. */

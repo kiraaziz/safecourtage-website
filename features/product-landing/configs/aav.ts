@@ -5,7 +5,7 @@ export const aavLanding: LandingConfig = {
   productType: "sante",
   breadcrumb: "Assurance accident de la vie",
   meta: {
-    title: "Assurance accident de la vie (AAV) : devis gratuit | Safe Courtage",
+    title: "Assurance accident de la vie (AAV) : devis gratuit",
     description:
       "Protégez-vous contre les accidents de la vie courante : chute, brûlure, accident de sport, intoxication. Capital invalidité et décès. Devis gratuit, sans engagement.",
   },

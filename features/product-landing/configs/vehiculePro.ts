@@ -5,7 +5,7 @@ export const vehiculeProLanding: LandingConfig = {
   productType: "auto",
   breadcrumb: "Assurance véhicule professionnel",
   meta: {
-    title: "Assurance véhicule professionnel : devis gratuit | Safe Courtage",
+    title: "Assurance véhicule professionnel : devis gratuit",
     description:
       "Assurance auto professionnelle pour VTC, taxi, utilitaire, véhicule de société. Couverture usage professionnel obligatoire. Devis gratuit, sans engagement.",
   },

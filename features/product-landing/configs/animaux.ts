@@ -5,7 +5,7 @@ export const animauxLanding: LandingConfig = {
   productType: "animaux",
   breadcrumb: "Assurance animaux",
   meta: {
-    title: "Assurance chien chat : comparez au meilleur prix | Safe Courtage",
+    title: "Assurance chien chat : comparez au meilleur prix",
     description:
       "Comparez 3 formules d'assurance animaux pour chien et chat : accidents, maladies, prévention et responsabilité civile. Devis gratuit, sans engagement.",
   },
