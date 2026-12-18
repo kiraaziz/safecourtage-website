@@ -1,7 +1,7 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowLeft, ArrowRight, CircleHelp, Loader2, PhoneCall, Sparkles } from "lucide-react"
+import { ArrowLeft, ArrowRight, CircleHelp, Loader2, Sparkles } from "lucide-react"
 import { type FormEvent, type ReactNode, useEffect, useRef } from "react"
 import type { FunnelEntry } from "@/lib/journey"
 import type { ProductConfig } from "@/lib/quote/products"
@@ -154,8 +154,8 @@ function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
             </>
           ) : (
             <>
-              <PhoneCall className="size-4" aria-hidden />
-              Être rappelé et voir mes formules
+              <Sparkles className="size-4" aria-hidden />
+              Voir mes offres
             </>
           )}
         </CtaButton>
