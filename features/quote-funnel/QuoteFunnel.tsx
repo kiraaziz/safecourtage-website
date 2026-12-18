@@ -130,12 +130,11 @@ function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
 
         <p className="mb-2 flex w-fit items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success">
           <Sparkles className="size-3.5" aria-hidden />
-          Vos 3 formules sont prêtes
+          Dernière étape
         </p>
-        <h2 className="mb-2 text-3xl leading-[1.05] font-extrabold outline-none sm:text-5xl">Être rappelé gratuitement</h2>
+        <h2 className="mb-2 text-3xl leading-[1.05] font-extrabold outline-none sm:text-5xl">Vos offres sont prêtes</h2>
         <p className="mb-6 text-sm text-slate-text sm:mb-8 sm:text-base">
-          Laissez vos coordonnées pour afficher vos formules. Un conseiller vous rappelle pour confirmer votre tarif, sans
-          engagement.
+          Laissez vos coordonnées pour découvrir vos 3 formules, sans engagement.
         </p>
 
         <ContactStep funnel={funnel} />
