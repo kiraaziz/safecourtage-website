@@ -166,7 +166,7 @@ function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
 
 /** Question-by-question phase: product → subject → birth → situation → postal → needs. */
 function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
-  const { state, product, needsSpouse, flow, question, step, isLast, next, back } = funnel
+  const { state, product, needsSpouse, flow, question, step, next, back } = funnel
   const formRef = useRef<HTMLFormElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const lastQuestion = useRef(question)
@@ -273,24 +273,8 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
 
             {showContinue && (
               <CtaButton type="submit" disabled={isBusy} className="mt-6 w-full whitespace-nowrap sm:w-auto">
-                {isLast ? (
-                  isBusy ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" aria-hidden />
-                      Calcul en cours…
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="size-4" aria-hidden />
-                      Voir mes formules
-                    </>
-                  )
-                ) : (
-                  <>
-                    Continuer
-                    <ArrowRight className="size-4" aria-hidden />
-                  </>
-                )}
+                Continuer
+                <ArrowRight className="size-4" aria-hidden />
               </CtaButton>
             )}
 
