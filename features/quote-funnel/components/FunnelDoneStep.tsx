@@ -2,12 +2,42 @@
 
 import { CheckCircle2, Phone } from "lucide-react"
 import Link from "next/link"
+import { formatCallbackDate, isoDate } from "@/lib/quote/callback-days"
 import { SITE } from "@/lib/site"
-import type { QuoteFunnelApi } from "../use-quote-funnel"
+import type { FunnelState, QuoteFunnelApi } from "../use-quote-funnel"
+
+/** "aujourd'hui", "demain" or "le lundi 21 décembre". */
+function callbackDayPhrase(value: string): string {
+  const now = new Date()
+  if (value === isoDate(now)) return "aujourd'hui"
+  if (value === isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))) return "demain"
+  return `le ${formatCallbackDate(value)}`
+}
+
+function doneCopy({ contact, followUp, emailSent }: FunnelState): { title: string; text: string } {
+  const name = contact.firstName
+  if (followUp?.channel === "email") {
+    return emailSent
+      ? {
+          title: `Merci ${name}, votre devis a été envoyé !`,
+          text: `Vos formules ont été envoyées à ${contact.email}. Pensez à vérifier vos courriers indésirables. Un conseiller peut vous rappeler pour finaliser votre contrat.`,
+        }
+      : {
+          title: `Merci ${name}, votre demande est enregistrée !`,
+          text: `Nous n'avons pas pu envoyer l'e-mail pour le moment : un conseiller vous transmet votre devis à ${contact.email} très rapidement.`,
+        }
+  }
+  const day = followUp?.channel === "callback" ? ` ${callbackDayPhrase(followUp.callbackDate)}` : ""
+  return {
+    title: `Merci ${name}, vous serez rappelé${day} !`,
+    text: "Un conseiller Safe Courtage vous rappelle pour confirmer votre tarif et finaliser votre contrat.",
+  }
+}
 
 export function FunnelDoneStep({ funnel }: { funnel: QuoteFunnelApi }) {
   const { state } = funnel
-  const { contact, reference, contactIntent } = state
+  const { reference } = state
+  const copy = doneCopy(state)
   // Ad landing page funnels keep the visitor on the page: no way back into the site.
   const showHomeLink = funnel.entry === "site"
 
@@ -19,15 +49,11 @@ export function FunnelDoneStep({ funnel }: { funnel: QuoteFunnelApi }) {
         </span>
 
         <h2 className="mt-5 text-2xl font-bold text-navy sm:text-3xl">
-          {contactIntent === "callback"
-            ? `Merci ${contact.firstName}, vous serez rappelé !`
-            : `Merci ${contact.firstName}, votre devis a été envoyé !`}
+          {copy.title}
         </h2>
 
         <p className="mx-auto mt-3 max-w-sm text-sm text-slate-text sm:text-base">
-          {contactIntent === "callback"
-            ? "Un conseiller Safe Courtage vous rappelle pour confirmer votre tarif et finaliser votre contrat."
-            : `Votre simulation a été envoyée à ${contact.email}. Un conseiller peut vous rappeler pour finaliser votre contrat.`}
+          {copy.text}
         </p>
 
         {reference && (

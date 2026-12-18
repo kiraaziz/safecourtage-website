@@ -3,6 +3,7 @@ import { z } from "zod"
 import { type LeadApiResponse, leadSubmissionSchema } from "@/lib/quote/schema"
 import { buildCrmPayload, forwardLeadToCrm, makeReference } from "@/server/crm/leads"
 import { deliverLeadAlert, sendLeadAlert } from "@/server/notifications/lead-alert"
+import { sendQuoteEmail } from "@/server/notifications/quote-email"
 import { checkLead } from "@/server/security/lead-guard"
 import { readJsonBody } from "@/server/security/read-json"
 import { requestInfo } from "@/server/security/request-info"
@@ -48,6 +49,9 @@ export async function POST(request: Request): Promise<NextResponse<LeadApiRespon
 
   const reference = parsed.data.reference ?? makeReference()
   const payload = buildCrmPayload(parsed.data, reference, { ...client, riskSignals: guard.riskSignals })
+  // Quote by email: sent once the lead is safe, before answering, so the visitor is told whether it left.
+  const emailQuote = async () =>
+    payload.followUp?.channel === "email" ? (await sendQuoteEmail(payload)) === "sent" : undefined
   const result = await forwardLeadToCrm(payload)
   if (result.status === "failed") {
     console.error("[crm] lead forwarding failed:", result.reason, { reference })
@@ -55,7 +59,7 @@ export async function POST(request: Request): Promise<NextResponse<LeadApiRespon
     const fallback = await deliverLeadAlert(payload, "crm-fallback")
     if (fallback === "sent") {
       console.warn("[crm] lead delivered by email fallback — enter it in the CRM by hand.", { reference })
-      return NextResponse.json({ status: "success", reference }, { status: parsed.data.reference ? 200 : 201 })
+      return NextResponse.json({ status: "success", reference, emailSent: await emailQuote() }, { status: parsed.data.reference ? 200 : 201 })
     }
     return NextResponse.json(
       { status: "error", message: "Le service est momentanément indisponible. Merci de réessayer ou de nous appeler." },
@@ -67,7 +71,7 @@ export async function POST(request: Request): Promise<NextResponse<LeadApiRespon
   after(() => sendLeadAlert(payload))
 
   return NextResponse.json(
-    { status: "success", reference: result.reference },
+    { status: "success", reference: result.reference, emailSent: await emailQuote() },
     { status: parsed.data.reference ? 200 : 201 },
   )
 }

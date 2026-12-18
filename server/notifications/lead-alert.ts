@@ -1,66 +1,37 @@
 import "server-only"
 
-import nodemailer, { type Transporter } from "nodemailer"
 import { z } from "zod"
 import { CHANNEL_LABELS } from "@/lib/attribution"
 import { formatMonthlyPrice } from "@/lib/fake-comparator"
+import { formatCallbackDate } from "@/lib/quote/callback-days"
 import { PRODUCTS } from "@/lib/quote/products"
 import { CALLBACK_SLOTS } from "@/lib/quote/schema"
 import type { CrmLeadPayload } from "@/server/crm/leads"
+import { escapeHtml, getTransporter, oneLine, readSmtpEnv, type SmtpEnv } from "./mailer"
 
 /* ── Environment ─────────────────────────────────────────────────── */
 
 const alertEnvSchema = z.object({
-  SMTP_HOST: z.string().min(1),
-  SMTP_PORT: z.coerce.number().int().positive().default(587),
-  SMTP_USER: z.string().min(1),
-  SMTP_PASS: z.string().min(1),
   /** One or more comma-separated recipients, e.g. "commercial@safecourtage.fr". */
   LEAD_ALERT_TO: z.string().min(3),
-  LEAD_ALERT_FROM: z.string().min(3),
   /** Base URL of the CRM lead page; the reference is appended, e.g. "https://extranet.safecourtage.fr/leads/". */
   CRM_LEAD_URL: z.url().optional(),
 })
 
-type AlertEnv = z.infer<typeof alertEnvSchema>
+type AlertEnv = SmtpEnv & z.infer<typeof alertEnvSchema>
 
 function readAlertEnv(): AlertEnv | null {
+  const smtp = readSmtpEnv()
   const parsed = alertEnvSchema.safeParse({
-    SMTP_HOST: process.env.SMTP_HOST || undefined,
-    SMTP_PORT: process.env.SMTP_PORT || undefined,
-    SMTP_USER: process.env.SMTP_USER || undefined,
-    SMTP_PASS: process.env.SMTP_PASS || undefined,
     LEAD_ALERT_TO: process.env.LEAD_ALERT_TO || undefined,
-    LEAD_ALERT_FROM: process.env.LEAD_ALERT_FROM || undefined,
     CRM_LEAD_URL: process.env.CRM_LEAD_URL || undefined,
   })
-  return parsed.success ? parsed.data : null
-}
-
-let transporter: Transporter | null = null
-
-function getTransporter(env: AlertEnv): Transporter {
-  transporter ??= nodemailer.createTransport({
-    host: env.SMTP_HOST,
-    port: env.SMTP_PORT,
-    secure: env.SMTP_PORT === 465,
-    auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
-  })
-  return transporter
+  return smtp && parsed.success ? { ...smtp, ...parsed.data } : null
 }
 
 /* ── Message ─────────────────────────────────────────────────────── */
 
 const CALLBACK_LABELS: Record<string, string> = Object.fromEntries(CALLBACK_SLOTS.map((slot) => [slot.value, slot.label]))
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
-}
-
-/** Strips CR/LF so visitor input can never inject extra mail headers through the subject. */
-function oneLine(value: string): string {
-  return value.replace(/[\r\n]+/g, " ").trim()
-}
 
 type Row = [label: string, value: string]
 
@@ -74,7 +45,6 @@ function buildRows(payload: CrmLeadPayload): Row[] {
     ["Nom", `${lead.civility} ${lead.firstName} ${lead.lastName}`],
     ["Téléphone", lead.phone],
     ["E-mail", lead.email],
-    ["Rappel souhaité", CALLBACK_LABELS[lead.preferredCallback] ?? lead.preferredCallback],
     ["Code postal", lead.postalCode],
     ["Assurance", product.label],
     ["À assurer", subject?.label ?? quoteRequest.beneficiaries],
@@ -82,6 +52,13 @@ function buildRows(payload: CrmLeadPayload): Row[] {
   ]
   if (quoteRequest.selectedPlan) {
     rows.push(["Formule choisie", `${quoteRequest.selectedPlan.name} · ${formatMonthlyPrice(quoteRequest.selectedPlan.monthlyPrice)}/mois`])
+  }
+  if (payload.followUp?.channel === "callback") {
+    rows.push(["Rappel demandé le", formatCallbackDate(payload.followUp.callbackDate)])
+  } else if (payload.followUp?.channel === "email") {
+    rows.push(["Suite demandée", `Devis envoyé par e-mail à ${lead.email}`])
+  } else {
+    rows.push(["Rappel souhaité", CALLBACK_LABELS[lead.preferredCallback] ?? lead.preferredCallback])
   }
   if (attribution.utmCampaign) rows.push(["Campagne", attribution.utmCampaign])
   if (attribution.utmTerm) rows.push(["Mot-clé", attribution.utmTerm])

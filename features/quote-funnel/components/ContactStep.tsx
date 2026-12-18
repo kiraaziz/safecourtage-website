@@ -1,12 +1,8 @@
 "use client"
 
 import { Lock } from "lucide-react"
-import { CALLBACK_SLOTS, type CallbackSlot } from "@/lib/quote/schema"
 import type { ContactForm, QuoteFunnelApi } from "../use-quote-funnel"
-import { FieldError, FieldLabel, TextField } from "./primitives"
-
-const CALLBACK_VALUES: readonly string[] = CALLBACK_SLOTS.map((slot) => slot.value)
-const isCallbackSlot = (value: string): value is CallbackSlot => CALLBACK_VALUES.includes(value)
+import { TextField } from "./primitives"
 
 export function ContactStep({ funnel }: { funnel: QuoteFunnelApi }) {
   const { state, dispatch } = funnel
@@ -55,27 +51,6 @@ export function ContactStep({ funnel }: { funnel: QuoteFunnelApi }) {
           error={errors.email}
           className="col-span-2 sm:col-span-1"
         />
-        <div className="col-span-2">
-          <FieldLabel htmlFor="preferredCallback">Créneau de rappel préféré</FieldLabel>
-          <select
-            id="preferredCallback"
-            value={contact.preferredCallback}
-            onChange={(event) => {
-              const value = event.target.value
-              set({ preferredCallback: isCallbackSlot(value) ? value : "" })
-            }}
-            aria-invalid={errors.preferredCallback ? true : undefined}
-            aria-describedby={errors.preferredCallback ? "preferredCallback-error" : undefined}
-            className="h-11 w-full rounded-xl border border-input bg-white px-3.5 text-base text-navy outline-none transition focus-visible:border-violet focus-visible:ring-3 focus-visible:ring-violet/20 aria-invalid:border-destructive"
-          >
-            {CALLBACK_SLOTS.map((slot) => (
-              <option key={slot.value} value={slot.value}>
-                {slot.label}
-              </option>
-            ))}
-          </select>
-          <FieldError id="preferredCallback-error" message={errors.preferredCallback} />
-        </div>
       </div>
 
       {/* Honeypot — hidden from humans and assistive tech */}

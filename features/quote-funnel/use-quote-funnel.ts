@@ -9,6 +9,7 @@ import {
   type CallbackSlot,
   type CIVILITIES,
   contactStepSchema,
+  type FollowUp,
   type LeadPayloadInput,
   profileStepSchema,
   refineProfileForProduct,
@@ -34,8 +35,11 @@ export type ContactForm = {
   website: string
 }
 
-export type FunnelPhase = "questions" | "offers" | "contact" | "done"
-export type ContactIntent = "callback" | "email"
+/**
+ * questions → contact (lead saved) → offers (results shown) → done (plan chosen).
+ * Contact details are asked before the results, so every visitor who sees prices is a lead.
+ */
+export type FunnelPhase = "questions" | "contact" | "offers" | "done"
 
 export type SubmissionState =
   | { status: "idle" }
@@ -58,8 +62,12 @@ export type FunnelState = {
   errors: Record<string, string>
   submission: SubmissionState
   phase: FunnelPhase
-  contactIntent: ContactIntent
+  /** Offer the visitor chose on the results, with the follow-up asked for. */
   selectedOfferId: OfferId | null
+  followUp: FollowUp | null
+  /** Answer to a quote-by-email request: false when the email could not be sent. */
+  emailSent: boolean | null
+  /** Lead reference returned when the contact form is saved; resent with the chosen offer. */
   reference: string | null
 }
 
@@ -76,11 +84,10 @@ export type Action =
   | { type: "goTo"; index: number }
   | { type: "setErrors"; errors: Record<string, string> }
   | { type: "setSubmission"; submission: SubmissionState }
-  | { type: "goToOffers" }
-  | { type: "goToContact"; intent: ContactIntent; offerId: OfferId | null }
-  | { type: "goToDone"; reference: string }
+  | { type: "goToContact" }
+  | { type: "leadSaved"; reference: string }
+  | { type: "planChosen"; offerId: OfferId; followUp: FollowUp; emailSent: boolean | null }
   | { type: "backToQuestions" }
-  | { type: "backToOffers" }
 
 function defaultCoverage(type: InsuranceType): Record<string, CoverageLevel> {
   return Object.fromEntries(PRODUCTS[type].coverage.map((category) => [category.key, "moyen" as const]))
@@ -109,8 +116,9 @@ export function createInitialState({ insuranceType, beneficiaries }: FunnelPrese
     errors: {},
     submission: { status: "idle" },
     phase: "questions",
-    contactIntent: "callback",
     selectedOfferId: null,
+    followUp: null,
+    emailSent: null,
     reference: null,
   }
 }
@@ -186,16 +194,21 @@ function reducer(state: FunnelState, action: Action): FunnelState {
       return { ...state, errors: action.errors }
     case "setSubmission":
       return { ...state, submission: action.submission }
-    case "goToOffers":
-      return { ...state, phase: "offers", errors: {} }
     case "goToContact":
-      return { ...state, phase: "contact", contactIntent: action.intent, selectedOfferId: action.offerId, errors: {} }
-    case "goToDone":
-      return { ...state, phase: "done", reference: action.reference, submission: { status: "idle" } }
+      return { ...state, phase: "contact", errors: {} }
+    case "leadSaved":
+      return { ...state, phase: "offers", reference: action.reference, submission: { status: "idle" } }
+    case "planChosen":
+      return {
+        ...state,
+        phase: "done",
+        selectedOfferId: action.offerId,
+        followUp: action.followUp,
+        emailSent: action.emailSent,
+        submission: { status: "idle" },
+      }
     case "backToQuestions":
       return { ...state, phase: "questions", errors: {} }
-    case "backToOffers":
-      return { ...state, phase: "offers", errors: {} }
   }
 }
 
@@ -313,7 +326,7 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
       return
     }
     if (isLast) {
-      dispatch({ type: "goToOffers" })
+      dispatch({ type: "goToContact" })
     } else {
       dispatch({ type: "goTo", index: state.index + 1 })
     }
@@ -339,18 +352,6 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
     dispatch({ type: "backToQuestions" })
   }, [])
 
-  const backToOffers = useCallback(() => {
-    dispatch({ type: "backToOffers" })
-  }, [])
-
-  const startCallback = useCallback((offerId: OfferId | null) => {
-    dispatch({ type: "goToContact", intent: "callback", offerId })
-  }, [])
-
-  const startEmail = useCallback((offerId: OfferId | null) => {
-    dispatch({ type: "goToContact", intent: "email", offerId })
-  }, [])
-
   const submitContact = useCallback(async () => {
     const result = contactStepSchema.safeParse(state.contact)
     if (!result.success) {
@@ -361,17 +362,45 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
     if (!payload) return
 
     dispatch({ type: "setSubmission", submission: { status: "submitting" } })
-    const response = await postLead(payload, {
-      selectedPlanId: state.selectedOfferId ?? undefined,
-      website: state.contact.website,
-      journey: readJourney(),
-    })
+    const response = await postLead(payload, { website: state.contact.website, journey: readJourney() })
     if (response.status === "error") {
       dispatch({ type: "setSubmission", submission: { status: "error", message: response.message } })
       return
     }
-    dispatch({ type: "goToDone", reference: response.reference })
+    dispatch({ type: "leadSaved", reference: response.reference })
   }, [state, needsSpouse, needsChildren, readJourney])
+
+  /**
+   * Offer chosen on the results, with a callback day or the quote by email: updates the saved lead.
+   * For email, the address may have been corrected, so it is checked again first.
+   */
+  const choosePlan = useCallback(
+    async (offerId: OfferId, followUp: FollowUp) => {
+      if (!state.reference || state.submission.status === "submitting") return
+      if (followUp.channel === "email") {
+        const email = contactStepSchema.shape.email.safeParse(state.contact.email)
+        if (!email.success) {
+          dispatch({ type: "setErrors", errors: issuesToErrors(email.error.issues.map((issue) => ({ ...issue, path: ["email"] }))) })
+          return
+        }
+      }
+      const payload = toPayload(state, needsSpouse, needsChildren)
+      if (!payload) return
+      dispatch({ type: "setSubmission", submission: { status: "submitting" } })
+      const response = await postLead(payload, {
+        reference: state.reference,
+        selectedPlanId: offerId,
+        followUp,
+        journey: readJourney(),
+      })
+      if (response.status === "error") {
+        dispatch({ type: "setSubmission", submission: { status: "error", message: response.message } })
+        return
+      }
+      dispatch({ type: "planChosen", offerId, followUp, emailSent: response.emailSent ?? null })
+    },
+    [state, needsSpouse, needsChildren, readJourney],
+  )
 
   return {
     entry,
@@ -388,10 +417,8 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
     choose,
     back,
     backToQuestions,
-    backToOffers,
-    startCallback,
-    startEmail,
     submitContact,
+    choosePlan,
   }
 }
 

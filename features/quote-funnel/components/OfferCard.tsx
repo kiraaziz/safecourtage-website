@@ -13,7 +13,7 @@ type OfferCardProps = {
   pending?: boolean
   disabled?: boolean
   onChoose?: () => void
-  // 3-action mode (used in FunnelOffersStep)
+  // Action mode (used in FunnelOffersStep): call now, ask a callback, or get the quote by email
   phoneHref?: string
   onCallback?: () => void
   onEmail?: () => void
@@ -90,7 +90,8 @@ export function OfferCard({ offer, pending, disabled, onChoose, phoneHref, onCal
             <button
               type="button"
               onClick={onCallback}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border-2 border-line bg-white px-4 py-2 text-xs font-semibold text-navy transition-colors hover:border-violet hover:text-violet"
+              disabled={disabled}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border-2 border-line bg-white px-4 py-2 text-xs font-semibold text-navy transition-colors hover:border-violet hover:text-violet disabled:cursor-not-allowed disabled:opacity-60"
             >
               <PhoneCall className="size-3.5" aria-hidden />
               Être rappelé gratuitement
@@ -100,7 +101,8 @@ export function OfferCard({ offer, pending, disabled, onChoose, phoneHref, onCal
             <button
               type="button"
               onClick={onEmail}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-slate-text transition-colors hover:text-violet"
+              disabled={disabled}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-slate-text transition-colors hover:text-violet disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Mail className="size-3.5" aria-hidden />
               Recevoir mon devis par e-mail

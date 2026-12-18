@@ -39,6 +39,8 @@ export type CrmLeadPayload = {
   channel: LeadChannel
   /** Raw source data. Keep `gclid` to upload offline conversions to Google Ads. */
   attribution: Attribution
+  /** What the visitor asked for after choosing a plan: a callback on `callbackDate` (YYYY-MM-DD) or the quote by email. */
+  followUp: { channel: "callback"; callbackDate: string } | { channel: "email" } | null
   /** Funnel used ("lp-mutuelle-sante" = ad landing page) and how the visitor went through it. */
   journey: (Journey & { secondsToLead: number | null }) | null
   /** Click-fraud data. `ip` is personal data: the CRM must delete it after a short period (e.g. 30 days). */
@@ -82,7 +84,7 @@ export function buildCrmPayload(
   client: { ip: string; userAgent: string; riskSignals: string[] },
   now: Date = new Date(),
 ): CrmLeadPayload {
-  const { lead, quoteRequest, selectedPlanId, attribution = {}, journey, visitId } = submission
+  const { lead, quoteRequest, selectedPlanId, followUp, attribution = {}, journey, visitId } = submission
   const offers = simulateOffers({
     insuranceType: quoteRequest.insuranceType,
     beneficiaries: quoteRequest.beneficiaries,
@@ -103,6 +105,7 @@ export function buildCrmPayload(
     submittedAt: now.toISOString(),
     channel: deriveChannel(attribution),
     attribution,
+    followUp: selectedPlan && followUp ? followUp : null,
     journey: journey ? { ...journey, secondsToLead: secondsToLead(journey, now) } : null,
     security: { ip: client.ip, userAgent: client.userAgent, visitId: visitId ?? null, riskSignals: client.riskSignals },
     lead: {

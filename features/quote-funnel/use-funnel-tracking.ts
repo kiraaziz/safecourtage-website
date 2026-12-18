@@ -9,7 +9,7 @@ import type { FunnelState } from "./use-quote-funnel"
 /**
  * Watches the funnel and reports each step to Google (Analytics + Ads), while keeping
  * the journey that is sent to the CRM with the lead. Event names are GA4-friendly:
- * quote_start → quote_step_complete → quote_offers_view → quote_contact_start → generate_lead.
+ * quote_start → quote_step_complete → quote_contact_start → generate_lead → quote_offers_view → quote_plan_selected.
  */
 export function useFunnelTracking(entry: FunnelEntry, state: FunnelState, flow: readonly QuestionId[]) {
   const journey = useRef<Journey | null>(null)
@@ -47,34 +47,31 @@ export function useFunnelTracking(entry: FunnelEntry, state: FunnelState, flow: 
     else if (state.index < previous && journey.current) journey.current.backClicks += 1
   }, [state.index, completeStep])
 
-  // Phase changes: offers shown, contact form opened, lead sent.
+  // Phase changes: contact form opened, lead saved (results shown), plan chosen.
   useEffect(() => {
     const previous = lastPhase.current
     lastPhase.current = state.phase
     if (previous === state.phase) return
 
-    if (state.phase === "offers" && previous === "questions") {
+    if (state.phase === "contact" && previous === "questions") {
       completeStep(state.index)
+      trackEvent("quote_contact_start", base.current)
+    }
+    if (state.phase === "offers" && previous === "contact" && state.reference) {
+      // The lead is saved at this point: this is the conversion, whether or not a plan is picked next.
+      trackEvent("generate_lead", { ...base.current, lead_reference: state.reference })
+      trackAdsLeadConversion(state.reference)
       if (journey.current && !journey.current.offersViewedAt) journey.current.offersViewedAt = new Date().toISOString()
       trackEvent("quote_offers_view", base.current)
     }
-    if (state.phase === "contact") {
-      trackEvent("quote_contact_start", {
+    if (state.phase === "done" && state.selectedOfferId) {
+      trackEvent("quote_plan_selected", {
         ...base.current,
-        contact_intent: state.contactIntent,
-        offer_id: state.selectedOfferId ?? "none",
+        offer_id: state.selectedOfferId,
+        follow_up: state.followUp?.channel ?? "none",
       })
     }
-    if (state.phase === "done" && state.reference) {
-      trackEvent("generate_lead", {
-        ...base.current,
-        contact_intent: state.contactIntent,
-        offer_id: state.selectedOfferId ?? "none",
-        lead_reference: state.reference,
-      })
-      trackAdsLeadConversion(state.reference)
-    }
-  }, [state.phase, state.index, state.contactIntent, state.selectedOfferId, state.reference, completeStep])
+  }, [state.phase, state.index, state.selectedOfferId, state.followUp, state.reference, completeStep])
 
   /** Snapshot sent with the lead. */
   return useCallback((): Journey | undefined => {

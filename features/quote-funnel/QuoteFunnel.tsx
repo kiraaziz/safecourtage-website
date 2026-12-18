@@ -1,7 +1,7 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowLeft, ArrowRight, CircleHelp, Loader2, Mail, Sparkles } from "lucide-react"
+import { ArrowLeft, ArrowRight, CircleHelp, Loader2, PhoneCall, Sparkles } from "lucide-react"
 import { type FormEvent, type ReactNode, useEffect, useRef } from "react"
 import type { FunnelEntry } from "@/lib/journey"
 import type { ProductConfig } from "@/lib/quote/products"
@@ -98,10 +98,10 @@ export function QuoteFunnel({ preset, entry = "site" }: { preset: FunnelPreset; 
   return <FunnelQuestionPhase funnel={funnel} />
 }
 
-/** Contact-info form shown when the visitor chooses "Être rappelé" or "Recevoir par e-mail". */
+/** Contact form between the questions and the results: the lead is saved before any price is shown. */
 function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
-  const { state, backToOffers, submitContact } = funnel
-  const { contactIntent, submission } = state
+  const { state, backToQuestions, submitContact } = funnel
+  const { submission } = state
   const isBusy = submission.status === "submitting"
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -120,7 +120,7 @@ function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
       >
         <button
           type="button"
-          onClick={backToOffers}
+          onClick={backToQuestions}
           disabled={isBusy}
           className="-ml-2 mb-3 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-semibold text-slate-text transition-colors hover:text-violet focus-visible:ring-3 focus-visible:ring-violet/30 focus-visible:outline-none sm:mb-5"
         >
@@ -128,11 +128,15 @@ function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
           Retour
         </button>
 
-        <h2 className="mb-6 text-3xl leading-[1.05] font-extrabold outline-none sm:mb-8 sm:text-5xl">
-          {contactIntent === "callback"
-            ? "Être rappelé gratuitement"
-            : "Recevoir mon devis par e-mail"}
-        </h2>
+        <p className="mb-2 flex w-fit items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success">
+          <Sparkles className="size-3.5" aria-hidden />
+          Vos 3 formules sont prêtes
+        </p>
+        <h2 className="mb-2 text-3xl leading-[1.05] font-extrabold outline-none sm:text-5xl">Être rappelé gratuitement</h2>
+        <p className="mb-6 text-sm text-slate-text sm:mb-8 sm:text-base">
+          Laissez vos coordonnées pour afficher vos formules. Un conseiller vous rappelle pour confirmer votre tarif, sans
+          engagement.
+        </p>
 
         <ContactStep funnel={funnel} />
 
@@ -148,15 +152,10 @@ function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
               <Loader2 className="size-4 animate-spin" aria-hidden />
               Envoi en cours…
             </>
-          ) : contactIntent === "email" ? (
-            <>
-              <Mail className="size-4" aria-hidden />
-              Envoyer mon devis
-            </>
           ) : (
             <>
-              <Sparkles className="size-4" aria-hidden />
-              Confirmer ma demande
+              <PhoneCall className="size-4" aria-hidden />
+              Être rappelé et voir mes formules
             </>
           )}
         </CtaButton>

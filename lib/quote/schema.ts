@@ -8,6 +8,7 @@ import { visitIdSchema } from "@/lib/ad-visit"
 import { attributionSchema } from "@/lib/attribution"
 import { OFFER_IDS } from "@/lib/fake-comparator"
 import { journeySchema } from "@/lib/journey"
+import { isAcceptableCallbackDate } from "@/lib/quote/callback-days"
 import { COVERAGE_LEVELS, INSURANCE_TYPES, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
 
 export const CIVILITIES = ["M.", "Mme"] as const
@@ -117,6 +118,17 @@ export function refineCoverageForProduct(
 
 /* ── Full submission (client → /api/crm/leads) ───────────────────── */
 
+/** What the visitor asked for on the results: a callback on a given day, or the quote by email. */
+export const followUpSchema = z.discriminatedUnion("channel", [
+  z.object({
+    channel: z.literal("callback"),
+    /** YYYY-MM-DD, a working day picked on the results page. */
+    callbackDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez un jour"),
+  }),
+  z.object({ channel: z.literal("email") }),
+])
+export type FollowUp = z.infer<typeof followUpSchema>
+
 export const leadSubmissionBaseSchema = z.object({
     lead: contactStepSchema.extend({
       postalCode: profileStepSchema.shape.postalCode,
@@ -131,6 +143,8 @@ export const leadSubmissionBaseSchema = z.object({
     }),
     /** Absent on the first submission (lead captured before results are shown). */
     selectedPlanId: z.enum(OFFER_IDS).optional(),
+    /** Sent with `selectedPlanId`: callback day or quote by email. */
+    followUp: followUpSchema.optional(),
     /** Reference returned by the first submission; resent when a plan is chosen so the CRM can upsert. */
     reference: z
       .string()
@@ -159,14 +173,21 @@ export const leadSubmissionSchema = leadSubmissionBaseSchema
     if (value.quoteRequest.extras?.some((key) => !allowedExtras.has(key))) {
       ctx.addIssue({ code: "custom", path: ["quoteRequest", "extras"], message: "Option invalide" })
     }
+    if (value.followUp?.channel === "callback" && !isAcceptableCallbackDate(value.followUp.callbackDate, new Date())) {
+      ctx.addIssue({ code: "custom", path: ["followUp", "callbackDate"], message: "Date de rappel invalide" })
+    }
   })
 
 export type LeadSubmission = z.infer<typeof leadSubmissionSchema>
 export type LeadSubmissionInput = z.input<typeof leadSubmissionSchema>
-export type LeadPayloadInput = Omit<LeadSubmissionInput, "selectedPlanId" | "reference" | "website" | "attribution" | "journey" | "visitId">
+export type LeadPayloadInput = Omit<
+  LeadSubmissionInput,
+  "selectedPlanId" | "followUp" | "reference" | "website" | "attribution" | "journey" | "visitId"
+>
 
 /* ── API response contract ───────────────────────────────────────── */
 
 export type LeadApiResponse =
-  | { status: "success"; reference: string }
+  /** `emailSent` answers a quote-by-email request: false when the email could not be sent. */
+  | { status: "success"; reference: string; emailSent?: boolean }
   | { status: "error"; message: string; fieldErrors?: Record<string, string[]> }
