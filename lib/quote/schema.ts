@@ -8,7 +8,6 @@ import { visitIdSchema } from "@/lib/ad-visit"
 import { attributionSchema } from "@/lib/attribution"
 import { OFFER_IDS } from "@/lib/fake-comparator"
 import { journeySchema } from "@/lib/journey"
-import { isAcceptableCallbackDate } from "@/lib/quote/callback-days"
 import { COVERAGE_LEVELS, INSURANCE_TYPES, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
 
 export const CIVILITIES = ["M.", "Mme"] as const
@@ -118,12 +117,12 @@ export function refineCoverageForProduct(
 
 /* ── Full submission (client → /api/crm/leads) ───────────────────── */
 
-/** What the visitor asked for on the results: a callback on a given day, or the quote by email. */
+/** What the visitor asked for on the results: a callback in a time slot, or the quote by email. */
 export const followUpSchema = z.discriminatedUnion("channel", [
   z.object({
     channel: z.literal("callback"),
-    /** YYYY-MM-DD, a working day picked on the results page. */
-    callbackDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez un jour"),
+    /** Time slot picked on the results page. */
+    callbackSlot: z.enum(CALLBACK_VALUES, { message: "Choisissez une tranche horaire" }),
   }),
   z.object({ channel: z.literal("email") }),
 ])
@@ -172,9 +171,6 @@ export const leadSubmissionSchema = leadSubmissionBaseSchema
     const allowedExtras = new Set((PRODUCTS[insuranceType].extras ?? []).map((extra) => extra.key))
     if (value.quoteRequest.extras?.some((key) => !allowedExtras.has(key))) {
       ctx.addIssue({ code: "custom", path: ["quoteRequest", "extras"], message: "Option invalide" })
-    }
-    if (value.followUp?.channel === "callback" && !isAcceptableCallbackDate(value.followUp.callbackDate, new Date())) {
-      ctx.addIssue({ code: "custom", path: ["followUp", "callbackDate"], message: "Date de rappel invalide" })
     }
   })
 

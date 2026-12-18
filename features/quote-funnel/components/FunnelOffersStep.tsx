@@ -4,7 +4,7 @@ import { cn } from "cn"
 import { ArrowLeft, CheckCircle2, Loader2, Mail, PhoneCall } from "lucide-react"
 import { type FormEvent, useMemo, useState } from "react"
 import { formatMonthlyPrice, type OfferId, type SimulatedOffer, simulateOffers } from "@/lib/fake-comparator"
-import { callbackDays } from "@/lib/quote/callback-days"
+import { CALLBACK_SLOTS, type CallbackSlot } from "@/lib/quote/schema"
 import { SITE } from "@/lib/site"
 import type { QuoteFunnelApi } from "../use-quote-funnel"
 import { OfferCard } from "./OfferCard"
@@ -96,16 +96,23 @@ function FollowUpPanel({
   channel: FollowUpChannel
   onBack: () => void
 }) {
-  const { state, dispatch, choosePlan } = funnel
+  const { state, choosePlan } = funnel
   const { contact, errors, submission } = state
-  const days = useMemo(() => callbackDays(new Date()), [])
-  const [callbackDate, setCallbackDate] = useState(days[0]?.value ?? "")
+  const [callbackSlot, setCallbackSlot] = useState<CallbackSlot>("des-que-possible")
+  const [confirmEmail, setConfirmEmail] = useState("")
+  const [confirmError, setConfirmError] = useState<string>()
   const isBusy = submission.status === "submitting"
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (isBusy) return
-    void choosePlan(offer.id, channel === "callback" ? { channel, callbackDate } : { channel })
+    if (channel === "email") {
+      const typed = confirmEmail.trim().toLowerCase()
+      if (!typed) return setConfirmError("Saisissez à nouveau votre adresse e-mail")
+      if (typed !== contact.email.trim().toLowerCase()) return setConfirmError("Les deux adresses ne correspondent pas")
+      setConfirmError(undefined)
+    }
+    void choosePlan(offer.id, channel === "callback" ? { channel, callbackSlot } : { channel })
   }
 
   return (
@@ -127,49 +134,55 @@ function FollowUpPanel({
       {channel === "callback" ? (
         <fieldset>
           <legend className="mb-6 text-3xl leading-[1.05] font-extrabold sm:mb-8 sm:text-5xl">
-            Quel jour souhaitez-vous être rappelé ?
+            Quand souhaitez-vous être rappelé ?
           </legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {days.map((day) => (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {CALLBACK_SLOTS.map((slot) => (
               <label
-                key={day.value}
+                key={slot.value}
                 className={cn(
                   "flex cursor-pointer items-center justify-center rounded-xl border-2 px-3 py-3 text-center text-sm font-semibold transition-colors has-focus-visible:ring-3 has-focus-visible:ring-violet/30",
-                  callbackDate === day.value
+                  callbackSlot === slot.value
                     ? "border-violet bg-lavender text-violet"
                     : "border-border bg-white text-navy hover:border-violet/50",
                 )}
               >
                 <input
                   type="radio"
-                  name="callbackDate"
-                  value={day.value}
-                  checked={callbackDate === day.value}
-                  onChange={() => setCallbackDate(day.value)}
+                  name="callbackSlot"
+                  value={slot.value}
+                  checked={callbackSlot === slot.value}
+                  onChange={() => setCallbackSlot(slot.value)}
                   className="sr-only"
                 />
-                {day.label}
+                {slot.label}
               </label>
             ))}
           </div>
           <p className="mt-3 text-sm text-slate-text">
-            Un conseiller vous appelle au {contact.phone}, {SITE.hours}.
+            Un conseiller vous appelle depuis le <strong className="whitespace-nowrap text-navy">{SITE.phone.display}</strong>.
           </p>
         </fieldset>
       ) : (
         <>
           <h2 className="mb-2 text-3xl leading-[1.05] font-extrabold sm:text-5xl">Recevoir mon devis par e-mail</h2>
           <p className="mb-6 text-sm text-slate-text sm:mb-8 sm:text-base">
-            Vérifiez votre adresse : vos 3 formules y seront envoyées.
+            Vos 3 formules seront envoyées à l'adresse indiquée :
           </p>
+          <p className="mb-6 rounded-2xl bg-lavender px-4 py-3 text-base font-semibold break-all text-navy">{contact.email}</p>
           <TextField
-            id="email"
-            label="Adresse e-mail"
+            id="confirm-email"
+            label="Confirmez votre adresse e-mail"
             type="email"
-            autoComplete="email"
-            value={contact.email}
-            onChange={(event) => dispatch({ type: "setContact", patch: { email: event.target.value } })}
-            error={errors.email}
+            autoComplete="off"
+            placeholder="Saisissez-la à nouveau"
+            value={confirmEmail}
+            onChange={(event) => {
+              setConfirmEmail(event.target.value)
+              setConfirmError(undefined)
+            }}
+            onPaste={(event) => event.preventDefault()}
+            error={confirmError ?? errors.email}
           />
         </>
       )}
@@ -194,7 +207,7 @@ function FollowUpPanel({
         ) : (
           <>
             <Mail className="size-4" aria-hidden />
-            Envoyer mon devis
+            Valider
           </>
         )}
       </CtaButton>

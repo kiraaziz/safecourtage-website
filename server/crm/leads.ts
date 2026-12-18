@@ -5,7 +5,7 @@ import { type Attribution, deriveChannel, type LeadChannel } from "@/lib/attribu
 import { type SimulatedOffer, simulateOffers } from "@/lib/fake-comparator"
 import { type Journey, secondsToLead } from "@/lib/journey"
 import { PRODUCTS } from "@/lib/quote/products"
-import type { LeadSubmission } from "@/lib/quote/schema"
+import type { CallbackSlot, LeadSubmission } from "@/lib/quote/schema"
 
 /* ── Environment (validated once, lazily) ────────────────────────── */
 
@@ -39,8 +39,8 @@ export type CrmLeadPayload = {
   channel: LeadChannel
   /** Raw source data. Keep `gclid` to upload offline conversions to Google Ads. */
   attribution: Attribution
-  /** What the visitor asked for after choosing a plan: a callback on `callbackDate` (YYYY-MM-DD) or the quote by email. */
-  followUp: { channel: "callback"; callbackDate: string } | { channel: "email" } | null
+  /** What the visitor asked for after choosing a plan: a callback in `callbackSlot` or the quote by email. */
+  followUp: { channel: "callback"; callbackSlot: CallbackSlot } | { channel: "email" } | null
   /** Funnel used ("lp-mutuelle-sante" = ad landing page) and how the visitor went through it. */
   journey: (Journey & { secondsToLead: number | null }) | null
   /** Click-fraud data. `ip` is personal data: the CRM must delete it after a short period (e.g. 30 days). */

@@ -19,7 +19,7 @@ Un même prospect peut arriver **deux fois**, avec la même `reference` :
 | `stage` | Quand | Que faire dans le CRM |
 |---|---|---|
 | `comparator-viewed` | Le visiteur a rempli ses coordonnées, les offres s’affichent | **Créer** le lead (statut « Nouveau ») |
-| `plan-selected` | Il a choisi une formule et demandé un rappel à une date, ou le devis par e-mail | **Mettre à jour** le lead existant (`reference` = clé unique) avec `quoteRequest.selectedPlan` et `followUp` |
+| `plan-selected` | Il a choisi une formule et demandé un rappel sur une tranche horaire, ou le devis par e-mail | **Mettre à jour** le lead existant (`reference` = clé unique) avec `quoteRequest.selectedPlan` et `followUp` |
 
 Si un appel avec la même `Idempotency-Key` revient (nouvel essai réseau), ne pas créer de doublon.
 
@@ -80,8 +80,8 @@ Si un appel avec la même `Idempotency-Key` revient (nouvel essai réseau), ne p
 | `channel` | **Source du lead**, valeurs fixes : `google-ads`, `paid-other`, `organic-search`, `referral`, `direct` |
 | `attribution.utmCampaign`, `utmTerm` | Campagne et mot-clé Google Ads qui ont amené le prospect |
 | `attribution.gclid` | À conserver : permet de renvoyer la vente à Google Ads (conversions hors ligne) |
-| `lead.*` | Fiche contact. `preferredCallback` vaut désormais toujours `des-que-possible` : le jour de rappel est dans `followUp` |
-| `followUp` | Rempli au `stage` `plan-selected`, sinon `null`. `{ "channel": "callback", "callbackDate": "2026-12-21" }` = rappeler ce jour-là (jour ouvré, format AAAA-MM-JJ). `{ "channel": "email" }` = le site a envoyé le devis par e-mail à `lead.email` |
+| `lead.*` | Fiche contact. `preferredCallback` vaut toujours `des-que-possible` : la tranche horaire choisie est dans `followUp` |
+| `followUp` | Rempli au `stage` `plan-selected`, sinon `null`. `{ "channel": "callback", "callbackSlot": "matin" }` = rappeler sur cette tranche : `des-que-possible`, `matin` (9h–12h), `midi` (12h–14h), `apres-midi` (14h–18h), `soir` (18h–20h). `{ "channel": "email" }` = le site a envoyé le devis par e-mail à `lead.email` |
 | `quoteRequest.insuranceType` | `sante`, `auto`, `habitation`, `emprunteur`, `rcpro` |
 | `quoteRequest.selectedPlan` | Formule choisie (rempli au `stage` `plan-selected`) |
 

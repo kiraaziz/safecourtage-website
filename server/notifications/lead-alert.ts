@@ -3,7 +3,6 @@ import "server-only"
 import { z } from "zod"
 import { CHANNEL_LABELS } from "@/lib/attribution"
 import { formatMonthlyPrice } from "@/lib/fake-comparator"
-import { formatCallbackDate } from "@/lib/quote/callback-days"
 import { PRODUCTS } from "@/lib/quote/products"
 import { CALLBACK_SLOTS } from "@/lib/quote/schema"
 import type { CrmLeadPayload } from "@/server/crm/leads"
@@ -54,7 +53,7 @@ function buildRows(payload: CrmLeadPayload): Row[] {
     rows.push(["Formule choisie", `${quoteRequest.selectedPlan.name} · ${formatMonthlyPrice(quoteRequest.selectedPlan.monthlyPrice)}/mois`])
   }
   if (payload.followUp?.channel === "callback") {
-    rows.push(["Rappel demandé le", formatCallbackDate(payload.followUp.callbackDate)])
+    rows.push(["Rappel demandé", CALLBACK_LABELS[payload.followUp.callbackSlot] ?? payload.followUp.callbackSlot])
   } else if (payload.followUp?.channel === "email") {
     rows.push(["Suite demandée", `Devis envoyé par e-mail à ${lead.email}`])
   } else {

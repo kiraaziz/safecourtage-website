@@ -2,16 +2,16 @@
 
 import { CheckCircle2, Phone } from "lucide-react"
 import Link from "next/link"
-import { formatCallbackDate, isoDate } from "@/lib/quote/callback-days"
+import type { CallbackSlot } from "@/lib/quote/schema"
 import { SITE } from "@/lib/site"
 import type { FunnelState, QuoteFunnelApi } from "../use-quote-funnel"
 
-/** "aujourd'hui", "demain" or "le lundi 21 décembre". */
-function callbackDayPhrase(value: string): string {
-  const now = new Date()
-  if (value === isoDate(now)) return "aujourd'hui"
-  if (value === isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))) return "demain"
-  return `le ${formatCallbackDate(value)}`
+const SLOT_PHRASES: Record<CallbackSlot, string> = {
+  "des-que-possible": "dès que possible",
+  matin: "le matin (9h – 12h)",
+  midi: "entre 12h et 14h",
+  "apres-midi": "l'après-midi (14h – 18h)",
+  soir: "en fin de journée (18h – 20h)",
 }
 
 function doneCopy({ contact, followUp, emailSent }: FunnelState): { title: string; text: string } {
@@ -27,7 +27,7 @@ function doneCopy({ contact, followUp, emailSent }: FunnelState): { title: strin
           text: `Nous n'avons pas pu envoyer l'e-mail pour le moment : un conseiller vous transmet votre devis à ${contact.email} très rapidement.`,
         }
   }
-  const day = followUp?.channel === "callback" ? ` ${callbackDayPhrase(followUp.callbackDate)}` : ""
+  const day = followUp?.channel === "callback" ? ` ${SLOT_PHRASES[followUp.callbackSlot]}` : ""
   return {
     title: `Merci ${name}, vous serez rappelé${day} !`,
     text: "Un conseiller Safe Courtage vous rappelle pour confirmer votre tarif et finaliser votre contrat.",
