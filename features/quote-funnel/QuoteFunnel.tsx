@@ -134,7 +134,7 @@ function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
         </p>
         <h2 className="mb-2 text-3xl leading-[1.05] font-extrabold outline-none sm:text-5xl">Vos offres sont prêtes</h2>
         <p className="mb-6 text-sm text-slate-text sm:mb-8 sm:text-base">
-          Laissez vos coordonnées pour découvrir vos 3 formules, sans engagement.
+          Laissez vos coordonnées pour découvrir nos offres.
         </p>
 
         <ContactStep funnel={funnel} />
