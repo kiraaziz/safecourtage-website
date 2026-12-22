@@ -3,6 +3,8 @@ import { CONSENT_COOKIE } from "./consent-store"
 
 const ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
+/** Google Tag Manager container. Keep GA4/Ads tags out of it while gtag.js below loads them, or hits double. */
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-K5L6CRJR"
 
 /**
  * Google Consent Mode v2. Everything is denied until the visitor accepts; a choice saved
@@ -24,18 +26,26 @@ export function ConsentDefaults() {
   return <script id="consent-defaults" dangerouslySetInnerHTML={{ __html: CONSENT_DEFAULTS }} />
 }
 
-/** Loads gtag.js once an ID is configured. Consent Mode decides what it may store. */
+/** Loads gtag.js (Ads + GA4) and the Tag Manager container. Consent Mode decides what they may store. */
 export function GoogleTag() {
   const ids = [ADS_ID, GA_ID].filter((id): id is string => Boolean(id))
   const [firstId] = ids
-  if (!firstId) return null
 
   return (
     <>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${firstId}`} strategy="afterInteractive" />
-      <Script id="gtag-config" strategy="afterInteractive">
-        {`gtag('js', new Date());${ids.map((id) => `gtag('config', ${JSON.stringify(id)});`).join("")}`}
-      </Script>
+      {GTM_ID && (
+        <Script id="gtm" strategy="afterInteractive">
+          {`dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});(function(d){var s=d.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id='+${JSON.stringify(GTM_ID)};d.head.appendChild(s);})(document);`}
+        </Script>
+      )}
+      {firstId && (
+        <>
+          <Script src={`https://www.googletagmanager.com/gtag/js?id=${firstId}`} strategy="afterInteractive" />
+          <Script id="gtag-config" strategy="afterInteractive">
+            {`gtag('js', new Date());${ids.map((id) => `gtag('config', ${JSON.stringify(id)});`).join("")}`}
+          </Script>
+        </>
+      )}
     </>
   )
 }
