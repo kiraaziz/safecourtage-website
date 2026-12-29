@@ -2,19 +2,12 @@
 
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowLeft, ArrowRight, CircleHelp, Loader2, Sparkles } from "lucide-react"
-import { type FormEvent, type ReactNode, useEffect, useRef } from "react"
+import { type FormEvent, type ReactNode, type RefObject, useEffect, useRef } from "react"
 import type { FunnelEntry } from "@/lib/journey"
+import type { AutoForm } from "@/lib/quote/auto"
 import type { ProductConfig } from "@/lib/quote/products"
-import {
-  AutoBrandQuestion,
-  AutoDriverQuestion,
-  AutoFormulaQuestion,
-  AutoHistoryQuestion,
-  AutoParkingQuestion,
-  AutoSecondaryQuestion,
-  AutoUsageQuestion,
-  AutoVehicleQuestion,
-} from "./components/AutoQuestions"
+import { AUTO_SCREENS, autoScreenTitle, autoShowsContinue } from "./auto-screens"
+import { AutoQuestion } from "./components/AutoQuestions"
 import { ContactStep } from "./components/ContactStep"
 import { FunnelDoneStep } from "./components/FunnelDoneStep"
 import { FunnelOffersStep } from "./components/FunnelOffersStep"
@@ -27,12 +20,16 @@ import {
   SituationQuestion,
   SubjectQuestion,
 } from "./components/Questions"
-import { AUTO_ADVANCE, AUTO_STEPS, type QuestionId, STEPS } from "./questions"
+import { AUTO_ADVANCE, AUTO_STEPS, type GenericQuestionId, isAutoQuestion, type QuestionId, STEPS } from "./questions"
 import { type FunnelPreset, type QuoteFunnelApi, useQuoteFunnel } from "./use-quote-funnel"
 
 type QuestionCopy = { title: string; why: string }
 
-function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse: boolean): QuestionCopy {
+function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse: boolean, auto: AutoForm): QuestionCopy {
+  if (isAutoQuestion(question)) {
+    const screen = AUTO_SCREENS[question]
+    return { title: autoScreenTitle(screen, auto), why: screen.why }
+  }
   const isHealth = product.type === "sante"
   switch (question) {
     case "product":
@@ -69,50 +66,11 @@ function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse:
         title: "Quel niveau de garanties souhaitez-vous ?",
         why: "Choisissez un niveau par poste. Vous pourrez encore l'ajuster lors de votre échange avec un conseiller.",
       }
-    case "autoBrand":
-      return {
-        title: "Quelle est la marque de votre voiture ?",
-        why: "Vous la trouvez en rubrique D.1 de la carte grise. Elle permet de retrouver le véhicule chez les assureurs.",
-      }
-    case "autoVehicle":
-      return {
-        title: "Quel est votre véhicule ?",
-        why: "Le modèle, l'énergie et l'âge du véhicule font partie des premiers critères de prix chez tous les assureurs.",
-      }
-    case "autoUsage":
-      return {
-        title: "Comment l'utilisez-vous ?",
-        why: "Plus un véhicule roule, plus le risque est élevé. Un véhicule en location (LOA / LLD) doit souvent être assuré tous risques.",
-      }
-    case "autoParking":
-      return {
-        title: "Où dort votre voiture ?",
-        why: "Le lieu de stationnement la nuit joue sur le risque de vol et de dégradation, donc sur le tarif.",
-      }
-    case "autoDriver":
-      return {
-        title: "Le conducteur principal",
-        why: "L'âge et l'ancienneté du permis sont demandés par tous les assureurs pour calculer le tarif.",
-      }
-    case "autoHistory":
-      return {
-        title: "Vos antécédents",
-        why: "Les assureurs vérifient votre relevé d'information : des réponses exactes évitent un tarif modifié ensuite.",
-      }
-    case "autoSecondary":
-      return {
-        title: "Un conducteur secondaire ?",
-        why: "Déclarer un conducteur régulier le couvre en cas d'accident, et son profil peut changer le tarif.",
-      }
-    case "autoFormula":
-      return {
-        title: "Quelle formule souhaitez-vous ?",
-        why: "Vous pourrez encore ajuster les garanties et la franchise avec votre conseiller.",
-      }
   }
 }
 
 function QuestionBody({ question, funnel }: { question: QuestionId; funnel: QuoteFunnelApi }): ReactNode {
+  if (isAutoQuestion(question)) return <AutoQuestion question={question} funnel={funnel} />
   switch (question) {
     case "product":
       return <ProductQuestion funnel={funnel} />
@@ -126,31 +84,14 @@ function QuestionBody({ question, funnel }: { question: QuestionId; funnel: Quot
       return <PostalQuestion funnel={funnel} />
     case "needs":
       return <NeedsStep funnel={funnel} />
-    case "autoBrand":
-      return <AutoBrandQuestion funnel={funnel} />
-    case "autoVehicle":
-      return <AutoVehicleQuestion funnel={funnel} />
-    case "autoUsage":
-      return <AutoUsageQuestion funnel={funnel} />
-    case "autoParking":
-      return <AutoParkingQuestion funnel={funnel} />
-    case "autoDriver":
-      return <AutoDriverQuestion funnel={funnel} />
-    case "autoHistory":
-      return <AutoHistoryQuestion funnel={funnel} />
-    case "autoSecondary":
-      return <AutoSecondaryQuestion funnel={funnel} />
-    case "autoFormula":
-      return <AutoFormulaQuestion funnel={funnel} />
   }
 }
 
 /** Choice questions show "Continuer" only once answered (keyboard users, or coming back). */
-function hasAnswer(funnel: QuoteFunnelApi): boolean {
-  const { question, state } = funnel
+function hasAnswer(funnel: QuoteFunnelApi, question: GenericQuestionId): boolean {
+  const { state } = funnel
   if (question === "subject") return state.beneficiaries !== ""
   if (question === "situation") return state.profile.regimeSocial !== ""
-  if (question === "autoBrand") return true
   return question === "product" && state.productChosen
 }
 
@@ -230,6 +171,28 @@ function FunnelContactPhase({ funnel }: { funnel: QuoteFunnelApi }) {
   )
 }
 
+/**
+ * Mounted with each question's screen, so it runs once that screen is on the page (the previous one
+ * fades out first). Focuses the screen's main field (`data-autofocus`), else its title for screen
+ * readers. Not on the first screen of the page: no keyboard popping up on arrival.
+ */
+function FocusOnEnter({
+  container,
+  heading,
+  enabled,
+}: {
+  container: RefObject<HTMLElement | null>
+  heading: RefObject<HTMLElement | null>
+  enabled: RefObject<boolean>
+}) {
+  useEffect(() => {
+    if (!enabled.current) return
+    const field = container.current?.querySelector<HTMLElement>("[data-autofocus]")
+    ;(field ?? heading.current)?.focus({ preventScroll: true })
+  }, [container, heading, enabled])
+  return null
+}
+
 /** Question-by-question phase: product → subject → birth → situation → postal → needs. */
 function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
   const { state, product, needsSpouse, flow, question, step, next, back } = funnel
@@ -237,12 +200,13 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const lastQuestion = useRef(question)
 
-  // New question: back to top, focus its title.
+  // New question: back to top. Focus is moved by <FocusOnEnter> once the new screen is on the page.
+  const navigated = useRef(false)
   useEffect(() => {
     if (lastQuestion.current === question) return
     lastQuestion.current = question
+    navigated.current = true
     window.scrollTo({ top: 0 })
-    if (!formRef.current?.querySelector("[autofocus]")) headingRef.current?.focus({ preventScroll: true })
   }, [question])
 
   // Failed validation: bring the first invalid field into view. Only when errors appear (a press on
@@ -259,9 +223,11 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
     field?.scrollIntoView({ block: "center", behavior: "smooth" })
   }, [firstError, errorCount])
 
-  const copy = questionCopy(question, product, needsSpouse)
+  const copy = questionCopy(question, product, needsSpouse, state.auto)
   const isBusy = state.submission.status === "submitting"
-  const showContinue = !AUTO_ADVANCE.has(question) || hasAnswer(funnel)
+  const showContinue = isAutoQuestion(question)
+    ? autoShowsContinue(AUTO_SCREENS[question], state.auto)
+    : !AUTO_ADVANCE.has(question) || hasAnswer(funnel, question)
   const progress = ((state.index + 1) / flow.length) * 100
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -328,6 +294,7 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
+            <FocusOnEnter container={formRef} heading={headingRef} enabled={navigated} />
             <h2
               ref={headingRef}
               tabIndex={-1}

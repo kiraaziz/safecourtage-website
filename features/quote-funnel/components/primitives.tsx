@@ -152,6 +152,8 @@ type ChoiceCardProps = {
   description?: string
   icon?: LucideIcon
   size?: "lg" | "sm"
+  /** Show the description on phones too (hidden there by default to keep cards short). */
+  describeOnMobile?: boolean
   className?: string
 }
 
@@ -166,6 +168,7 @@ export function ChoiceCard({
   description,
   icon: Icon,
   size = "lg",
+  describeOnMobile = false,
   className,
 }: ChoiceCardProps) {
   return (
@@ -211,7 +214,9 @@ export function ChoiceCard({
           {label}
         </span>
         {description && (
-          <span className="mt-1 hidden text-xs text-slate-text sm:block sm:text-sm">{description}</span>
+          <span className={cn("mt-1 text-xs text-slate-text sm:block sm:text-sm", describeOnMobile ? "block" : "hidden")}>
+            {description}
+          </span>
         )}
       </span>
       <span

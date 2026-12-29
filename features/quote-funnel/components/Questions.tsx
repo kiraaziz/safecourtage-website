@@ -73,7 +73,7 @@ export function BirthQuestion({ funnel }: Props) {
           inputMode="numeric"
           autoComplete="bday-year"
           placeholder="Ex. 1985"
-          autoFocus
+          data-autofocus
           value={state.profile.birthYear}
           onChange={(event) => set("birthYear", digitsOnly(event.target.value, 4))}
           error={state.errors.birthYear}
@@ -170,7 +170,7 @@ export function PostalQuestion({ funnel }: Props) {
       inputMode="numeric"
       autoComplete="postal-code"
       placeholder="Ex. 75008"
-      autoFocus
+      data-autofocus
       value={state.profile.postalCode}
       onChange={(event) =>
         dispatch({ type: "setProfile", field: "postalCode", value: digitsOnly(event.target.value, 5) })

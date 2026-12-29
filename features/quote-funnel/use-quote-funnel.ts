@@ -27,8 +27,18 @@ import {
   refineProfileForProduct,
   subjectStepSchema,
 } from "@/lib/quote/schema"
+import { AUTO_SCREENS, autoScreenFields } from "./auto-screens"
 import { postLead } from "./lead-client"
-import { pickErrors, QUESTION_STEP, type QuestionId, questionFlow, SKIP_BIRTH_TYPES, type StepNumber } from "./questions"
+import {
+  type AutoQuestionId,
+  isAutoQuestion,
+  pickErrors,
+  QUESTION_STEP,
+  type QuestionId,
+  questionFlow,
+  SKIP_BIRTH_TYPES,
+  type StepNumber,
+} from "./questions"
 import { useFunnelTracking } from "./use-funnel-tracking"
 
 export const RESULTS_PATH = "/devis/resultats"
@@ -245,6 +255,7 @@ function issuesToErrors(issues: readonly z.core.$ZodIssue[]): Record<string, str
 
 /** Runs the schema owning the question and keeps only the errors of its own fields. */
 export function validateQuestion(state: FunnelState, question: QuestionId): Record<string, string> {
+  if (isAutoQuestion(question)) return validateAutoQuestion(state, question)
   switch (question) {
     case "subject": {
       const result = subjectStepSchema.safeParse({
@@ -280,32 +291,35 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
     case "product":
     case "needs":
       return {}
-    case "autoBrand":
-      return state.auto.brand.trim().length >= 2 ? {} : { brand: "Choisissez la marque" }
-    case "autoVehicle":
-      return schemaErrors(autoVehicleSchema, state.auto)
-    case "autoUsage":
-      return schemaErrors(autoUsageSchema.pick({ financing: true, usage: true, mileage: true }), state.auto)
-    case "autoParking": {
-      const errors = schemaErrors(autoUsageSchema.pick({ parking: true }), state.auto)
-      const postal = profileStepSchema.shape.postalCode.safeParse(state.profile.postalCode)
-      if (!postal.success) errors.postalCode = postal.error.issues[0]?.message ?? "Code postal invalide"
-      return errors
-    }
-    case "autoDriver":
-      return schemaErrors(autoDriverSchema, state.auto)
-    case "autoHistory":
-      return schemaErrors(autoHistorySchema, state.auto)
-    case "autoSecondary":
-      return schemaErrors(autoSecondarySchema, state.auto)
-    case "autoFormula":
-      return schemaErrors(autoFormulaSchema, state.auto)
   }
 }
 
-function schemaErrors(schema: z.ZodType, value: unknown): Record<string, string> {
-  const result = schema.safeParse(value)
-  return result.success ? {} : issuesToErrors(result.error.issues)
+/** Every car rule; a screen keeps only the errors of the fields it asks. */
+const AUTO_SCHEMAS: readonly z.ZodType[] = [
+  autoVehicleSchema,
+  autoUsageSchema,
+  autoDriverSchema,
+  autoHistorySchema,
+  autoSecondarySchema,
+  autoFormulaSchema,
+]
+
+function validateAutoQuestion(state: FunnelState, question: AutoQuestionId): Record<string, string> {
+  const screen = AUTO_SCREENS[question]
+  if (screen.kind === "postal") {
+    const postal = profileStepSchema.shape.postalCode.safeParse(state.profile.postalCode)
+    return postal.success ? {} : { postalCode: postal.error.issues[0]?.message ?? "Code postal invalide" }
+  }
+  const fields: readonly string[] = autoScreenFields(screen)
+  const errors: Record<string, string> = {}
+  for (const schema of AUTO_SCHEMAS) {
+    const result = schema.safeParse(state.auto)
+    if (result.success) continue
+    for (const [field, message] of Object.entries(issuesToErrors(result.error.issues))) {
+      if (fields.includes(field)) errors[field] ??= message
+    }
+  }
+  return errors
 }
 
 function toPayload(state: FunnelState, needsSpouse: boolean, hasChildren: boolean): LeadPayloadInput | null {
@@ -358,6 +372,7 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
   const skipSubject = preset.beneficiaries !== undefined
   const skipBirth = SKIP_BIRTH_TYPES.has(state.insuranceType)
   const isAuto = state.insuranceType === "auto"
+  const hasSecondaryDriver = state.auto.secondaryDriver === "oui"
   const flow = useMemo(
     () =>
       questionFlow({
@@ -366,8 +381,9 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
         birth: skipBirth,
         auto: isAuto,
         autoBrand: preset.autoBrand !== undefined,
+        secondaryDriver: hasSecondaryDriver,
       }),
-    [skipProduct, skipSubject, skipBirth, isAuto, preset.autoBrand],
+    [skipProduct, skipSubject, skipBirth, isAuto, preset.autoBrand, hasSecondaryDriver],
   )
   const product = PRODUCTS[state.insuranceType]
   const needsSpouse = requiresSpouse(state.insuranceType, state.beneficiaries)
@@ -399,15 +415,20 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
     }
   }, [state, question, isLast, clearTimer])
 
-  /** Apply a single-choice answer, then move on (the choice is valid by construction). */
+  /**
+   * Apply a single-choice answer, then move on (the choice is valid by construction).
+   * On the last question the contact step comes next. Answering "oui" to a second driver
+   * adds its dates screen, which then is the next one.
+   */
   const choose = useCallback(
     (action: Action) => {
       dispatch(action)
       clearTimer()
-      const target = state.index + 1
-      timer.current = setTimeout(() => dispatch({ type: "goTo", index: target }), AUTO_ADVANCE_DELAY_MS)
+      const addsScreen = action.type === "setAuto" && action.patch.secondaryDriver === "oui"
+      const target: Action = isLast && !addsScreen ? { type: "goToContact" } : { type: "goTo", index: state.index + 1 }
+      timer.current = setTimeout(() => dispatch(target), AUTO_ADVANCE_DELAY_MS)
     },
-    [state.index, clearTimer],
+    [state.index, isLast, clearTimer],
   )
 
   const back = useCallback(() => {

@@ -35,6 +35,18 @@ export const AUTO_BRANDS = [
 /** The brands shown as cards; the rest sit in the "Autre marque" list. */
 export const TOP_BRANDS = AUTO_BRANDS.slice(0, 8)
 
+/** Best sellers per brand, offered as one-tap cards; any other model is typed. */
+export const POPULAR_MODELS: Partial<Record<(typeof AUTO_BRANDS)[number], readonly string[]>> = {
+  Renault: ["Clio", "Captur", "Mégane", "Twingo", "Scénic", "Austral", "Arkana", "Kadjar"],
+  Peugeot: ["208", "2008", "308", "3008", "5008", "108", "508", "Partner"],
+  Citroën: ["C3", "C3 Aircross", "C4", "C5 Aircross", "C1", "Berlingo", "C4 Picasso", "Ami"],
+  Volkswagen: ["Polo", "Golf", "T-Roc", "Tiguan", "T-Cross", "Up!", "Passat", "ID.3"],
+  Toyota: ["Yaris", "Yaris Cross", "C-HR", "Corolla", "Aygo X", "RAV4", "Auris", "Prius"],
+  Dacia: ["Sandero", "Duster", "Spring", "Jogger", "Logan", "Bigster", "Lodgy", "Dokker"],
+  Ford: ["Fiesta", "Puma", "Focus", "Kuga", "EcoSport", "C-Max", "Ka", "Mustang Mach-E"],
+  Opel: ["Corsa", "Mokka", "Astra", "Crossland", "Grandland", "Zafira", "Meriva", "Adam"],
+}
+
 export const ENERGIES = [
   { value: "essence", label: "Essence" },
   { value: "diesel", label: "Diesel" },
