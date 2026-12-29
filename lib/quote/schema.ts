@@ -8,6 +8,7 @@ import { visitIdSchema } from "@/lib/ad-visit"
 import { attributionSchema } from "@/lib/attribution"
 import { OFFER_IDS } from "@/lib/fake-comparator"
 import { journeySchema } from "@/lib/journey"
+import { autoDetailsSchema } from "@/lib/quote/auto"
 import { COVERAGE_LEVELS, INSURANCE_TYPES, type InsuranceType, PRODUCTS, requiresSpouse } from "@/lib/quote/products"
 
 export const CIVILITIES = ["M.", "Mme"] as const
@@ -139,6 +140,8 @@ export const leadSubmissionBaseSchema = z.object({
       coverageNeeds: coverageNeedsSchema,
       /** Optional add-ons ticked on the needs step (e.g. médecine douce). */
       extras: z.array(z.string().max(40)).max(10).optional(),
+      /** Car quotes only: the details an insurer extranet needs to price the policy. */
+      auto: autoDetailsSchema.optional(),
     }),
     /** Absent on the first submission (lead captured before results are shown). */
     selectedPlanId: z.enum(OFFER_IDS).optional(),
@@ -171,6 +174,9 @@ export const leadSubmissionSchema = leadSubmissionBaseSchema
     const allowedExtras = new Set((PRODUCTS[insuranceType].extras ?? []).map((extra) => extra.key))
     if (value.quoteRequest.extras?.some((key) => !allowedExtras.has(key))) {
       ctx.addIssue({ code: "custom", path: ["quoteRequest", "extras"], message: "Option invalide" })
+    }
+    if ((insuranceType === "auto") !== Boolean(value.quoteRequest.auto)) {
+      ctx.addIssue({ code: "custom", path: ["quoteRequest", "auto"], message: "Informations du véhicule manquantes" })
     }
   })
 

@@ -4,6 +4,18 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import type { z } from "zod"
 import type { OfferId } from "@/lib/fake-comparator"
 import type { FunnelEntry } from "@/lib/journey"
+import {
+  type AutoForm,
+  autoDetailsSchema,
+  autoDriverSchema,
+  autoFormulaSchema,
+  autoHistorySchema,
+  autoQuoteFields,
+  autoSecondarySchema,
+  autoUsageSchema,
+  autoVehicleSchema,
+  EMPTY_AUTO_FORM,
+} from "@/lib/quote/auto"
 import { type CoverageLevel, type InsuranceType, PRODUCTS, requiresChildren, requiresSpouse } from "@/lib/quote/products"
 import {
   type CallbackSlot,
@@ -58,6 +70,8 @@ export type FunnelState = {
   coverageNeeds: Record<string, CoverageLevel>
   /** Keys of the optional add-ons the visitor ticked. */
   extras: string[]
+  /** Car quotes: vehicle and driver answers. */
+  auto: AutoForm
   contact: ContactForm
   errors: Record<string, string>
   submission: SubmissionState
@@ -80,6 +94,7 @@ export type Action =
   | { type: "removeChild"; index: number }
   | { type: "setCoverage"; key: string; value: CoverageLevel }
   | { type: "toggleExtra"; key: string }
+  | { type: "setAuto"; patch: Partial<AutoForm> }
   | { type: "setContact"; patch: Partial<ContactForm> }
   | { type: "goTo"; index: number }
   | { type: "setErrors"; errors: Record<string, string> }
@@ -93,7 +108,7 @@ function defaultCoverage(type: InsuranceType): Record<string, CoverageLevel> {
   return Object.fromEntries(PRODUCTS[type].coverage.map((category) => [category.key, "moyen" as const]))
 }
 
-export function createInitialState({ insuranceType, beneficiaries }: FunnelPreset): FunnelState {
+export function createInitialState({ insuranceType, beneficiaries, autoBrand }: FunnelPreset): FunnelState {
   return {
     index: 0,
     insuranceType,
@@ -103,6 +118,7 @@ export function createInitialState({ insuranceType, beneficiaries }: FunnelPrese
     childrenBirthYears: [],
     coverageNeeds: defaultCoverage(insuranceType),
     extras: [],
+    auto: autoBrand ? { ...EMPTY_AUTO_FORM, brand: autoBrand } : EMPTY_AUTO_FORM,
     contact: {
       civility: "M.",
       firstName: "",
@@ -181,6 +197,12 @@ function reducer(state: FunnelState, action: Action): FunnelState {
           ? state.extras.filter((key) => key !== action.key)
           : [...state.extras, action.key],
       }
+    case "setAuto":
+      return {
+        ...state,
+        auto: { ...state.auto, ...action.patch },
+        errors: withoutError(state.errors, ...Object.keys(action.patch)),
+      }
     case "setContact":
       return {
         ...state,
@@ -258,12 +280,42 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
     case "product":
     case "needs":
       return {}
+    case "autoBrand":
+      return state.auto.brand.trim().length >= 2 ? {} : { brand: "Choisissez la marque" }
+    case "autoVehicle":
+      return schemaErrors(autoVehicleSchema, state.auto)
+    case "autoUsage":
+      return schemaErrors(autoUsageSchema.pick({ financing: true, usage: true, mileage: true }), state.auto)
+    case "autoParking": {
+      const errors = schemaErrors(autoUsageSchema.pick({ parking: true }), state.auto)
+      const postal = profileStepSchema.shape.postalCode.safeParse(state.profile.postalCode)
+      if (!postal.success) errors.postalCode = postal.error.issues[0]?.message ?? "Code postal invalide"
+      return errors
+    }
+    case "autoDriver":
+      return schemaErrors(autoDriverSchema, state.auto)
+    case "autoHistory":
+      return schemaErrors(autoHistorySchema, state.auto)
+    case "autoSecondary":
+      return schemaErrors(autoSecondarySchema, state.auto)
+    case "autoFormula":
+      return schemaErrors(autoFormulaSchema, state.auto)
   }
+}
+
+function schemaErrors(schema: z.ZodType, value: unknown): Record<string, string> {
+  const result = schema.safeParse(value)
+  return result.success ? {} : issuesToErrors(result.error.issues)
 }
 
 function toPayload(state: FunnelState, needsSpouse: boolean, hasChildren: boolean): LeadPayloadInput | null {
   const { contact } = state
   if (contact.preferredCallback === "") return null
+  const auto = state.insuranceType === "auto" ? autoDetailsSchema.safeParse(state.auto) : null
+  if (auto && !auto.success) return null
+  const derived = auto?.success
+    ? autoQuoteFields(auto.data, PRODUCTS.auto.coverage.map((category) => category.key))
+    : null
   return {
     lead: {
       civility: contact.civility,
@@ -277,30 +329,45 @@ function toPayload(state: FunnelState, needsSpouse: boolean, hasChildren: boolea
     },
     quoteRequest: {
       insuranceType: state.insuranceType,
-      beneficiaries: state.beneficiaries,
+      beneficiaries: derived?.beneficiaries ?? state.beneficiaries,
       profile: {
-        birthYear: state.profile.birthYear,
+        birthYear: derived?.birthYear ?? state.profile.birthYear,
         spouseBirthYear: needsSpouse ? state.profile.spouseBirthYear : "",
         childrenBirthYears: hasChildren ? state.childrenBirthYears.filter(Boolean) : [],
-        regimeSocial: state.profile.regimeSocial,
+        regimeSocial: derived?.regimeSocial ?? state.profile.regimeSocial,
       },
-      coverageNeeds: state.coverageNeeds,
-      extras: state.extras,
+      coverageNeeds: derived?.coverageNeeds ?? state.coverageNeeds,
+      extras: derived ? [] : state.extras,
+      ...(auto?.success ? { auto: auto.data } : {}),
     },
   }
 }
 
 /** What the entry link already answered. */
-export type FunnelPreset = { insuranceType: InsuranceType; askProduct: boolean; beneficiaries?: string }
+export type FunnelPreset = {
+  insuranceType: InsuranceType
+  askProduct: boolean
+  beneficiaries?: string
+  /** Car brand picked on a landing page: the brand question is skipped. */
+  autoBrand?: string
+}
 
 export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site") {
   const [state, dispatch] = useReducer(reducer, preset, createInitialState)
   const skipProduct = !preset.askProduct
   const skipSubject = preset.beneficiaries !== undefined
   const skipBirth = SKIP_BIRTH_TYPES.has(state.insuranceType)
+  const isAuto = state.insuranceType === "auto"
   const flow = useMemo(
-    () => questionFlow({ product: skipProduct, subject: skipSubject, birth: skipBirth }),
-    [skipProduct, skipSubject, skipBirth],
+    () =>
+      questionFlow({
+        product: skipProduct,
+        subject: skipSubject,
+        birth: skipBirth,
+        auto: isAuto,
+        autoBrand: preset.autoBrand !== undefined,
+      }),
+    [skipProduct, skipSubject, skipBirth, isAuto, preset.autoBrand],
   )
   const product = PRODUCTS[state.insuranceType]
   const needsSpouse = requiresSpouse(state.insuranceType, state.beneficiaries)

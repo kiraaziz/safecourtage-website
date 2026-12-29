@@ -6,7 +6,7 @@ import { z } from "zod"
  */
 
 /** Which quote funnel the visitor used: the site's own, or a paid landing page's. */
-export const FUNNEL_ENTRIES = ["site", "lp-mutuelle-sante"] as const
+export const FUNNEL_ENTRIES = ["site", "lp-mutuelle-sante", "lp-assurance-auto"] as const
 export type FunnelEntry = (typeof FUNNEL_ENTRIES)[number]
 
 export const journeySchema = z.object({

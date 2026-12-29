@@ -60,7 +60,7 @@ export function FunnelOffersStep({ funnel }: { funnel: QuoteFunnelApi }) {
         <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
         <p>
           <span className="font-bold">Merci {contact.firstName}, votre demande est enregistrée.</span> Choisissez une
-          formule : un conseiller vous rappelle le jour de votre choix, ou recevez le devis par e-mail.
+          formule : un conseiller vous rappelle sur le créneau de votre choix, ou recevez le devis par e-mail.
         </p>
       </div>
 

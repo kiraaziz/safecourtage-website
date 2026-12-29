@@ -4,6 +4,7 @@ import { z } from "zod"
 import { type Attribution, deriveChannel, type LeadChannel } from "@/lib/attribution"
 import { type SimulatedOffer, simulateOffers } from "@/lib/fake-comparator"
 import { type Journey, secondsToLead } from "@/lib/journey"
+import { type AutoDetails, autoQuoteFields, autoSummary } from "@/lib/quote/auto"
 import { PRODUCTS } from "@/lib/quote/products"
 import type { CallbackSlot, LeadSubmission } from "@/lib/quote/schema"
 
@@ -71,6 +72,10 @@ export type CrmLeadPayload = {
     extras: string[]
     selectedPlan: SimulatedOffer | null
     simulatedOffers: SimulatedOffer[]
+    /** Car quotes: the raw answers an insurer extranet asks for (codes, see docs/crm-lead-webhook.md). */
+    auto: AutoDetails | null
+    /** The same car answers as readable label / value rows. */
+    autoSummary: { label: string; value: string }[] | null
   }
 }
 
@@ -84,7 +89,8 @@ export function buildCrmPayload(
   client: { ip: string; userAgent: string; riskSignals: string[] },
   now: Date = new Date(),
 ): CrmLeadPayload {
-  const { lead, quoteRequest, selectedPlanId, followUp, attribution = {}, journey, visitId } = submission
+  const { lead, selectedPlanId, followUp, attribution = {}, journey, visitId } = submission
+  const quoteRequest = withAutoFields(submission.quoteRequest)
   const offers = simulateOffers({
     insuranceType: quoteRequest.insuranceType,
     beneficiaries: quoteRequest.beneficiaries,
@@ -132,7 +138,22 @@ export function buildCrmPayload(
       ),
       selectedPlan,
       simulatedOffers: offers,
+      auto: quoteRequest.auto ?? null,
+      autoSummary: quoteRequest.auto ? autoSummary(quoteRequest.auto).map(([label, value]) => ({ label, value })) : null,
     },
+  }
+}
+
+/** Car quotes: the generic fields (profile, cover levels) are recomputed from the car answers, never trusted. */
+function withAutoFields(quoteRequest: LeadSubmission["quoteRequest"]): LeadSubmission["quoteRequest"] {
+  const { auto } = quoteRequest
+  if (!auto) return quoteRequest
+  const derived = autoQuoteFields(auto, PRODUCTS.auto.coverage.map((category) => category.key))
+  return {
+    ...quoteRequest,
+    beneficiaries: derived.beneficiaries,
+    profile: { ...quoteRequest.profile, birthYear: derived.birthYear, regimeSocial: derived.regimeSocial },
+    coverageNeeds: derived.coverageNeeds,
   }
 }
 

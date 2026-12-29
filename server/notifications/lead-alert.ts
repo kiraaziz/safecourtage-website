@@ -46,8 +46,13 @@ function buildRows(payload: CrmLeadPayload): Row[] {
     ["E-mail", lead.email],
     ["Code postal", lead.postalCode],
     ["Assurance", product.label],
-    ["À assurer", subject?.label ?? quoteRequest.beneficiaries],
-    ["Année de naissance", quoteRequest.profile.birthYear],
+    // Car quotes list every extranet answer; other products keep the short profile.
+    ...(quoteRequest.autoSummary
+      ? quoteRequest.autoSummary.map(({ label, value }): Row => [label, value])
+      : ([
+          ["À assurer", subject?.label ?? quoteRequest.beneficiaries],
+          ["Année de naissance", quoteRequest.profile.birthYear],
+        ] satisfies Row[])),
   ]
   if (quoteRequest.selectedPlan) {
     rows.push(["Formule choisie", `${quoteRequest.selectedPlan.name} · ${formatMonthlyPrice(quoteRequest.selectedPlan.monthlyPrice)}/mois`])

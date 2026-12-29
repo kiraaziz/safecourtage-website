@@ -11,7 +11,20 @@ export const STEPS = [
 export type StepNumber = (typeof STEPS)[number]["id"]
 
 export const QUESTION_IDS = ["product", "subject", "birth", "situation", "postal", "needs"] as const
-export type QuestionId = (typeof QUESTION_IDS)[number]
+
+/** Car insurance asks what an insurer extranet needs instead of the generic profile questions. */
+export const AUTO_QUESTION_IDS = [
+  "autoBrand",
+  "autoVehicle",
+  "autoUsage",
+  "autoParking",
+  "autoDriver",
+  "autoHistory",
+  "autoSecondary",
+  "autoFormula",
+] as const
+
+export type QuestionId = (typeof QUESTION_IDS)[number] | (typeof AUTO_QUESTION_IDS)[number]
 
 export const QUESTION_STEP: Record<QuestionId, StepNumber> = {
   product: 1,
@@ -20,7 +33,18 @@ export const QUESTION_STEP: Record<QuestionId, StepNumber> = {
   situation: 2,
   postal: 2,
   needs: 3,
+  autoBrand: 1,
+  autoVehicle: 1,
+  autoUsage: 1,
+  autoParking: 1,
+  autoDriver: 2,
+  autoHistory: 2,
+  autoSecondary: 2,
+  autoFormula: 3,
 }
+
+/** Progress labels: the car flow is about the vehicle, then the driver. */
+export const AUTO_STEPS: Record<StepNumber, string> = { 1: "Véhicule", 2: "Conducteur", 3: "Formule" }
 
 /** Fields whose errors belong to the question; `"all"` keeps every error of its schema. */
 export const QUESTION_FIELDS: Record<QuestionId, readonly string[] | "all"> = {
@@ -30,10 +54,18 @@ export const QUESTION_FIELDS: Record<QuestionId, readonly string[] | "all"> = {
   situation: ["regimeSocial"],
   postal: ["postalCode"],
   needs: [],
+  autoBrand: "all",
+  autoVehicle: "all",
+  autoUsage: "all",
+  autoParking: "all",
+  autoDriver: "all",
+  autoHistory: "all",
+  autoSecondary: "all",
+  autoFormula: "all",
 }
 
 /** Single-choice questions move on as soon as an option is picked. */
-export const AUTO_ADVANCE: ReadonlySet<QuestionId> = new Set(["product", "subject", "situation"])
+export const AUTO_ADVANCE: ReadonlySet<QuestionId> = new Set(["product", "subject", "situation", "autoBrand"])
 
 /**
  * Insurance types where asking for birth year makes no UX sense: age does not
@@ -47,7 +79,17 @@ export const SKIP_BIRTH_TYPES: ReadonlySet<string> = new Set([
 ])
 
 /** Questions already answered by the entry link (`?type=` / `?beneficiaries=`) are skipped. */
-export function questionFlow(skip: { product: boolean; subject: boolean; birth?: boolean }): readonly QuestionId[] {
+export function questionFlow(skip: {
+  product: boolean
+  subject: boolean
+  birth?: boolean
+  auto?: boolean
+  autoBrand?: boolean
+}): readonly QuestionId[] {
+  if (skip.auto) {
+    const autoFlow = skip.autoBrand ? AUTO_QUESTION_IDS.filter((id) => id !== "autoBrand") : AUTO_QUESTION_IDS
+    return skip.product ? autoFlow : ["product", ...autoFlow]
+  }
   return QUESTION_IDS.filter(
     (id) =>
       !(id === "product" && skip.product) &&

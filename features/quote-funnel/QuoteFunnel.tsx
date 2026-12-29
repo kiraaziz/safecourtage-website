@@ -5,6 +5,16 @@ import { ArrowLeft, ArrowRight, CircleHelp, Loader2, Sparkles } from "lucide-rea
 import { type FormEvent, type ReactNode, useEffect, useRef } from "react"
 import type { FunnelEntry } from "@/lib/journey"
 import type { ProductConfig } from "@/lib/quote/products"
+import {
+  AutoBrandQuestion,
+  AutoDriverQuestion,
+  AutoFormulaQuestion,
+  AutoHistoryQuestion,
+  AutoParkingQuestion,
+  AutoSecondaryQuestion,
+  AutoUsageQuestion,
+  AutoVehicleQuestion,
+} from "./components/AutoQuestions"
 import { ContactStep } from "./components/ContactStep"
 import { FunnelDoneStep } from "./components/FunnelDoneStep"
 import { FunnelOffersStep } from "./components/FunnelOffersStep"
@@ -17,7 +27,7 @@ import {
   SituationQuestion,
   SubjectQuestion,
 } from "./components/Questions"
-import { AUTO_ADVANCE, type QuestionId, STEPS } from "./questions"
+import { AUTO_ADVANCE, AUTO_STEPS, type QuestionId, STEPS } from "./questions"
 import { type FunnelPreset, type QuoteFunnelApi, useQuoteFunnel } from "./use-quote-funnel"
 
 type QuestionCopy = { title: string; why: string }
@@ -59,6 +69,46 @@ function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse:
         title: "Quel niveau de garanties souhaitez-vous ?",
         why: "Choisissez un niveau par poste. Vous pourrez encore l'ajuster lors de votre échange avec un conseiller.",
       }
+    case "autoBrand":
+      return {
+        title: "Quelle est la marque de votre voiture ?",
+        why: "Vous la trouvez en rubrique D.1 de la carte grise. Elle permet de retrouver le véhicule chez les assureurs.",
+      }
+    case "autoVehicle":
+      return {
+        title: "Quel est votre véhicule ?",
+        why: "Le modèle, l'énergie et l'âge du véhicule font partie des premiers critères de prix chez tous les assureurs.",
+      }
+    case "autoUsage":
+      return {
+        title: "Comment l'utilisez-vous ?",
+        why: "Plus un véhicule roule, plus le risque est élevé. Un véhicule en location (LOA / LLD) doit souvent être assuré tous risques.",
+      }
+    case "autoParking":
+      return {
+        title: "Où dort votre voiture ?",
+        why: "Le lieu de stationnement la nuit joue sur le risque de vol et de dégradation, donc sur le tarif.",
+      }
+    case "autoDriver":
+      return {
+        title: "Le conducteur principal",
+        why: "L'âge et l'ancienneté du permis sont demandés par tous les assureurs pour calculer le tarif.",
+      }
+    case "autoHistory":
+      return {
+        title: "Vos antécédents",
+        why: "Les assureurs vérifient votre relevé d'information : des réponses exactes évitent un tarif modifié ensuite.",
+      }
+    case "autoSecondary":
+      return {
+        title: "Un conducteur secondaire ?",
+        why: "Déclarer un conducteur régulier le couvre en cas d'accident, et son profil peut changer le tarif.",
+      }
+    case "autoFormula":
+      return {
+        title: "Quelle formule souhaitez-vous ?",
+        why: "Vous pourrez encore ajuster les garanties et la franchise avec votre conseiller.",
+      }
   }
 }
 
@@ -76,6 +126,22 @@ function QuestionBody({ question, funnel }: { question: QuestionId; funnel: Quot
       return <PostalQuestion funnel={funnel} />
     case "needs":
       return <NeedsStep funnel={funnel} />
+    case "autoBrand":
+      return <AutoBrandQuestion funnel={funnel} />
+    case "autoVehicle":
+      return <AutoVehicleQuestion funnel={funnel} />
+    case "autoUsage":
+      return <AutoUsageQuestion funnel={funnel} />
+    case "autoParking":
+      return <AutoParkingQuestion funnel={funnel} />
+    case "autoDriver":
+      return <AutoDriverQuestion funnel={funnel} />
+    case "autoHistory":
+      return <AutoHistoryQuestion funnel={funnel} />
+    case "autoSecondary":
+      return <AutoSecondaryQuestion funnel={funnel} />
+    case "autoFormula":
+      return <AutoFormulaQuestion funnel={funnel} />
   }
 }
 
@@ -84,6 +150,7 @@ function hasAnswer(funnel: QuoteFunnelApi): boolean {
   const { question, state } = funnel
   if (question === "subject") return state.beneficiaries !== ""
   if (question === "situation") return state.profile.regimeSocial !== ""
+  if (question === "autoBrand") return true
   return question === "product" && state.productChosen
 }
 
@@ -178,14 +245,19 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
     if (!formRef.current?.querySelector("[autofocus]")) headingRef.current?.focus({ preventScroll: true })
   }, [question])
 
-  // Failed validation: bring the first invalid field into view.
+  // Failed validation: bring the first invalid field into view. Only when errors appear (a press on
+  // "Continuer"), not while the visitor fixes them, or typing would jump to the next invalid field.
+  const errorCount = Object.keys(state.errors).length
+  const previousErrorCount = useRef(0)
   const firstError = Object.keys(state.errors)[0]
   useEffect(() => {
-    if (!firstError) return
+    const appeared = errorCount > previousErrorCount.current
+    previousErrorCount.current = errorCount
+    if (!firstError || !appeared) return
     const field = formRef.current?.querySelector<HTMLElement>(`#${firstError}, [name="${firstError}"]`)
     field?.focus({ preventScroll: true })
     field?.scrollIntoView({ block: "center", behavior: "smooth" })
-  }, [firstError])
+  }, [firstError, errorCount])
 
   const copy = questionCopy(question, product, needsSpouse)
   const isBusy = state.submission.status === "submitting"
@@ -205,7 +277,10 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-2.5 sm:px-6">
           <p className="shrink-0 text-xs text-slate-text sm:text-sm">
             <span className="font-semibold text-navy">Étape {step}/{STEPS.length}</span>
-            <span className="hidden sm:inline"> · {STEPS[step - 1]?.label}</span>
+            <span className="hidden sm:inline">
+              {" "}
+              · {state.insuranceType === "auto" && question !== "product" ? AUTO_STEPS[step] : STEPS[step - 1]?.label}
+            </span>
           </p>
           <div
             className="h-2 flex-1 overflow-hidden rounded-full bg-lavender-strong"
