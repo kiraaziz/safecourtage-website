@@ -151,6 +151,47 @@ function yearsBetween(from: Date, to: Date): number {
 
 /* ── Schemas ───────────────────────────────────────────────────────── */
 
+type PlateGroup = { readonly pattern: RegExp; readonly max: number }
+const LETTERS = /[A-Z]/
+const DIGITS = /\d/
+/** Current plates: AB-123-CD. */
+const SIV_GROUPS: readonly PlateGroup[] = [
+  { pattern: LETTERS, max: 2 },
+  { pattern: DIGITS, max: 3 },
+  { pattern: LETTERS, max: 2 },
+]
+/** Plates issued before 2009: 1234-AB-56. */
+const FNI_GROUPS: readonly PlateGroup[] = [
+  { pattern: DIGITS, max: 4 },
+  { pattern: LETTERS, max: 3 },
+  { pattern: DIGITS, max: 3 },
+]
+
+/**
+ * Formats a plate as it is typed: upper case, dashes added between the letter and digit groups,
+ * characters that cannot come next dropped. "ab123cd" → "AB-123-CD", "1234ab56" → "1234-AB-56".
+ */
+export function maskPlate(value: string): string {
+  const raw = value.toUpperCase().replace(/[^A-Z0-9]/g, "")
+  const groups = LETTERS.test(raw.charAt(0)) ? SIV_GROUPS : FNI_GROUPS
+  let out = ""
+  let index = 0
+  let count = 0
+  for (const char of raw) {
+    const group = groups[index]
+    const next = groups[index + 1]
+    if (group && count < group.max && group.pattern.test(char)) {
+      out += char
+      count += 1
+    } else if (next && count > 0 && next.pattern.test(char)) {
+      out += `-${char}`
+      index += 1
+      count = 1
+    }
+  }
+  return out
+}
+
 const PLATE = /^(?:[A-Z]{2}-?\d{3}-?[A-Z]{2}|\d{1,4}-?[A-Z]{1,3}-?\d{2,3})$/
 
 function birthDate(label: string) {

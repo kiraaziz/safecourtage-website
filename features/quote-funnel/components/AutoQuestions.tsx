@@ -12,6 +12,7 @@ import {
   INSURED_HISTORY,
   MILEAGES,
   maskDate,
+  maskPlate,
   PARKINGS,
   TERMINATIONS,
   TOP_BRANDS,
@@ -164,7 +165,8 @@ export function AutoVehicleQuestion({ funnel }: Props) {
           autoComplete="off"
           placeholder="Ex. AB-123-CD"
           value={auto.plate}
-          onChange={(event) => set({ plate: event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 10) })}
+          autoCapitalize="characters"
+          onChange={(event) => set({ plate: maskPlate(event.target.value) })}
           error={errors.plate}
         />
       </div>
