@@ -28,8 +28,8 @@ function useAuto(funnel: QuoteFunnelApi, item: AutoItemId) {
 
 /**
  * A car step page: its questions one under the other. Answered ones fold into a summary line (with
- * "Modifier"), the question asked now is open, the next ones appear as the visitor answers; the page
- * scrolls down to each new question.
+ * "Modifier"); the question asked now follows as the page title, with its fields; the next ones appear
+ * as the visitor answers, and the page scrolls down to each new question.
  */
 export function AutoSection({ section, funnel }: { section: AutoQuestionId; funnel: QuoteFunnelApi }) {
   const { state, editAuto } = funnel
@@ -50,7 +50,7 @@ export function AutoSection({ section, funnel }: { section: AutoQuestionId; funn
 
   return (
     <div className="space-y-3">
-      {items.map((item) => {
+      {items.map((item, index) => {
         const screen = AUTO_SCREENS[item]
         if (state.autoConfirmed.includes(item)) {
           return (
@@ -64,9 +64,11 @@ export function AutoSection({ section, funnel }: { section: AutoQuestionId; funn
         }
         if (item !== active) return null
         return (
-          <div key={item} ref={activeRef} className="scroll-mt-32 rounded-2xl border-2 border-violet/20 bg-white p-4 sm:p-6">
-            <h3 className="text-xl leading-tight font-extrabold text-navy sm:text-2xl">{screen.title}</h3>
-            <p className="mt-1.5 mb-4 text-sm text-slate-text">{screen.why}</p>
+          <div key={item} ref={activeRef} className={index > 0 ? "scroll-mt-32 pt-5" : "scroll-mt-32"}>
+            <h2 className="mb-6 text-3xl leading-[1.05] font-extrabold sm:mb-8 sm:text-5xl">
+              {/* non-breaking hyphen: "souhaitez-vous" never splits across lines */}
+              {screen.title.replace(/-/g, "‑")}
+            </h2>
             <AutoQuestion item={item} funnel={funnel} />
           </div>
         )

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, CircleHelp, Loader2, Sparkles } from "lucide-rea
 import { type FormEvent, type ReactNode, type RefObject, useEffect, useRef } from "react"
 import type { FunnelEntry } from "@/lib/journey"
 import type { ProductConfig } from "@/lib/quote/products"
-import { AUTO_SECTIONS } from "./auto-screens"
+import { AUTO_SCREENS, AUTO_SECTIONS } from "./auto-screens"
 import { AutoSection } from "./components/AutoQuestions"
 import { ContactStep } from "./components/ContactStep"
 import { FunnelDoneStep } from "./components/FunnelDoneStep"
@@ -28,7 +28,7 @@ import {
   type QuestionId,
   STEPS,
 } from "./questions"
-import { type FunnelPreset, type QuoteFunnelApi, useQuoteFunnel } from "./use-quote-funnel"
+import { activeAutoItem, type FunnelPreset, type QuoteFunnelApi, useQuoteFunnel } from "./use-quote-funnel"
 
 type QuestionCopy = { title: string; why: string }
 
@@ -227,8 +227,10 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
     field?.scrollIntoView({ block: "center", behavior: "smooth" })
   }, [firstError, errorCount])
 
-  const copy = questionCopy(question, product, needsSpouse)
   const isAutoPage = isAutoQuestion(question)
+  // Car pages: the question asked now is the page title (shown by <AutoSection>, under the answers).
+  const autoItem = isAutoQuestion(question) ? activeAutoItem(state, question) : undefined
+  const copy = autoItem ? AUTO_SCREENS[autoItem] : questionCopy(question, product, needsSpouse)
   const isBusy = state.submission.status === "submitting"
   const showContinue = isAutoPage || !AUTO_ADVANCE.has(question) || hasAnswer(funnel, question)
   // The real count of screens: every question, plus the contact step that ends the funnel.
@@ -305,14 +307,16 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             <FocusOnEnter container={formRef} heading={headingRef} enabled={navigated} />
-            <h2
-              ref={headingRef}
-              tabIndex={-1}
-              className="mb-6 text-3xl leading-[1.05] font-extrabold outline-none sm:mb-8 sm:text-5xl"
-            >
-              {/* non-breaking hyphen: "souhaitez-vous" never splits across lines */}
-              {copy.title.replace(/-/g, "‑")}
-            </h2>
+            {!autoItem && (
+              <h2
+                ref={headingRef}
+                tabIndex={-1}
+                className="mb-6 text-3xl leading-[1.05] font-extrabold outline-none sm:mb-8 sm:text-5xl"
+              >
+                {/* non-breaking hyphen: "souhaitez-vous" never splits across lines */}
+                {copy.title.replace(/-/g, "‑")}
+              </h2>
+            )}
 
             <QuestionBody question={question} funnel={funnel} />
 
@@ -329,17 +333,13 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
               </CtaButton>
             )}
 
-            {isAutoPage ? (
-              <p className="mt-6 max-w-xl text-sm text-slate-text">{copy.why}</p>
-            ) : (
-              <div className="mt-8 max-w-xl">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-violet">
-                  <CircleHelp className="size-4" aria-hidden />
-                  Pourquoi cette question ?
-                </p>
-                <p className="mt-1 text-sm text-slate-text">{copy.why}</p>
-              </div>
-            )}
+            <div className="mt-8 max-w-xl">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-violet">
+                <CircleHelp className="size-4" aria-hidden />
+                Pourquoi cette question ?
+              </p>
+              <p className="mt-1 text-sm text-slate-text">{copy.why}</p>
+            </div>
           </motion.div>
         </AnimatePresence>
       </form>
