@@ -2,17 +2,17 @@
  * Fast car tarificateur: a rule-based, configurable price for the three car formulas.
  *
  *   P = B × Cd × Cv × Cu × Cf
- *   Cd = C(experience) × C(bonus) × C(insurance situation)   — driver
- *   Cv = C(fiscal power) × C(vehicle age) × C(energy)        — vehicle
- *   Cu = C(usage)                                            — usage
- *   Cf = C(formula)                                          — cover
+ *   Cd = C(licence seniority) × C(bonus-malus) × C(insured today)   — driver
+ *   Cv = vehicle coefficient (not asked: neutral)                    — vehicle
+ *   Cu = usage coefficient (not asked: neutral)                      — usage
+ *   Cf = C(formula)                                                  — cover
  *
  * FICTIONAL development values, not real French insurer tariffs: prices are shown as
- * simulations and confirmed by an advisor. Pure and deterministic for a given `today`,
- * so the funnel preview and the server recomputation (CRM) agree.
+ * simulations and confirmed by an advisor. Pure and deterministic, so the funnel preview and
+ * the server recomputation (CRM) agree.
  */
 
-import { type AutoDetails, type Energy, type InsuranceStatus, parseCrm, parseFrenchDate, type Usage, yearsBetween } from "./auto"
+import type { AutoDetails, Bonus, Insured, LicenseSeniority } from "./auto"
 
 export const AUTO_FORMULAS = ["tiers", "etendu", "tous-risques"] as const
 export type AutoFormula = (typeof AUTO_FORMULAS)[number]
@@ -21,44 +21,18 @@ export const AUTO_PRICING = {
   /** Annual base price, in euros. */
   basePrice: 420,
   driver: {
-    /** Years since the licence was obtained: first band whose `maxYears` is above. */
-    experience: [
-      { maxYears: 2, coefficient: 1.35 },
-      { maxYears: 5, coefficient: 1.15 },
-      { maxYears: Number.POSITIVE_INFINITY, coefficient: 1 },
-    ],
-    /** Bonus-malus coefficient (CRM): up to 0,80 bonus, up to 1,00 neutral, above malus. */
-    bonus: [
-      { maxCrm: 0.8, coefficient: 0.9 },
-      { maxCrm: 1, coefficient: 1 },
-      { maxCrm: Number.POSITIVE_INFINITY, coefficient: 1.25 },
-    ],
-    insuranceStatus: { assure: 1, "non-assure": 1.1, "premier-contrat": 1.15 } satisfies Record<InsuranceStatus, number>,
+    /** Under 3 years: the young-driver surcharge; 3 years and more: none. */
+    licenseSeniority: { "moins-3": 1.35, "3-plus": 1 } satisfies Record<LicenseSeniority, number>,
+    /** Bonus 50 % (CRM 0,50) 0.90 · intermediate bonus 0.95 · no bonus 1.00 · malus 1.25 · unknown: neutral. */
+    bonus: { "bonus-max": 0.9, intermediaire: 0.95, "sans-bonus": 1, malus: 1.25, inconnu: 1 } satisfies Record<Bonus, number>,
+    /** Not insured today: 1.10. */
+    insured: { oui: 1, non: 1.1 } satisfies Record<Insured, number>,
   },
-  vehicle: {
-    /** Fiscal power (CV): up to 5 low, up to 8 medium, above high. */
-    power: [
-      { maxCv: 5, coefficient: 0.9 },
-      { maxCv: 8, coefficient: 1 },
-      { maxCv: Number.POSITIVE_INFINITY, coefficient: 1.2 },
-    ],
-    /** Vehicle age in years: up to 2 new, up to 10 recent, above old. */
-    age: [
-      { maxYears: 2, coefficient: 1.1 },
-      { maxYears: 10, coefficient: 1 },
-      { maxYears: Number.POSITIVE_INFINITY, coefficient: 0.95 },
-    ],
-    energy: { essence: 1, diesel: 1.05, hybride: 1.08, electrique: 1.1 } satisfies Record<Energy, number>,
-  },
-  usage: { prive: 1, "prive-trajet": 1.1, professionnel: 1.25 } satisfies Record<Usage, number>,
+  /** Neither the vehicle (power, age, energy) nor its usage is asked: neutral coefficients. */
+  vehicle: 1,
+  usage: 1,
   formula: { tiers: 1, etendu: 1.25, "tous-risques": 1.55 } satisfies Record<AutoFormula, number>,
 } as const
-
-/** Coefficient of the first band whose upper bound is not exceeded (`strict`: value must stay below it). */
-function band<T extends { coefficient: number }>(bands: readonly T[], bound: (band: T) => number, value: number, strict: boolean) {
-  const match = bands.find((item) => (strict ? value < bound(item) : value <= bound(item)))
-  return match?.coefficient ?? 1
-}
 
 export type AutoPriceBreakdown = {
   driver: number
@@ -72,27 +46,14 @@ export type AutoFormulaPrice = { formula: AutoFormula; annualPrice: number; mont
 
 export type AutoQuote = { breakdown: AutoPriceBreakdown; prices: AutoFormulaPrice[] }
 
-export function priceAutoQuote(auto: AutoDetails, today: Date = new Date()): AutoQuote {
+export function priceAutoQuote(auto: AutoDetails): AutoQuote {
   const config = AUTO_PRICING
-  const license = parseFrenchDate(auto.licenseDate)
-  // Licence seniority in whole years (dedicated date difference, not an age).
-  const experienceYears = license ? Math.max(0, yearsBetween(license, today)) : 0
-  const crm = parseCrm(auto.crm) ?? 1
-  const vehicleAge = Math.max(0, today.getFullYear() - Number(auto.firstRegistrationYear))
-
   const driver =
-    band(config.driver.experience, (item) => item.maxYears, experienceYears, true) *
-    band(config.driver.bonus, (item) => item.maxCrm, crm, false) *
-    config.driver.insuranceStatus[auto.insuranceStatus]
-  const vehicle =
-    band(config.vehicle.power, (item) => item.maxCv, Number(auto.fiscalPower), false) *
-    band(config.vehicle.age, (item) => item.maxYears, vehicleAge, false) *
-    config.vehicle.energy[auto.energy]
-  const usage = config.usage[auto.usage]
-  const common = config.basePrice * driver * vehicle * usage
+    config.driver.licenseSeniority[auto.licenseSeniority] * config.driver.bonus[auto.bonus] * config.driver.insured[auto.insured]
+  const common = config.basePrice * driver * config.vehicle * config.usage
 
   return {
-    breakdown: { driver, vehicle, usage, common },
+    breakdown: { driver, vehicle: config.vehicle, usage: config.usage, common },
     prices: AUTO_FORMULAS.map((formula) => {
       const annualPrice = Math.round(common * config.formula[formula])
       return { formula, annualPrice, monthlyPrice: Math.round(annualPrice / 12) }

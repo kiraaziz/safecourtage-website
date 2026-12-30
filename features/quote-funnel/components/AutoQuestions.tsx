@@ -1,21 +1,9 @@
 "use client"
 
-import { cn } from "cn"
-import { Check, ChevronDown, Pencil } from "lucide-react"
+import { ArrowLeftRight, Check, Pencil } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import {
-  AUTO_BRANDS,
-  type AutoForm,
-  DRIVER_COUNTS,
-  MILEAGES,
-  maskCrm,
-  maskDate,
-  maskPlate,
-  PARKINGS,
-  POPULAR_MODELS,
-  TOP_BRANDS,
-} from "@/lib/quote/auto"
-import { AUTO_SCREENS, type AutoField, type AutoScreen, autoAnswerText, autoScreenTitle, autoTypingDone } from "../auto-screens"
+import { AUTO_BRANDS, type AutoForm, isCompleteSivPlate, maskPlate, POPULAR_MODELS, TOP_BRANDS } from "@/lib/quote/auto"
+import { AUTO_SCREENS, type AutoField, type AutoScreen, autoAnswerText } from "../auto-screens"
 import { AUTO_SECTION_ITEMS, type AutoItemId, type AutoQuestionId } from "../questions"
 import { activeAutoItem, type QuoteFunnelApi } from "../use-quote-funnel"
 import { ChoiceCard, FieldError, TextField } from "./primitives"
@@ -24,15 +12,6 @@ type Props = { funnel: QuoteFunnelApi; item: AutoItemId }
 type Option = { readonly value: string; readonly label: string; readonly description?: string }
 
 const digitsOnly = (value: string, max: number) => value.replace(/\D/g, "").slice(0, max)
-
-const FORMATS = {
-  year: (value: string) => digitsOnly(value, 4),
-  date: (value: string) => maskDate(value, true),
-  month: (value: string) => maskDate(value, false),
-  power: (value: string) => digitsOnly(value, 2),
-  crm: maskCrm,
-} as const
-
 const asOptions = (values: readonly string[]): Option[] => values.map((value) => ({ value, label: value }))
 
 function useAuto(funnel: QuoteFunnelApi, item: AutoItemId) {
@@ -43,7 +22,7 @@ function useAuto(funnel: QuoteFunnelApi, item: AutoItemId) {
     set: (patch: Partial<AutoForm>) => dispatch({ type: "setAuto", patch }),
     /** A tapped answer: saved, then the next question follows. */
     pick: (patch: Partial<AutoForm>) => pickAuto(item, { type: "setAuto", patch }),
-    /** A typed answer: saved as soon as its format is complete (`done`), else only stored. */
+    /** A typed answer: saved as soon as it is complete (`done`), else only stored. */
     type: (patch: Partial<AutoForm>, done: boolean) =>
       done ? confirmAuto(item, { type: "setAuto", patch }) : dispatch({ type: "setAuto", patch }),
   }
@@ -88,7 +67,7 @@ export function AutoSection({ section, funnel }: { section: AutoQuestionId; funn
         if (item !== active) return null
         return (
           <div key={item} ref={activeRef} className="scroll-mt-32 rounded-2xl border-2 border-violet/20 bg-white p-4 sm:p-6">
-            <h3 className="text-xl leading-tight font-extrabold text-navy sm:text-2xl">{autoScreenTitle(screen, state.auto)}</h3>
+            <h3 className="text-xl leading-tight font-extrabold text-navy sm:text-2xl">{screen.title}</h3>
             <p className="mt-1.5 mb-4 text-sm text-slate-text">{screen.why}</p>
             <AutoQuestion item={item} funnel={funnel} />
           </div>
@@ -119,24 +98,18 @@ function AnswerSummary({ label, answer, onEdit }: { label: string; answer: strin
   )
 }
 
-/** Renders the car question `item`, most of them answered in one tap. */
+/** Renders the car question `item`. */
 function AutoQuestion({ item, funnel }: Props) {
   const screen = AUTO_SCREENS[item]
   switch (screen.kind) {
-    case "brand":
-      return <BrandScreen funnel={funnel} item={item} />
-    case "model":
-      return <ModelScreen funnel={funnel} item={item} />
+    case "vehicle":
+      return <VehicleScreen funnel={funnel} item={item} />
     case "choice":
       return <ChoiceScreen funnel={funnel} item={item} screen={screen} />
-    case "text":
-      return <TextScreen funnel={funnel} item={item} screen={screen} />
-    case "pickOrType":
-      return <PickOrTypeScreen funnel={funnel} item={item} screen={screen} />
+    case "age":
+      return <AgeScreen funnel={funnel} item={item} />
     case "postal":
       return <PostalScreen funnel={funnel} item={item} />
-    case "extras":
-      return <ExtrasScreen funnel={funnel} item={item} />
   }
 }
 
@@ -148,11 +121,8 @@ function PickOrType({
   value,
   onPick,
   onType,
-  mask = (typed) => typed.slice(0, 60),
-  inputMode,
   inputLabel,
   placeholder,
-  hint,
   error,
   listId,
   suggestions,
@@ -163,11 +133,8 @@ function PickOrType({
   value: string
   onPick: (value: string) => void
   onType: (value: string) => void
-  mask?: (value: string) => string
-  inputMode?: "numeric" | "decimal" | "text"
   inputLabel: string
   placeholder: string
-  hint?: string
   error: string | undefined
   listId?: string
   suggestions?: readonly string[]
@@ -201,15 +168,13 @@ function PickOrType({
           id={name}
           label={inputLabel}
           list={listId}
-          inputMode={inputMode}
           autoComplete="off"
           placeholder={placeholder}
           data-autofocus={options.length === 0 || undefined}
           value={typed}
-          onChange={(event) => onType(mask(event.target.value))}
+          onChange={(event) => onType(event.target.value.slice(0, 60))}
           error={error}
         />
-        {hint && <p className="mt-2 text-sm text-slate-text">{hint}</p>}
         {listId && suggestions && (
           <datalist id={listId}>
             {suggestions.map((suggestion) => (
@@ -222,63 +187,101 @@ function PickOrType({
   )
 }
 
-function BrandScreen({ funnel, item }: Props) {
-  const { auto, errors, set, pick } = useAuto(funnel, item)
-  const brands: readonly string[] = TOP_BRANDS
-  return (
-    <PickOrType
-      name="brand"
-      legend="Marque du véhicule"
-      options={asOptions(brands)}
-      value={auto.brand}
-      // A new brand makes the model chosen for the previous one meaningless.
-      onPick={(brand) => pick(brand === auto.brand ? { brand } : { brand, model: "" })}
-      onType={(brand) => set({ brand, model: "" })}
-      inputLabel="Autre marque"
-      placeholder="Ex. Suzuki"
-      error={errors.brand}
-      listId="auto-brands"
-      suggestions={AUTO_BRANDS.filter((brand) => !brands.includes(brand))}
-    />
-  )
-}
+const LINK_CLASS =
+  "inline-flex items-center gap-1.5 rounded-full px-1 py-1 text-sm font-semibold text-violet underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-violet/30 focus-visible:outline-none"
 
-function ModelScreen({ funnel, item }: Props) {
-  const { auto, errors, set, pick } = useAuto(funnel, item)
+/**
+ * Question 1: the plate (a full current plate moves on by itself), or, without it, the make then the
+ * model. A brand picked on the ad's landing page opens straight on its models.
+ */
+function VehicleScreen({ funnel, item }: Props) {
+  const { auto, errors, set, pick, type } = useAuto(funnel, item)
+  const [byModel, setByModel] = useState(auto.plate === "" && auto.brand !== "")
+
+  if (!byModel) {
+    return (
+      <div className="space-y-3">
+        <TextField
+          id="plate"
+          label="Immatriculation"
+          autoComplete="off"
+          autoCapitalize="characters"
+          placeholder="AB-123-CD"
+          data-autofocus
+          value={auto.plate}
+          onChange={(event) => {
+            const plate = maskPlate(event.target.value)
+            type({ plate }, isCompleteSivPlate(plate))
+          }}
+          error={errors.plate}
+          className="max-w-64"
+        />
+        <button
+          type="button"
+          className={LINK_CLASS}
+          onClick={() => {
+            set({ plate: "" })
+            setByModel(true)
+          }}
+        >
+          <ArrowLeftRight className="size-4" aria-hidden />
+          Je n'ai pas l'immatriculation : choisir la marque et le modèle
+        </button>
+      </div>
+    )
+  }
+
+  const toPlate = (
+    <button type="button" className={LINK_CLASS} onClick={() => setByModel(false)}>
+      <ArrowLeftRight className="size-4" aria-hidden />
+      Saisir l'immatriculation à la place
+    </button>
+  )
+
+  if (auto.brand === "") {
+    const brands: readonly string[] = TOP_BRANDS
+    return (
+      <div className="space-y-3">
+        <PickOrType
+          name="brand"
+          legend="Marque du véhicule"
+          options={asOptions(brands)}
+          value={auto.brand}
+          onPick={(brand) => set({ brand, model: "" })}
+          onType={(brand) => set({ brand, model: "" })}
+          inputLabel="Autre marque"
+          placeholder="Ex. Suzuki"
+          error={errors.plate}
+          listId="auto-brands"
+          suggestions={AUTO_BRANDS.filter((brand) => !brands.includes(brand))}
+        />
+        {toPlate}
+      </div>
+    )
+  }
+
   const models = POPULAR_MODELS[auto.brand as keyof typeof POPULAR_MODELS] ?? []
   return (
-    <PickOrType
-      name="model"
-      legend={`Modèle ${auto.brand}`}
-      options={asOptions(models)}
-      value={auto.model}
-      onPick={(model) => pick({ model })}
-      onType={(model) => set({ model })}
-      inputLabel={models.length > 0 ? "Autre modèle" : "Modèle"}
-      placeholder="Saisissez le modèle"
-      error={errors.model}
-    />
-  )
-}
-
-function PickOrTypeScreen({ funnel, item, screen }: Props & { screen: Extract<AutoScreen, { kind: "pickOrType" }> }) {
-  const { auto, errors, pick, type } = useAuto(funnel, item)
-  const { field } = screen
-  return (
-    <PickOrType
-      name={field}
-      legend={screen.inputLabel}
-      options={screen.options}
-      value={auto[field]}
-      onPick={(value) => pick({ [field]: value })}
-      onType={(value) => type({ [field]: value }, autoTypingDone(screen.format, value))}
-      mask={FORMATS[screen.format]}
-      inputMode="numeric"
-      inputLabel={screen.inputLabel}
-      placeholder={screen.placeholder}
-      hint={screen.hint}
-      error={errors[field]}
-    />
+    <div className="space-y-4">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span className="rounded-full bg-lavender px-3 py-1 font-semibold text-violet">{auto.brand}</span>
+        <button type="button" className={LINK_CLASS} onClick={() => set({ brand: "", model: "" })}>
+          Changer de marque
+        </button>
+      </p>
+      <PickOrType
+        name="model"
+        legend={`Modèle ${auto.brand}`}
+        options={asOptions(models)}
+        value={auto.model}
+        onPick={(model) => pick({ model })}
+        onType={(model) => set({ model })}
+        inputLabel={models.length > 0 ? "Autre modèle" : "Modèle"}
+        placeholder="Saisissez le modèle"
+        error={errors.model}
+      />
+      {toPlate}
+    </div>
   )
 }
 
@@ -287,7 +290,7 @@ function ChoiceScreen({ funnel, item, screen }: Props & { screen: Extract<AutoSc
   const { field, options } = screen
   return (
     <fieldset aria-describedby={errors[field] ? `${field}-error` : undefined}>
-      <legend className="sr-only">{typeof screen.title === "string" ? screen.title : field}</legend>
+      <legend className="sr-only">{screen.title}</legend>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
         {options.map((option) => (
           <ChoiceCard
@@ -309,23 +312,24 @@ function ChoiceScreen({ funnel, item, screen }: Props & { screen: Extract<AutoSc
   )
 }
 
-function TextScreen({ funnel, item, screen }: Props & { screen: Extract<AutoScreen, { kind: "text" }> }) {
+/** Two digits typed: saved, and the next question follows. */
+function AgeScreen({ funnel, item }: Props) {
   const { auto, errors, type } = useAuto(funnel, item)
   return (
     <TextField
-      id={screen.field}
-      label={screen.label}
+      id="age"
+      label="Âge (en années)"
       inputMode="numeric"
-      autoComplete={screen.format === "date" ? "bday" : "off"}
-      placeholder={screen.placeholder}
+      autoComplete="off"
+      placeholder="Ex. 35"
       data-autofocus
-      value={auto[screen.field]}
+      value={auto.age}
       onChange={(event) => {
-        const value = FORMATS[screen.format](event.target.value)
-        type({ [screen.field]: value }, autoTypingDone(screen.format, value))
+        const age = digitsOnly(event.target.value, 2)
+        type({ age }, age.length === 2)
       }}
-      error={errors[screen.field]}
-      className="max-w-sm"
+      error={errors.age}
+      className="max-w-40"
     />
   )
 }
@@ -351,113 +355,5 @@ function PostalScreen({ funnel, item }: Props) {
       error={state.errors.postalCode}
       className="max-w-64"
     />
-  )
-}
-
-/** Optional single choice as small pills; picking the selected one again clears it. */
-function Pills({
-  name,
-  legend,
-  options,
-  value,
-  onChange,
-}: {
-  name: AutoField
-  legend: string
-  options: readonly Option[]
-  value: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <fieldset>
-      <legend className="mb-2 text-sm font-semibold text-navy">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((option) => {
-          const checked = value === option.value
-          return (
-            <label
-              key={option.value}
-              className={cn(
-                "cursor-pointer rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold transition-colors has-focus-visible:ring-3 has-focus-visible:ring-violet/30",
-                checked ? "border-violet bg-lavender text-violet" : "border-line bg-white text-navy hover:border-[#c9b0ee]",
-              )}
-            >
-              <input
-                type="checkbox"
-                name={name}
-                value={option.value}
-                checked={checked}
-                onChange={() => onChange(checked ? "" : option.value)}
-                className="sr-only"
-              />
-              {option.label}
-            </label>
-          )
-        })}
-      </div>
-    </fieldset>
-  )
-}
-
-const EXTRA_FIELDS = ["plate", "mileage", "parking", "driverCount", "startDate"] as const
-
-function ExtrasScreen({ funnel, item }: Props) {
-  const { auto, errors, set } = useAuto(funnel, item)
-  const filledOrInvalid = EXTRA_FIELDS.some((field) => auto[field] !== "" || errors[field])
-  const [open, setOpen] = useState(filledOrInvalid)
-  const expanded = open || filledOrInvalid
-
-  return (
-    <div className="max-w-xl">
-      <p className="text-slate-text">Cliquez sur « Continuer » pour voir vos 3 formules.</p>
-      <div className="mt-5 rounded-2xl border border-line bg-white">
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls="auto-extras"
-          onClick={() => setOpen(!expanded)}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left font-semibold text-navy focus-visible:ring-3 focus-visible:ring-violet/30 focus-visible:outline-none"
-        >
-          <span>
-            Informations complémentaires <span className="font-normal text-slate-text">(facultatif)</span>
-          </span>
-          <ChevronDown className={cn("size-5 shrink-0 text-violet transition-transform", expanded && "rotate-180")} aria-hidden />
-        </button>
-        {expanded && (
-          <div id="auto-extras" className="space-y-5 border-t border-line px-4 pt-4 pb-5">
-            <TextField
-              id="plate"
-              label="Immatriculation"
-              autoComplete="off"
-              autoCapitalize="characters"
-              placeholder="AB-123-CD"
-              value={auto.plate}
-              onChange={(event) => set({ plate: maskPlate(event.target.value) })}
-              error={errors.plate}
-              className="max-w-64"
-            />
-            <Pills name="mileage" legend="Kilométrage annuel" options={MILEAGES} value={auto.mileage} onChange={(mileage) => set({ mileage })} />
-            <Pills name="parking" legend="Stationnement la nuit" options={PARKINGS} value={auto.parking} onChange={(parking) => set({ parking })} />
-            <Pills
-              name="driverCount"
-              legend="Nombre de conducteurs"
-              options={DRIVER_COUNTS}
-              value={auto.driverCount}
-              onChange={(driverCount) => set({ driverCount })}
-            />
-            <TextField
-              id="startDate"
-              label="Date d'effet souhaitée"
-              inputMode="numeric"
-              placeholder="JJ/MM/AAAA"
-              value={auto.startDate}
-              onChange={(event) => set({ startDate: maskDate(event.target.value, true) })}
-              error={errors.startDate}
-              className="max-w-64"
-            />
-          </div>
-        )}
-      </div>
-    </div>
   )
 }

@@ -8,9 +8,8 @@ import {
   type AutoForm,
   autoDetailsSchema,
   autoDriverSchema,
-  autoExtrasSchema,
+  autoHistorySchema,
   autoQuoteFields,
-  autoUsageSchema,
   autoVehicleSchema,
   EMPTY_AUTO_FORM,
 } from "@/lib/quote/auto"
@@ -133,8 +132,7 @@ export function createInitialState({ insuranceType, beneficiaries, autoBrand }: 
     coverageNeeds: defaultCoverage(insuranceType),
     extras: [],
     auto: autoBrand ? { ...EMPTY_AUTO_FORM, brand: autoBrand } : EMPTY_AUTO_FORM,
-    // A brand picked on the landing page is already answered.
-    autoConfirmed: autoBrand ? ["autoBrand"] : [],
+    autoConfirmed: [],
     contact: {
       civility: "M.",
       firstName: "",
@@ -217,9 +215,6 @@ function reducer(state: FunnelState, action: Action): FunnelState {
       return {
         ...state,
         auto: { ...state.auto, ...action.patch },
-        // A new brand empties the model: it must be asked again.
-        autoConfirmed:
-          action.patch.model === "" ? state.autoConfirmed.filter((item) => item !== "autoModel") : state.autoConfirmed,
         errors: withoutError(state.errors, ...Object.keys(action.patch)),
       }
     case "confirmAuto":
@@ -312,7 +307,7 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
 }
 
 /** Every car rule; a screen keeps only the errors of the fields it asks. */
-const AUTO_SCHEMAS: readonly z.ZodType[] = [autoVehicleSchema, autoDriverSchema, autoUsageSchema, autoExtrasSchema]
+const AUTO_SCHEMAS: readonly z.ZodType[] = [autoVehicleSchema, autoDriverSchema, autoHistorySchema]
 
 /** The question of a car step page asked now: the first one not answered yet (none once all are). */
 export function activeAutoItem(state: FunnelState, section: AutoQuestionId): AutoItemId | undefined {

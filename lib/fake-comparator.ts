@@ -266,7 +266,7 @@ const AUTO_TIERS: Record<OfferId, { formula: AutoFormula; name: string; tagline:
 export const simulateOffers: Comparator = (input) => {
   const offers = simulateGenericOffers(input)
   if (input.insuranceType !== "auto" || !input.auto) return offers
-  const { prices } = priceAutoQuote(input.auto, input.today)
+  const { prices } = priceAutoQuote(input.auto)
   return offers.map((offer) => {
     const tier = AUTO_TIERS[offer.id]
     const price = prices.find((item) => item.formula === tier.formula)
