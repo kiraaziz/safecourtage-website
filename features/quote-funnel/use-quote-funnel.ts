@@ -52,6 +52,7 @@ export type ContactForm = {
   email: string
   phone: string
   preferredCallback: CallbackSlot | ""
+  comment: string
   consent: boolean
   website: string
 }
@@ -140,6 +141,7 @@ export function createInitialState({ insuranceType, beneficiaries, autoBrand }: 
       email: "",
       phone: "",
       preferredCallback: "des-que-possible",
+      comment: "",
       consent: true,
       website: "",
     },
@@ -349,6 +351,7 @@ function toPayload(state: FunnelState, needsSpouse: boolean, hasChildren: boolea
       phone: contact.phone,
       postalCode: state.profile.postalCode,
       preferredCallback: contact.preferredCallback,
+      comment: contact.comment.trim(),
       consent: true,
     },
     quoteRequest: {

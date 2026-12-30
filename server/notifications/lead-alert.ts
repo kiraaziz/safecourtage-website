@@ -64,6 +64,7 @@ function buildRows(payload: CrmLeadPayload): Row[] {
   } else {
     rows.push(["Rappel souhaité", CALLBACK_LABELS[lead.preferredCallback] ?? lead.preferredCallback])
   }
+  if (lead.comment) rows.push(["Commentaire", lead.comment])
   if (attribution.utmCampaign) rows.push(["Campagne", attribution.utmCampaign])
   if (attribution.utmTerm) rows.push(["Mot-clé", attribution.utmTerm])
   if (attribution.landingPage) rows.push(["Page d’arrivée", attribution.landingPage])

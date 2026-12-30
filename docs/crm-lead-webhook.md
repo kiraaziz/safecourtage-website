@@ -59,6 +59,7 @@ Si un appel avec la même `Idempotency-Key` revient (nouvel essai réseau), ne p
     "phone": "0612345678",
     "postalCode": "75011",
     "preferredCallback": "matin",
+    "comment": "Je change de voiture le mois prochain.",
     "consent": true
   },
   "quoteRequest": {
@@ -80,7 +81,7 @@ Si un appel avec la même `Idempotency-Key` revient (nouvel essai réseau), ne p
 | `channel` | **Source du lead**, valeurs fixes : `google-ads`, `paid-other`, `organic-search`, `referral`, `direct` |
 | `attribution.utmCampaign`, `utmTerm` | Campagne et mot-clé Google Ads qui ont amené le prospect |
 | `attribution.gclid` | À conserver : permet de renvoyer la vente à Google Ads (conversions hors ligne) |
-| `lead.*` | Fiche contact. `preferredCallback` vaut toujours `des-que-possible` : la tranche horaire choisie est dans `followUp` |
+| `lead.*` | Fiche contact. `preferredCallback` vaut toujours `des-que-possible` : la tranche horaire choisie est dans `followUp`. `comment` : texte libre laissé par le prospect (1000 caractères max), `""` s’il n’a rien écrit |
 | `followUp` | Rempli au `stage` `plan-selected`, sinon `null`. `{ "channel": "callback", "callbackSlot": "matin" }` = rappeler sur cette tranche : `des-que-possible`, `matin` (9h–12h), `midi` (12h–14h), `apres-midi` (14h–18h), `soir` (18h–20h). `{ "channel": "email" }` = le site a envoyé le devis par e-mail à `lead.email` |
 | `quoteRequest.insuranceType` | `sante`, `auto`, `habitation`, `emprunteur`, `rcpro` |
 | `quoteRequest.selectedPlan` | Formule choisie (rempli au `stage` `plan-selected`) |

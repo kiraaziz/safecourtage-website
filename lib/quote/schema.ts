@@ -75,6 +75,8 @@ export const contactStepSchema = z.object({
     .transform((value) => value.replace(/[\s.-]/g, ""))
     .pipe(z.string().regex(FR_PHONE, "Numéro de téléphone invalide")),
   preferredCallback: z.enum(CALLBACK_VALUES, { message: "Choisissez un créneau" }),
+  /** Optional free text for the adviser ("" when left empty). */
+  comment: z.string().trim().max(1000, "1000 caractères maximum").default(""),
   consent: z.literal(true, { message: "Votre accord est nécessaire pour être recontacté" }),
 })
 

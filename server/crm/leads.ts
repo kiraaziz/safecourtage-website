@@ -61,6 +61,8 @@ export type CrmLeadPayload = {
     phone: string
     postalCode: string
     preferredCallback: string
+    /** Free text left for the adviser; "" when none. */
+    comment: string
     consent: true
   }
   quoteRequest: {
@@ -124,6 +126,7 @@ export function buildCrmPayload(
       phone: lead.phone,
       postalCode: lead.postalCode,
       preferredCallback: lead.preferredCallback,
+      comment: lead.comment,
       consent: lead.consent,
     },
     quoteRequest: {

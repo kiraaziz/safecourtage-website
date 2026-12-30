@@ -2,7 +2,7 @@
 
 import { Lock } from "lucide-react"
 import type { ContactForm, QuoteFunnelApi } from "../use-quote-funnel"
-import { TextField } from "./primitives"
+import { FieldError, FieldLabel, TextField } from "./primitives"
 
 export function ContactStep({ funnel }: { funnel: QuoteFunnelApi }) {
   const { state, dispatch } = funnel
@@ -51,6 +51,23 @@ export function ContactStep({ funnel }: { funnel: QuoteFunnelApi }) {
           error={errors.email}
           className="col-span-2 sm:col-span-1"
         />
+        <div className="col-span-2">
+          <FieldLabel htmlFor="comment">
+            Commentaire <span className="font-normal text-slate-text">(facultatif)</span>
+          </FieldLabel>
+          <textarea
+            id="comment"
+            rows={3}
+            maxLength={1000}
+            placeholder="Une précision pour votre conseiller ?"
+            value={contact.comment}
+            onChange={(event) => set({ comment: event.target.value })}
+            aria-invalid={errors.comment ? true : undefined}
+            aria-describedby={errors.comment ? "comment-error" : undefined}
+            className="w-full resize-y rounded-2xl border-[1.5px] border-input bg-white px-4 py-3 text-base text-navy outline-none transition placeholder:text-slate-text/60 focus-visible:border-violet focus-visible:ring-3 focus-visible:ring-violet/20 aria-invalid:border-destructive aria-invalid:ring-destructive/15"
+          />
+          <FieldError id="comment-error" message={errors.comment} />
+        </div>
       </div>
 
       {/* Honeypot — hidden from humans and assistive tech */}
