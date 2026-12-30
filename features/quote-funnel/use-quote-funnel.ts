@@ -29,7 +29,6 @@ import { postLead } from "./lead-client"
 import {
   AUTO_SECTION_ITEMS,
   type AutoItemId,
-  type AutoQuestionId,
   isAutoQuestion,
   pickErrors,
   QUESTION_STEP,
@@ -82,8 +81,6 @@ export type FunnelState = {
   extras: string[]
   /** Car quotes: vehicle and driver answers. */
   auto: AutoForm
-  /** Car quotes: questions answered and folded into their summary line, kept when going back. */
-  autoConfirmed: AutoItemId[]
   contact: ContactForm
   errors: Record<string, string>
   submission: SubmissionState
@@ -107,8 +104,6 @@ export type Action =
   | { type: "setCoverage"; key: string; value: CoverageLevel }
   | { type: "toggleExtra"; key: string }
   | { type: "setAuto"; patch: Partial<AutoForm> }
-  | { type: "confirmAuto"; item: AutoItemId }
-  | { type: "editAuto"; item: AutoItemId }
   | { type: "setContact"; patch: Partial<ContactForm> }
   | { type: "goTo"; index: number }
   | { type: "setErrors"; errors: Record<string, string> }
@@ -133,7 +128,6 @@ export function createInitialState({ insuranceType, beneficiaries, autoBrand }: 
     coverageNeeds: defaultCoverage(insuranceType),
     extras: [],
     auto: autoBrand ? { ...EMPTY_AUTO_FORM, brand: autoBrand } : EMPTY_AUTO_FORM,
-    autoConfirmed: [],
     contact: {
       civility: "M.",
       firstName: "",
@@ -219,12 +213,6 @@ function reducer(state: FunnelState, action: Action): FunnelState {
         auto: { ...state.auto, ...action.patch },
         errors: withoutError(state.errors, ...Object.keys(action.patch)),
       }
-    case "confirmAuto":
-      return state.autoConfirmed.includes(action.item)
-        ? state
-        : { ...state, autoConfirmed: [...state.autoConfirmed, action.item], errors: {} }
-    case "editAuto":
-      return { ...state, autoConfirmed: state.autoConfirmed.filter((item) => item !== action.item), errors: {} }
     case "setContact":
       return {
         ...state,
@@ -311,12 +299,7 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
 /** Every car rule; a screen keeps only the errors of the fields it asks. */
 const AUTO_SCHEMAS: readonly z.ZodType[] = [autoVehicleSchema, autoDriverSchema, autoHistorySchema]
 
-/** The question of a car step page asked now: the first one not answered yet (none once all are). */
-export function activeAutoItem(state: FunnelState, section: AutoQuestionId): AutoItemId | undefined {
-  return AUTO_SECTION_ITEMS[section].find((item) => !state.autoConfirmed.includes(item))
-}
-
-export function validateAutoItem(state: FunnelState, item: AutoItemId): Record<string, string> {
+function validateAutoItem(state: FunnelState, item: AutoItemId): Record<string, string> {
   const screen = AUTO_SCREENS[item]
   if (screen.kind === "postal") {
     const postal = profileStepSchema.shape.postalCode.safeParse(state.profile.postalCode)
@@ -411,63 +394,8 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
   }, [])
   useEffect(() => clearTimer, [clearTimer])
 
-  const goForward = useCallback(() => {
-    dispatch(isLast ? { type: "goToContact" } : { type: "goTo", index: state.index + 1 })
-  }, [isLast, state.index])
-
-  /**
-   * Car pages: saves the answer of `item` once `action` is applied. Valid → the question folds into
-   * its summary line and the next one appears (or the next page, after the last one). Invalid → its
-   * errors show. `delay` lets a tapped card show as selected first.
-   */
-  const confirmAuto = useCallback(
-    (item: AutoItemId, action?: Action, delay = 0) => {
-      clearTimer()
-      if (action) dispatch(action)
-      const after = action ? reducer(state, action) : state
-      const errors = validateAutoItem(after, item)
-      if (Object.keys(errors).length > 0) {
-        dispatch({ type: "setErrors", errors })
-        return
-      }
-      const section = isAutoQuestion(question) ? question : null
-      const pageDone =
-        section !== null &&
-        AUTO_SECTION_ITEMS[section].every((other) => other === item || after.autoConfirmed.includes(other))
-      const save = () => {
-        dispatch({ type: "confirmAuto", item })
-        if (pageDone) goForward()
-      }
-      if (delay > 0) timer.current = setTimeout(save, delay)
-      else save()
-    },
-    [state, question, clearTimer, goForward],
-  )
-
-  /** Car pages: a tapped answer is saved and the next question follows. */
-  const pickAuto = useCallback(
-    (item: AutoItemId, action: Action) => confirmAuto(item, action, AUTO_ADVANCE_DELAY_MS),
-    [confirmAuto],
-  )
-
-  /** Car pages: reopens an answered question. */
-  const editAuto = useCallback(
-    (item: AutoItemId) => {
-      clearTimer()
-      dispatch({ type: "editAuto", item })
-    },
-    [clearTimer],
-  )
-
   const next = useCallback(() => {
     clearTimer()
-    if (isAutoQuestion(question)) {
-      const item = activeAutoItem(state, question)
-      if (item) {
-        confirmAuto(item)
-        return
-      }
-    }
     const errors = validateQuestion(state, question)
     if (Object.keys(errors).length > 0) {
       dispatch({ type: "setErrors", errors })
@@ -478,7 +406,7 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
     } else {
       dispatch({ type: "goTo", index: state.index + 1 })
     }
-  }, [state, question, isLast, clearTimer, confirmAuto])
+  }, [state, question, isLast, clearTimer])
 
   /**
    * Apply a single-choice answer, then move on (the choice is valid by construction).
@@ -566,9 +494,6 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
     isLast,
     next,
     choose,
-    confirmAuto,
-    pickAuto,
-    editAuto,
     back,
     backToQuestions,
     submitContact,

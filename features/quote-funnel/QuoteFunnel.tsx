@@ -21,19 +21,23 @@ import {
 } from "./components/Questions"
 import {
   AUTO_ADVANCE,
-  AUTO_ITEM_IDS,
+  AUTO_SECTION_ITEMS,
   AUTO_STEPS,
   type GenericQuestionId,
   isAutoQuestion,
   type QuestionId,
   STEPS,
 } from "./questions"
-import { activeAutoItem, type FunnelPreset, type QuoteFunnelApi, useQuoteFunnel } from "./use-quote-funnel"
+import { type FunnelPreset, type QuoteFunnelApi, useQuoteFunnel } from "./use-quote-funnel"
 
 type QuestionCopy = { title: string; why: string }
 
 function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse: boolean): QuestionCopy {
-  if (isAutoQuestion(question)) return AUTO_SECTIONS[question]
+  if (isAutoQuestion(question)) {
+    // A car page of one question is titled by it; a page of several by its section.
+    const [only, ...others] = AUTO_SECTION_ITEMS[question]
+    return only && others.length === 0 ? AUTO_SCREENS[only] : AUTO_SECTIONS[question]
+  }
   const isHealth = product.type === "sante"
   switch (question) {
     case "product":
@@ -228,19 +232,14 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
   }, [firstError, errorCount])
 
   const isAutoPage = isAutoQuestion(question)
-  // Car pages: the question asked now is the page title (shown by <AutoSection>, under the answers).
-  const autoItem = isAutoQuestion(question) ? activeAutoItem(state, question) : undefined
-  const copy = autoItem ? AUTO_SCREENS[autoItem] : questionCopy(question, product, needsSpouse)
+  const copy = questionCopy(question, product, needsSpouse)
   const isBusy = state.submission.status === "submitting"
   const showContinue = isAutoPage || !AUTO_ADVANCE.has(question) || hasAnswer(funnel, question)
   // The real count of screens: every question, plus the contact step that ends the funnel.
   const screenCount = flow.length + 1
   // The label counts the question steps only: the contact step after them says "Dernière étape".
   const stepCount = flow.length
-  // Car pages: the bar moves with each answered question, not only between pages.
-  const progress = isAutoPage
-    ? ((state.autoConfirmed.length + 1) / (AUTO_ITEM_IDS.length + 1)) * 100
-    : ((state.index + 1) / screenCount) * 100
+  const progress = ((state.index + 1) / screenCount) * 100
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -307,16 +306,14 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             <FocusOnEnter container={formRef} heading={headingRef} enabled={navigated} />
-            {!autoItem && (
-              <h2
-                ref={headingRef}
-                tabIndex={-1}
-                className="mb-6 text-3xl leading-[1.05] font-extrabold outline-none sm:mb-8 sm:text-5xl"
-              >
-                {/* non-breaking hyphen: "souhaitez-vous" never splits across lines */}
-                {copy.title.replace(/-/g, "‑")}
-              </h2>
-            )}
+            <h2
+              ref={headingRef}
+              tabIndex={-1}
+              className="mb-6 text-3xl leading-[1.05] font-extrabold outline-none sm:mb-8 sm:text-5xl"
+            >
+              {/* non-breaking hyphen: "souhaitez-vous" never splits across lines */}
+              {copy.title.replace(/-/g, "‑")}
+            </h2>
 
             <QuestionBody question={question} funnel={funnel} />
 

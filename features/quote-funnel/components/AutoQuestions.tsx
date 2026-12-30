@@ -1,117 +1,64 @@
 "use client"
 
-import { Check, Pencil } from "lucide-react"
-import { useEffect, useRef } from "react"
 import { type AutoForm, maskBonus, maskPlate } from "@/lib/quote/auto"
-import { AUTO_SCREENS, type AutoScreen, autoAnswerText } from "../auto-screens"
+import { AUTO_SCREENS, type AutoScreen } from "../auto-screens"
 import { AUTO_SECTION_ITEMS, type AutoItemId, type AutoQuestionId } from "../questions"
-import { activeAutoItem, type QuoteFunnelApi } from "../use-quote-funnel"
+import type { QuoteFunnelApi } from "../use-quote-funnel"
 import { ChoiceCard, FieldError, TextField } from "./primitives"
 
-type Props = { funnel: QuoteFunnelApi; item: AutoItemId }
+type Props = { funnel: QuoteFunnelApi }
 
 const digitsOnly = (value: string, max: number) => value.replace(/\D/g, "").slice(0, max)
 
-function useAuto(funnel: QuoteFunnelApi, item: AutoItemId) {
-  const { state, dispatch, pickAuto, confirmAuto } = funnel
+function useAuto(funnel: QuoteFunnelApi) {
+  const { state, dispatch } = funnel
   return {
     auto: state.auto,
     errors: state.errors,
     set: (patch: Partial<AutoForm>) => dispatch({ type: "setAuto", patch }),
-    /** A tapped answer: saved, then the next question follows. */
-    pick: (patch: Partial<AutoForm>) => pickAuto(item, { type: "setAuto", patch }),
-    /** A typed answer: saved as soon as it is complete (`done`), else only stored. */
-    type: (patch: Partial<AutoForm>, done: boolean) =>
-      done ? confirmAuto(item, { type: "setAuto", patch }) : dispatch({ type: "setAuto", patch }),
   }
 }
 
 /**
- * A car step page: its questions one under the other. Answered ones fold into a summary line (with
- * "Modifier"); the question asked now follows as the page title, with its fields; the next ones appear
- * as the visitor answers, and the page scrolls down to each new question.
+ * A car step page: all its questions at once, each with its fields; "Continuer" checks them all.
+ * A page of one question has it as the page title; otherwise each question gets its own heading.
  */
 export function AutoSection({ section, funnel }: { section: AutoQuestionId; funnel: QuoteFunnelApi }) {
-  const { state, editAuto } = funnel
   const items = AUTO_SECTION_ITEMS[section]
-  const active = activeAutoItem(state, section)
-  const activeRef = useRef<HTMLDivElement>(null)
-  const previous = useRef(active)
-
-  // A new question opened (not on arrival on the page): bring it into view and focus its field.
-  useEffect(() => {
-    if (previous.current === active) return
-    previous.current = active
-    const block = activeRef.current
-    if (!block) return
-    block.scrollIntoView({ block: "start", behavior: "smooth" })
-    block.querySelector<HTMLElement>("[data-autofocus]")?.focus({ preventScroll: true })
-  }, [active])
-
+  const [only] = items
+  if (items.length === 1 && only) return <AutoQuestion item={only} funnel={funnel} />
   return (
-    <div className="space-y-3">
-      {items.map((item, index) => {
+    <div className="max-w-xl space-y-8">
+      {items.map((item) => {
         const screen = AUTO_SCREENS[item]
-        if (state.autoConfirmed.includes(item)) {
-          return (
-            <AnswerSummary
-              key={item}
-              label={screen.summary}
-              answer={autoAnswerText(screen, state.auto, state.profile.postalCode)}
-              onEdit={() => editAuto(item)}
-            />
-          )
-        }
-        if (item !== active) return null
         return (
-          <div key={item} ref={activeRef} className={index > 0 ? "scroll-mt-32 pt-5" : "scroll-mt-32"}>
-            <h2 className="mb-6 text-3xl leading-[1.05] font-extrabold sm:mb-8 sm:text-5xl">
-              {/* non-breaking hyphen: "souhaitez-vous" never splits across lines */}
+          <section key={item} aria-labelledby={`${item}-title`}>
+            <h3 id={`${item}-title`} className="text-xl leading-tight font-extrabold text-navy sm:text-2xl">
               {screen.title.replace(/-/g, "‑")}
-            </h2>
+            </h3>
+            <p className="mt-1 mb-4 text-sm text-slate-text">{screen.why}</p>
             <AutoQuestion item={item} funnel={funnel} />
-          </div>
+          </section>
         )
       })}
     </div>
   )
 }
 
-function AnswerSummary({ label, answer, onEdit }: { label: string; answer: string; onEdit: () => void }) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3">
-      <Check className="size-5 shrink-0 rounded-full bg-success/10 p-0.5 text-success" aria-hidden />
-      <p className="min-w-0 flex-1 text-sm">
-        <span className="block text-slate-text">{label}</span>
-        <span className="block truncate font-semibold text-navy">{answer}</span>
-      </p>
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={`Modifier : ${label}`}
-        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1.5 text-sm font-semibold text-violet transition-colors hover:bg-lavender focus-visible:ring-3 focus-visible:ring-violet/30 focus-visible:outline-none"
-      >
-        <Pencil className="size-3.5" aria-hidden />
-        Modifier
-      </button>
-    </div>
-  )
-}
-
 /** Renders the car question `item`. */
-function AutoQuestion({ item, funnel }: Props) {
+function AutoQuestion({ item, funnel }: Props & { item: AutoItemId }) {
   const screen = AUTO_SCREENS[item]
   switch (screen.kind) {
     case "vehicle":
-      return <VehicleScreen funnel={funnel} item={item} />
+      return <VehicleScreen funnel={funnel} />
     case "choice":
-      return <ChoiceScreen funnel={funnel} item={item} screen={screen} />
+      return <ChoiceScreen funnel={funnel} screen={screen} />
     case "age":
-      return <AgeScreen funnel={funnel} item={item} />
+      return <AgeScreen funnel={funnel} />
     case "bonus":
-      return <BonusScreen funnel={funnel} item={item} />
+      return <BonusScreen funnel={funnel} />
     case "postal":
-      return <PostalScreen funnel={funnel} item={item} />
+      return <PostalScreen funnel={funnel} />
   }
 }
 
@@ -119,8 +66,8 @@ function AutoQuestion({ item, funnel }: Props) {
  * Question 1: three plain fields, all required: the plate, the make and the model, then "Continuer".
  * A brand picked on the ad's landing page fills its field.
  */
-function VehicleScreen({ funnel, item }: Props) {
-  const { auto, errors, set } = useAuto(funnel, item)
+function VehicleScreen({ funnel }: Props) {
+  const { auto, errors, set } = useAuto(funnel)
   return (
     <div className="max-w-xl space-y-4">
       <PlateField value={auto.plate} onChange={(plate) => set({ plate })} error={errors.plate} />
@@ -152,7 +99,8 @@ function VehicleScreen({ funnel, item }: Props) {
 /** The twelve stars of the European band, on a circle. */
 const EU_STARS = Array.from({ length: 12 }, (_, index) => {
   const angle = (index * Math.PI) / 6
-  return { x: 10 + 6.5 * Math.sin(angle), y: 10 - 6.5 * Math.cos(angle) }
+  // Rounded: the server and the browser must print the same numbers.
+  return { x: (10 + 6.5 * Math.sin(angle)).toFixed(2), y: (10 - 6.5 * Math.cos(angle)).toFixed(2) }
 })
 
 /** The plate as on the car: the blue European band with its "F", the label set in the border. */
@@ -204,8 +152,8 @@ function PlateField({ value, onChange, error }: { value: string; onChange: (plat
   )
 }
 
-function ChoiceScreen({ funnel, item, screen }: Props & { screen: Extract<AutoScreen, { kind: "choice" }> }) {
-  const { auto, errors, set, pick } = useAuto(funnel, item)
+function ChoiceScreen({ funnel, screen }: Props & { screen: Extract<AutoScreen, { kind: "choice" }> }) {
+  const { auto, errors, set } = useAuto(funnel)
   const { field, options } = screen
   return (
     <fieldset aria-describedby={errors[field] ? `${field}-error` : undefined}>
@@ -219,7 +167,7 @@ function ChoiceScreen({ funnel, item, screen }: Props & { screen: Extract<AutoSc
             value={option.value}
             checked={auto[field] === option.value}
             onSelect={(value) => set({ [field]: value })}
-            onPick={(value) => pick({ [field]: value })}
+            onPick={(value) => set({ [field]: value })}
             label={option.label}
             description={option.description}
             describeOnMobile
@@ -231,9 +179,8 @@ function ChoiceScreen({ funnel, item, screen }: Props & { screen: Extract<AutoSc
   )
 }
 
-/** Two digits typed: saved, and the next question follows. */
-function AgeScreen({ funnel, item }: Props) {
-  const { auto, errors, type } = useAuto(funnel, item)
+function AgeScreen({ funnel }: Props) {
+  const { auto, errors, set } = useAuto(funnel)
   return (
     <TextField
       id="age"
@@ -241,21 +188,17 @@ function AgeScreen({ funnel, item }: Props) {
       inputMode="numeric"
       autoComplete="off"
       placeholder="Ex. 35"
-      data-autofocus
       value={auto.age}
-      onChange={(event) => {
-        const age = digitsOnly(event.target.value, 2)
-        type({ age }, age.length === 2)
-      }}
+      onChange={(event) => set({ age: digitsOnly(event.target.value, 2) })}
       error={errors.age}
       className="max-w-40"
     />
   )
 }
 
-/** The bonus-malus coefficient: "085" is shown as "0,85"; "Continuer" saves it. */
-function BonusScreen({ funnel, item }: Props) {
-  const { auto, errors, set } = useAuto(funnel, item)
+/** The bonus-malus coefficient: "085" is shown as "0,85". */
+function BonusScreen({ funnel }: Props) {
+  const { auto, errors, set } = useAuto(funnel)
   return (
     <TextField
       id="bonus"
@@ -263,7 +206,6 @@ function BonusScreen({ funnel, item }: Props) {
       inputMode="decimal"
       autoComplete="off"
       placeholder="Ex. 0,85"
-      data-autofocus
       value={auto.bonus}
       onChange={(event) => set({ bonus: maskBonus(event.target.value) })}
       error={errors.bonus}
@@ -272,8 +214,8 @@ function BonusScreen({ funnel, item }: Props) {
   )
 }
 
-function PostalScreen({ funnel, item }: Props) {
-  const { state, dispatch, confirmAuto } = funnel
+function PostalScreen({ funnel }: Props) {
+  const { state, dispatch } = funnel
   return (
     <TextField
       id="postalCode"
@@ -281,15 +223,10 @@ function PostalScreen({ funnel, item }: Props) {
       inputMode="numeric"
       autoComplete="postal-code"
       placeholder="Ex. 75008"
-      data-autofocus
       value={state.profile.postalCode}
-      onChange={(event) => {
-        const value = digitsOnly(event.target.value, 5)
-        const action = { type: "setProfile", field: "postalCode", value } as const
-        // Five digits: saved, and the next question follows.
-        if (value.length === 5) confirmAuto(item, action)
-        else dispatch(action)
-      }}
+      onChange={(event) =>
+        dispatch({ type: "setProfile", field: "postalCode", value: digitsOnly(event.target.value, 5) })
+      }
       error={state.errors.postalCode}
       className="max-w-64"
     />
