@@ -1,7 +1,8 @@
 "use client"
 
+import { cn } from "cn"
 import { Car, CarFront, Gauge, Gem, type LucideIcon, Luggage, Mountain } from "lucide-react"
-import { type AutoForm, maskBonus, maskPlate, VEHICLE_CATEGORIES, type VehicleCategory } from "@/lib/quote/auto"
+import { type AutoForm, BONUS_UNKNOWN, maskBonus, maskPlate, VEHICLE_CATEGORIES, type VehicleCategory } from "@/lib/quote/auto"
 import { AUTO_SCREENS, type AutoScreen } from "../auto-screens"
 import { AUTO_SECTION_ITEMS, type AutoItemId, type AutoQuestionId } from "../questions"
 import type { QuoteFunnelApi } from "../use-quote-funnel"
@@ -21,26 +22,24 @@ function useAuto(funnel: QuoteFunnelApi) {
 }
 
 /**
- * A car step page: all its questions at once, each with its fields; "Continuer" checks them all.
- * A page of one question has it as the page title; otherwise each question gets its own heading.
+ * A car step page: all its questions at once, on a two-column grid (typed fields side by side, card
+ * questions across the full width); "Continuer" checks them all. A page of one question has it as
+ * the page title.
  */
+/** Questions laid across both grid columns: cards, and the coefficient with its "Je ne sais pas". */
+const FULL_WIDTH: ReadonlySet<AutoScreen["kind"]> = new Set(["choice", "bonus"])
+
 export function AutoSection({ section, funnel }: { section: AutoQuestionId; funnel: QuoteFunnelApi }) {
   const items = AUTO_SECTION_ITEMS[section]
   const [only] = items
   if (items.length === 1 && only) return <AutoQuestion item={only} funnel={funnel} />
   return (
-    <div className="max-w-xl space-y-8">
-      {items.map((item) => {
-        const screen = AUTO_SCREENS[item]
-        return (
-          <section key={item} aria-labelledby={`${item}-title`}>
-            <h3 id={`${item}-title`} className="mb-4 text-xl leading-tight font-extrabold text-navy sm:text-2xl">
-              {screen.title.replace(/-/g, "‑")}
-            </h3>
-            <AutoQuestion item={item} funnel={funnel} />
-          </section>
-        )
-      })}
+    <div className="grid max-w-xl grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+      {items.map((item) => (
+        <div key={item} className={FULL_WIDTH.has(AUTO_SCREENS[item].kind) ? "sm:col-span-2" : undefined}>
+          <AutoQuestion item={item} funnel={funnel} />
+        </div>
+      ))}
     </div>
   )
 }
@@ -193,7 +192,7 @@ function ChoiceScreen({ funnel, screen }: Props & { screen: Extract<AutoScreen, 
   const { field, options } = screen
   return (
     <fieldset aria-describedby={errors[field] ? `${field}-error` : undefined}>
-      <legend className="sr-only">{screen.title}</legend>
+      <legend className="mb-1 block text-xs font-semibold text-navy sm:text-sm">{screen.title}</legend>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
         {options.map((option) => (
           <ChoiceCard
@@ -227,26 +226,38 @@ function AgeScreen({ funnel }: Props) {
       value={auto.age}
       onChange={(event) => set({ age: digitsOnly(event.target.value, 2) })}
       error={errors.age}
-      className="max-w-40"
     />
   )
 }
 
-/** The bonus-malus coefficient: "085" is shown as "0,85". */
+/** The bonus-malus coefficient ("085" is shown as "0,85"), or "Je ne sais pas" beside it. */
 function BonusScreen({ funnel }: Props) {
   const { auto, errors, set } = useAuto(funnel)
+  const unknown = auto.bonus === BONUS_UNKNOWN
   return (
-    <TextField
-      id="bonus"
-      label="Coefficient bonus-malus"
-      inputMode="decimal"
-      autoComplete="off"
-      placeholder="Ex. 0,85"
-      value={auto.bonus}
-      onChange={(event) => set({ bonus: maskBonus(event.target.value) })}
-      error={errors.bonus}
-      className="max-w-64"
-    />
+    <div className="grid grid-cols-2 items-start gap-x-4">
+      <TextField
+        id="bonus"
+        label="Coefficient bonus-malus"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="Ex. 0,85"
+        value={unknown ? "" : auto.bonus}
+        onChange={(event) => set({ bonus: maskBonus(event.target.value) })}
+        error={errors.bonus}
+      />
+      <button
+        type="button"
+        aria-pressed={unknown}
+        onClick={() => set({ bonus: unknown ? "" : BONUS_UNKNOWN })}
+        className={cn(
+          "mt-5 h-13 rounded-2xl border-2 px-4 text-sm font-semibold text-navy outline-none transition-colors focus-visible:ring-3 focus-visible:ring-sun sm:mt-6 sm:text-base",
+          unknown ? "border-violet bg-lavender" : "border-line bg-white hover:border-[#c9b0ee]",
+        )}
+      >
+        Je ne sais pas
+      </button>
+    </div>
   )
 }
 
@@ -264,7 +275,6 @@ function PostalScreen({ funnel }: Props) {
         dispatch({ type: "setProfile", field: "postalCode", value: digitsOnly(event.target.value, 5) })
       }
       error={state.errors.postalCode}
-      className="max-w-64"
     />
   )
 }

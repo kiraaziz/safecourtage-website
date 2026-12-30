@@ -66,6 +66,8 @@ export const LICENSE_SENIORITIES = [
 
 export const BONUS_MIN = 0.5
 export const BONUS_MAX = 3.5
+/** Sent instead of a coefficient when the visitor ticks "Je ne sais pas". */
+export const BONUS_UNKNOWN = "inconnu"
 
 /** Typing mask: "085" → "0,85"; one digit, a comma, two decimals. */
 export function maskBonus(value: string): string {
@@ -77,13 +79,15 @@ export function maskBonus(value: string): string {
 
 /** A coefficient as written in France: "0.5" or "0,5" → "0,50". */
 export function bonusText(coefficient: string): string {
+  if (coefficient === BONUS_UNKNOWN) return "Je ne sais pas"
   const value = Number(coefficient.replace(",", "."))
   return Number.isFinite(value) ? value.toFixed(2).replace(".", ",") : coefficient
 }
 
-/** Pricing band of a coefficient. */
-export type BonusBand = "bonus-max" | "intermediaire" | "sans-bonus" | "malus"
+/** Pricing band of a coefficient; "inconnu" when the visitor does not know it. */
+export type BonusBand = "bonus-max" | "intermediaire" | "sans-bonus" | "malus" | "inconnu"
 export function bonusBand(coefficient: string): BonusBand {
+  if (coefficient === BONUS_UNKNOWN) return "inconnu"
   const value = Number(coefficient.replace(",", "."))
   if (value <= BONUS_MIN) return "bonus-max"
   if (value < 1) return "intermediaire"
@@ -205,14 +209,23 @@ export const autoDriverSchema = z
 
 /** Questions 5 and 6: bonus-malus and current insurance. */
 export const autoHistorySchema = z.object({
-  /** Sent as "0.85": two decimals, dot separator. */
+  /** Sent as "0.85" (two decimals, dot separator), or "inconnu". */
   bonus: z
     .string()
     .trim()
-    .transform((value) => value.replace(",", "."))
-    .pipe(z.string().regex(/^\d(\.\d{1,2})?$/, "Saisissez votre coefficient (ex. 0,85)"))
-    .transform((value) => Number(value).toFixed(2))
-    .refine((value) => Number(value) >= BONUS_MIN && Number(value) <= BONUS_MAX, "Le coefficient va de 0,50 à 3,50"),
+    .transform((value, ctx) => {
+      if (value === BONUS_UNKNOWN) return value
+      const coefficient = value.replace(",", ".")
+      if (!/^\d(\.\d{1,2})?$/.test(coefficient)) {
+        ctx.addIssue({ code: "custom", message: "Saisissez votre coefficient (ex. 0,85) ou « Je ne sais pas »" })
+        return z.NEVER
+      }
+      if (Number(coefficient) < BONUS_MIN || Number(coefficient) > BONUS_MAX) {
+        ctx.addIssue({ code: "custom", message: "Le coefficient va de 0,50 à 3,50" })
+        return z.NEVER
+      }
+      return Number(coefficient).toFixed(2)
+    }),
   insured: z.enum(values(INSURED), { message: "Choisissez une réponse" }),
 })
 
