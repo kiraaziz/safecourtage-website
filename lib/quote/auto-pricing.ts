@@ -2,7 +2,7 @@
  * Fast car tarificateur: a rule-based, configurable price for the three car formulas.
  *
  *   P = B × Cd × Cv × Cu × Cf
- *   Cd = C(licence seniority) × C(bonus-malus) × C(insured today)   — driver
+ *   Cd = C(age) × C(licence seniority) × C(bonus-malus) × C(insured today)   — driver
  *   Cv = C(vehicle type)                                             — vehicle
  *   Cu = usage coefficient (not asked: neutral)                      — usage
  *   Cf = C(formula)                                                  — cover
@@ -21,6 +21,18 @@ export const AUTO_PRICING = {
   /** Annual base price, in euros. */
   basePrice: 420,
   driver: {
+    /**
+     * By age band, from the youngest: each band applies up to its `maxAge` included. Young and
+     * very old drivers cost more; 30 to 64 is the reference.
+     */
+    age: [
+      { maxAge: 20, coefficient: 1.3 },
+      { maxAge: 24, coefficient: 1.15 },
+      { maxAge: 29, coefficient: 1.05 },
+      { maxAge: 64, coefficient: 1 },
+      { maxAge: 74, coefficient: 1.05 },
+      { maxAge: 99, coefficient: 1.2 },
+    ],
     /** Under 3 years: the young-driver surcharge; 3 years and more: none. */
     licenseSeniority: { "moins-3": 1.35, "3-plus": 1 } satisfies Record<LicenseSeniority, number>,
     /** By coefficient: 0,50 → 0.90 · 0,51–0,99 → 0.95 · 1,00 → 1.00 · above 1,00 (malus) → 1.25 · unknown: neutral. */
@@ -54,9 +66,16 @@ export type AutoFormulaPrice = { formula: AutoFormula; annualPrice: number; mont
 
 export type AutoQuote = { breakdown: AutoPriceBreakdown; prices: AutoFormulaPrice[] }
 
+/** Coefficient of the age band the driver falls in (the last band past its end). */
+export function ageCoefficient(age: number): number {
+  const bands = AUTO_PRICING.driver.age
+  return (bands.find((band) => age <= band.maxAge) ?? bands[bands.length - 1])?.coefficient ?? 1
+}
+
 export function priceAutoQuote(auto: AutoDetails): AutoQuote {
   const config = AUTO_PRICING
   const driver =
+    ageCoefficient(Number(auto.age)) *
     config.driver.licenseSeniority[auto.licenseSeniority] * config.driver.bonus[bonusBand(auto.bonus)] * config.driver.insured[auto.insured]
   const vehicle = config.vehicle[auto.category]
   const common = config.basePrice * driver * vehicle * config.usage
