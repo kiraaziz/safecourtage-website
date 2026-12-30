@@ -2,7 +2,7 @@
 
 import { Check, Pencil } from "lucide-react"
 import { useEffect, useRef } from "react"
-import { type AutoForm, isCompleteSivPlate, maskPlate } from "@/lib/quote/auto"
+import { type AutoForm, maskPlate } from "@/lib/quote/auto"
 import { AUTO_SCREENS, type AutoScreen, autoAnswerText } from "../auto-screens"
 import { AUTO_SECTION_ITEMS, type AutoItemId, type AutoQuestionId } from "../questions"
 import { activeAutoItem, type QuoteFunnelApi } from "../use-quote-funnel"
@@ -112,11 +112,11 @@ function AutoQuestion({ item, funnel }: Props) {
 }
 
 /**
- * Question 1: three plain fields, the plate or the make and model. A full current plate moves on by
- * itself; otherwise "Continuer". A brand picked on the ad's landing page fills its field.
+ * Question 1: three plain fields, all required: the plate, the make and the model, then "Continuer".
+ * A brand picked on the ad's landing page fills its field.
  */
 function VehicleScreen({ funnel, item }: Props) {
-  const { auto, errors, set, type } = useAuto(funnel, item)
+  const { auto, errors, set } = useAuto(funnel, item)
   return (
     <div className="max-w-xl space-y-4">
       <TextField
@@ -125,20 +125,12 @@ function VehicleScreen({ funnel, item }: Props) {
         autoComplete="off"
         autoCapitalize="characters"
         placeholder="AB-123-CD"
-        data-autofocus={auto.brand === "" || undefined}
+        data-autofocus
         value={auto.plate}
-        onChange={(event) => {
-          const plate = maskPlate(event.target.value)
-          type({ plate }, isCompleteSivPlate(plate))
-        }}
+        onChange={(event) => set({ plate: maskPlate(event.target.value) })}
         error={errors.plate}
         className="max-w-64"
       />
-      <p className="flex items-center gap-3 text-sm font-semibold text-slate-text" aria-hidden>
-        <span className="h-px flex-1 bg-line" />
-        ou
-        <span className="h-px flex-1 bg-line" />
-      </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField
           id="brand"
@@ -154,7 +146,6 @@ function VehicleScreen({ funnel, item }: Props) {
           label="Modèle"
           autoComplete="off"
           placeholder="Ex. 208"
-          data-autofocus={auto.brand !== "" || undefined}
           value={auto.model}
           onChange={(event) => set({ model: event.target.value.slice(0, 60) })}
           error={errors.model}

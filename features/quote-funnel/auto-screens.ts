@@ -30,7 +30,7 @@ export type AutoScreen = Copy &
 export const AUTO_SECTIONS: Record<AutoQuestionId, { title: string; why: string }> = {
   autoVehicle: {
     title: "Votre véhicule",
-    why: "L'immatriculation suffit à retrouver le véhicule chez les assureurs. Sans elle, la marque et le modèle font l'affaire.",
+    why: "L'immatriculation, la marque et le modèle permettent de retrouver le véhicule exact chez les assureurs.",
   },
   autoDriver: {
     title: "Le conducteur principal",
@@ -47,7 +47,7 @@ export const AUTO_SCREENS: Record<AutoItemId, AutoScreen> = {
     kind: "vehicle",
     summary: "Véhicule",
     title: "Quel véhicule souhaitez-vous assurer ?",
-    why: "L'immatriculation figure en haut de la carte grise (rubrique A).",
+    why: "Tout figure sur la carte grise : immatriculation en rubrique A, marque en D.1, modèle en D.3.",
   },
   autoPostal: {
     kind: "postal",

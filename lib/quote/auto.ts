@@ -1,7 +1,7 @@
 /**
  * Car insurance quote: six questions, enough to price a policy and let an advisor follow up.
  *
- *   1. Le véhicule — its plate, or its make and model.
+ *   1. Le véhicule — its plate, make and model.
  *   2. Code postal (kept in the generic profile).   3. Âge.   4. Ancienneté du permis.
  *   5. Bonus-malus.   6. Assuré actuellement.
  *
@@ -123,12 +123,10 @@ export function maskPlate(value: string): string {
 }
 
 const PLATE = /^(?:[A-Z]{2}-?\d{3}-?[A-Z]{2}|\d{1,4}-?[A-Z]{1,3}-?\d{2,3})$/
-/** A complete current plate (AB-123-CD): nothing more can be typed. */
-export const isCompleteSivPlate = (value: string) => /^[A-Z]{2}-\d{3}-[A-Z]{2}$/.test(value)
 
 /* ── Schemas ───────────────────────────────────────────────────────── */
 
-/** Question 1: the plate, or the make and model. */
+/** Question 1: the plate, make and model, all three. */
 export const autoVehicleSchema = z
   .object({
     plate: z.string().trim().toUpperCase(),
@@ -136,15 +134,10 @@ export const autoVehicleSchema = z
     model: z.string().trim().max(60),
   })
   .superRefine((value, ctx) => {
-    if (value.plate !== "") {
-      if (!PLATE.test(value.plate)) {
-        ctx.addIssue({ code: "custom", path: ["plate"], message: "Immatriculation invalide (ex. AB-123-CD)" })
-      }
-      return
-    }
-    if (value.brand === "" && value.model === "") {
-      ctx.addIssue({ code: "custom", path: ["plate"], message: "Saisissez l'immatriculation, ou la marque et le modèle" })
-      return
+    if (value.plate === "") {
+      ctx.addIssue({ code: "custom", path: ["plate"], message: "Indiquez l'immatriculation" })
+    } else if (!PLATE.test(value.plate)) {
+      ctx.addIssue({ code: "custom", path: ["plate"], message: "Immatriculation invalide (ex. AB-123-CD)" })
     }
     if (value.brand.length < 2) ctx.addIssue({ code: "custom", path: ["brand"], message: "Indiquez la marque" })
     if (value.model === "") ctx.addIssue({ code: "custom", path: ["model"], message: "Indiquez le modèle" })
@@ -226,15 +219,16 @@ export function autoQuoteFields(auto: AutoDetails, coverageKeys: readonly string
   }
 }
 
-/** The vehicle in words: its plate, else its make and model. */
+/** The vehicle in words: "Peugeot 208 · AB-123-CD". */
 export function autoVehicleText(auto: Pick<AutoForm, "plate" | "brand" | "model">): string {
-  return auto.plate !== "" ? auto.plate : `${auto.brand} ${auto.model}`.trim()
+  return [`${auto.brand} ${auto.model}`.trim(), auto.plate].filter(Boolean).join(" · ")
 }
 
 /** Rows of readable answers, for the sales alert and the CRM notes. */
 export function autoSummary(auto: AutoDetails): [string, string][] {
   return [
-    [auto.plate !== "" ? "Immatriculation" : "Véhicule", autoVehicleText(auto)],
+    ["Véhicule", `${auto.brand} ${auto.model}`],
+    ["Immatriculation", auto.plate],
     ["Âge du conducteur", `${auto.age} ans`],
     ["Permis depuis", optionLabel(LICENSE_SENIORITIES, auto.licenseSeniority)],
     ["Bonus-malus", optionLabel(BONUSES, auto.bonus)],
