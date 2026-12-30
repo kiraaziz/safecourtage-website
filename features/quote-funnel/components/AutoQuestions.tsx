@@ -33,10 +33,9 @@ export function AutoSection({ section, funnel }: { section: AutoQuestionId; funn
         const screen = AUTO_SCREENS[item]
         return (
           <section key={item} aria-labelledby={`${item}-title`}>
-            <h3 id={`${item}-title`} className="text-xl leading-tight font-extrabold text-navy sm:text-2xl">
+            <h3 id={`${item}-title`} className="mb-4 text-xl leading-tight font-extrabold text-navy sm:text-2xl">
               {screen.title.replace(/-/g, "‑")}
             </h3>
-            <p className="mt-1 mb-4 text-sm text-slate-text">{screen.why}</p>
             <AutoQuestion item={item} funnel={funnel} />
           </section>
         )
