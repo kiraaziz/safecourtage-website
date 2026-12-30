@@ -233,6 +233,8 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
   const showContinue = isAutoPage || !AUTO_ADVANCE.has(question) || hasAnswer(funnel, question)
   // The real count of screens: every question, plus the contact step that ends the funnel.
   const screenCount = flow.length + 1
+  // The label counts the question steps only: the contact step after them says "Dernière étape".
+  const stepCount = flow.length
   // Car pages: the bar moves with each answered question, not only between pages.
   const progress = isAutoPage
     ? ((state.autoConfirmed.length + 1) / (AUTO_ITEM_IDS.length + 1)) * 100
@@ -250,7 +252,7 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
       <div className="sticky top-14 z-30 border-b border-border bg-white/95 backdrop-blur sm:top-16">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-2.5 sm:px-6">
           <p className="shrink-0 text-xs text-slate-text sm:text-sm">
-            <span className="font-semibold text-navy">Étape {state.index + 1}/{screenCount}</span>
+            <span className="font-semibold text-navy">Étape {state.index + 1}/{stepCount}</span>
             <span className={isAutoPage ? undefined : "hidden sm:inline"}>
               {" "}
               · {isAutoPage ? AUTO_STEPS[step] : STEPS[step - 1]?.label}

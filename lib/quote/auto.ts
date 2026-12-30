@@ -142,11 +142,12 @@ export const autoVehicleSchema = z
       }
       return
     }
-    if (value.brand.length < 2) {
-      ctx.addIssue({ code: "custom", path: ["plate"], message: "Saisissez l'immatriculation ou choisissez la marque" })
-    } else if (value.model === "") {
-      ctx.addIssue({ code: "custom", path: ["model"], message: "Indiquez le modèle" })
+    if (value.brand === "" && value.model === "") {
+      ctx.addIssue({ code: "custom", path: ["plate"], message: "Saisissez l'immatriculation, ou la marque et le modèle" })
+      return
     }
+    if (value.brand.length < 2) ctx.addIssue({ code: "custom", path: ["brand"], message: "Indiquez la marque" })
+    if (value.model === "") ctx.addIssue({ code: "custom", path: ["model"], message: "Indiquez le modèle" })
   })
 
 /** Questions 3 and 4: age and licence seniority. */
