@@ -12,7 +12,7 @@
  * the server recomputation (CRM) agree.
  */
 
-import type { AutoDetails, Bonus, Insured, LicenseSeniority } from "./auto"
+import { type AutoDetails, type BonusBand, bonusBand, type Insured, type LicenseSeniority } from "./auto"
 
 export const AUTO_FORMULAS = ["tiers", "etendu", "tous-risques"] as const
 export type AutoFormula = (typeof AUTO_FORMULAS)[number]
@@ -23,8 +23,8 @@ export const AUTO_PRICING = {
   driver: {
     /** Under 3 years: the young-driver surcharge; 3 years and more: none. */
     licenseSeniority: { "moins-3": 1.35, "3-plus": 1 } satisfies Record<LicenseSeniority, number>,
-    /** Bonus 50 % (CRM 0,50) 0.90 · intermediate bonus 0.95 · no bonus 1.00 · malus 1.25 · unknown: neutral. */
-    bonus: { "bonus-max": 0.9, intermediaire: 0.95, "sans-bonus": 1, malus: 1.25, inconnu: 1 } satisfies Record<Bonus, number>,
+    /** By coefficient: 0,50 → 0.90 · 0,51–0,99 → 0.95 · 1,00 → 1.00 · above 1,00 (malus) → 1.25. */
+    bonus: { "bonus-max": 0.9, intermediaire: 0.95, "sans-bonus": 1, malus: 1.25 } satisfies Record<BonusBand, number>,
     /** Not insured today: 1.10. */
     insured: { oui: 1, non: 1.1 } satisfies Record<Insured, number>,
   },
@@ -49,7 +49,7 @@ export type AutoQuote = { breakdown: AutoPriceBreakdown; prices: AutoFormulaPric
 export function priceAutoQuote(auto: AutoDetails): AutoQuote {
   const config = AUTO_PRICING
   const driver =
-    config.driver.licenseSeniority[auto.licenseSeniority] * config.driver.bonus[auto.bonus] * config.driver.insured[auto.insured]
+    config.driver.licenseSeniority[auto.licenseSeniority] * config.driver.bonus[bonusBand(auto.bonus)] * config.driver.insured[auto.insured]
   const common = config.basePrice * driver * config.vehicle * config.usage
 
   return {

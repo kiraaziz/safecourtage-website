@@ -53,13 +53,34 @@ export const LICENSE_SENIORITIES = [
   { value: "3-plus", label: "3 ans et plus" },
 ] as const satisfies readonly Option[]
 
-export const BONUSES = [
-  { value: "bonus-max", label: "50 %", description: "Bonus maximal (coefficient 0,50)" },
-  { value: "intermediaire", label: "Bonus intermédiaire", description: "Coefficient entre 0,51 et 0,99" },
-  { value: "sans-bonus", label: "Sans bonus", description: "Coefficient 1,00" },
-  { value: "malus", label: "Malus", description: "Coefficient supérieur à 1,00" },
-  { value: "inconnu", label: "Je ne sais pas", description: "Votre conseiller le vérifiera avec vous" },
-] as const satisfies readonly Option[]
+/* ── Bonus-malus: the coefficient typed by the visitor (0,50 to 3,50) ── */
+
+export const BONUS_MIN = 0.5
+export const BONUS_MAX = 3.5
+
+/** Typing mask: "085" → "0,85"; one digit, a comma, two decimals. */
+export function maskBonus(value: string): string {
+  const typed = value.replace(".", ",")
+  const digits = typed.replace(/\D/g, "")
+  if (digits.length <= 1 && !typed.includes(",")) return digits
+  return `${digits.slice(0, 1)},${digits.slice(1, 3)}`
+}
+
+/** A coefficient as written in France: "0.5" or "0,5" → "0,50". */
+export function bonusText(coefficient: string): string {
+  const value = Number(coefficient.replace(",", "."))
+  return Number.isFinite(value) ? value.toFixed(2).replace(".", ",") : coefficient
+}
+
+/** Pricing band of a coefficient. */
+export type BonusBand = "bonus-max" | "intermediaire" | "sans-bonus" | "malus"
+export function bonusBand(coefficient: string): BonusBand {
+  const value = Number(coefficient.replace(",", "."))
+  if (value <= BONUS_MIN) return "bonus-max"
+  if (value < 1) return "intermediaire"
+  if (value === 1) return "sans-bonus"
+  return "malus"
+}
 
 export const INSURED = [
   { value: "oui", label: "Oui" },
@@ -71,7 +92,6 @@ const values = <T extends readonly Option[]>(options: T) =>
   options.map((option) => option.value) as unknown as [Values<T>, ...Values<T>[]]
 
 export type LicenseSeniority = Values<typeof LICENSE_SENIORITIES>
-export type Bonus = Values<typeof BONUSES>
 export type Insured = Values<typeof INSURED>
 
 /** Human label of an option code, for the CRM, emails and the recap. */
@@ -90,7 +110,7 @@ const SIV_GROUPS: readonly PlateGroup[] = [
   { pattern: DIGITS, max: 3 },
   { pattern: LETTERS, max: 2 },
 ]
-/** Plates issued before 2009: 1234-AB-56. */
+/** Plates issued before 2009: 1234 AB 56. */
 const FNI_GROUPS: readonly PlateGroup[] = [
   { pattern: DIGITS, max: 4 },
   { pattern: LETTERS, max: 3 },
@@ -98,12 +118,15 @@ const FNI_GROUPS: readonly PlateGroup[] = [
 ]
 
 /**
- * Formats a plate as it is typed: upper case, dashes added between the letter and digit groups,
- * characters that cannot come next dropped. "ab123cd" → "AB-123-CD", "1234ab56" → "1234-AB-56".
+ * Formats a plate as it is typed: upper case, separators added between the letter and digit groups
+ * (dashes on current plates, spaces on older ones), characters that cannot come next dropped.
+ * "ab123cd" → "AB-123-CD", "1234ab56" → "1234 AB 56".
  */
 export function maskPlate(value: string): string {
   const raw = value.toUpperCase().replace(/[^A-Z0-9]/g, "")
-  const groups = LETTERS.test(raw.charAt(0)) ? SIV_GROUPS : FNI_GROUPS
+  const isSiv = LETTERS.test(raw.charAt(0))
+  const groups = isSiv ? SIV_GROUPS : FNI_GROUPS
+  const separator = isSiv ? "-" : " "
   let out = ""
   let index = 0
   let count = 0
@@ -114,7 +137,7 @@ export function maskPlate(value: string): string {
       out += char
       count += 1
     } else if (next && count > 0 && next.pattern.test(char)) {
-      out += `-${char}`
+      out += `${separator}${char}`
       index += 1
       count = 1
     }
@@ -122,7 +145,7 @@ export function maskPlate(value: string): string {
   return out
 }
 
-const PLATE = /^(?:[A-Z]{2}-?\d{3}-?[A-Z]{2}|\d{1,4}-?[A-Z]{1,3}-?\d{2,3})$/
+const PLATE = /^(?:[A-Z]{2}[- ]?\d{3}[- ]?[A-Z]{2}|\d{1,4}[- ]?[A-Z]{1,3}[- ]?\d{2,3})$/
 
 /* ── Schemas ───────────────────────────────────────────────────────── */
 
@@ -137,7 +160,7 @@ export const autoVehicleSchema = z
     if (value.plate === "") {
       ctx.addIssue({ code: "custom", path: ["plate"], message: "Indiquez l'immatriculation" })
     } else if (!PLATE.test(value.plate)) {
-      ctx.addIssue({ code: "custom", path: ["plate"], message: "Immatriculation invalide (ex. AB-123-CD)" })
+      ctx.addIssue({ code: "custom", path: ["plate"], message: "Immatriculation invalide (ex. AA-123-AA ou 1234 AA 42)" })
     }
     if (value.brand.length < 2) ctx.addIssue({ code: "custom", path: ["brand"], message: "Indiquez la marque" })
     if (value.model === "") ctx.addIssue({ code: "custom", path: ["model"], message: "Indiquez le modèle" })
@@ -162,7 +185,14 @@ export const autoDriverSchema = z
 
 /** Questions 5 and 6: bonus-malus and current insurance. */
 export const autoHistorySchema = z.object({
-  bonus: z.enum(values(BONUSES), { message: "Choisissez une réponse" }),
+  /** Sent as "0.85": two decimals, dot separator. */
+  bonus: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(",", "."))
+    .pipe(z.string().regex(/^\d(\.\d{1,2})?$/, "Saisissez votre coefficient (ex. 0,85)"))
+    .transform((value) => Number(value).toFixed(2))
+    .refine((value) => Number(value) >= BONUS_MIN && Number(value) <= BONUS_MAX, "Le coefficient va de 0,50 à 3,50"),
   insured: z.enum(values(INSURED), { message: "Choisissez une réponse" }),
 })
 
@@ -206,9 +236,9 @@ export function autoQuoteFields(auto: AutoDetails, coverageKeys: readonly string
   const profile =
     auto.licenseSeniority === "moins-3"
       ? "jeune-conducteur"
-      : auto.bonus === "malus"
+      : bonusBand(auto.bonus) === "malus"
         ? "malusse"
-        : auto.bonus === "bonus-max"
+        : bonusBand(auto.bonus) === "bonus-max"
           ? "bonus-max"
           : "experimente"
   return {
@@ -231,7 +261,7 @@ export function autoSummary(auto: AutoDetails): [string, string][] {
     ["Immatriculation", auto.plate],
     ["Âge du conducteur", `${auto.age} ans`],
     ["Permis depuis", optionLabel(LICENSE_SENIORITIES, auto.licenseSeniority)],
-    ["Bonus-malus", optionLabel(BONUSES, auto.bonus)],
+    ["Bonus-malus", bonusText(auto.bonus)],
     ["Assuré actuellement", optionLabel(INSURED, auto.insured)],
   ]
 }

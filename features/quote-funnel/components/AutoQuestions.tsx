@@ -2,7 +2,7 @@
 
 import { Check, Pencil } from "lucide-react"
 import { useEffect, useRef } from "react"
-import { type AutoForm, maskPlate } from "@/lib/quote/auto"
+import { type AutoForm, maskBonus, maskPlate } from "@/lib/quote/auto"
 import { AUTO_SCREENS, type AutoScreen, autoAnswerText } from "../auto-screens"
 import { AUTO_SECTION_ITEMS, type AutoItemId, type AutoQuestionId } from "../questions"
 import { activeAutoItem, type QuoteFunnelApi } from "../use-quote-funnel"
@@ -108,6 +108,8 @@ function AutoQuestion({ item, funnel }: Props) {
       return <ChoiceScreen funnel={funnel} item={item} screen={screen} />
     case "age":
       return <AgeScreen funnel={funnel} item={item} />
+    case "bonus":
+      return <BonusScreen funnel={funnel} item={item} />
     case "postal":
       return <PostalScreen funnel={funnel} item={item} />
   }
@@ -121,18 +123,7 @@ function VehicleScreen({ funnel, item }: Props) {
   const { auto, errors, set } = useAuto(funnel, item)
   return (
     <div className="max-w-xl space-y-4">
-      <TextField
-        id="plate"
-        label="Immatriculation"
-        autoComplete="off"
-        autoCapitalize="characters"
-        placeholder="AB-123-CD"
-        data-autofocus
-        value={auto.plate}
-        onChange={(event) => set({ plate: maskPlate(event.target.value) })}
-        error={errors.plate}
-        className="max-w-64"
-      />
+      <PlateField value={auto.plate} onChange={(plate) => set({ plate })} error={errors.plate} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField
           id="brand"
@@ -157,6 +148,61 @@ function VehicleScreen({ funnel, item }: Props) {
   )
 }
 
+
+/** The twelve stars of the European band, on a circle. */
+const EU_STARS = Array.from({ length: 12 }, (_, index) => {
+  const angle = (index * Math.PI) / 6
+  return { x: 10 + 6.5 * Math.sin(angle), y: 10 - 6.5 * Math.cos(angle) }
+})
+
+/** The plate as on the car: the blue European band with its "F", the label set in the border. */
+function PlateField({ value, onChange, error }: { value: string; onChange: (plate: string) => void; error?: string }) {
+  const describedBy = error ? "plate-error" : "plate-hint"
+  return (
+    <div className="max-w-md">
+      <div className="relative flex h-16 items-stretch rounded-xl border-[1.5px] border-navy/70 bg-white transition focus-within:border-violet focus-within:ring-3 focus-within:ring-violet/20 has-[[aria-invalid=true]]:border-destructive">
+        <label
+          htmlFor="plate"
+          className="absolute -top-2.5 left-14 bg-white px-1.5 text-xs font-medium text-navy sm:text-sm sm:leading-none"
+        >
+          Numéro d'immatriculation
+        </label>
+        <div
+          aria-hidden
+          className="m-1.5 flex w-9 shrink-0 flex-col items-center justify-center gap-1 rounded-md bg-[#003399] text-white"
+        >
+          <svg viewBox="0 0 20 20" className="size-5" role="presentation">
+            {EU_STARS.map((star) => (
+              <circle key={`${star.x}-${star.y}`} cx={star.x} cy={star.y} r="1.1" fill="#ffcc00" />
+            ))}
+          </svg>
+          <span className="text-sm leading-none font-bold">F</span>
+        </div>
+        <input
+          id="plate"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="1234 AA 42 ou AA-123-AA"
+          data-autofocus
+          value={value}
+          onChange={(event) => onChange(maskPlate(event.target.value))}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          aria-required
+          className="min-w-0 flex-1 rounded-r-xl bg-transparent px-3 text-lg tracking-wide text-navy uppercase outline-none placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-text/60"
+        />
+      </div>
+      {error ? (
+        <FieldError id="plate-error" message={error} />
+      ) : (
+        <p id="plate-hint" className="mt-1 text-xs text-slate-text">
+          Requis
+        </p>
+      )}
+    </div>
+  )
+}
 
 function ChoiceScreen({ funnel, item, screen }: Props & { screen: Extract<AutoScreen, { kind: "choice" }> }) {
   const { auto, errors, set, pick } = useAuto(funnel, item)
@@ -203,6 +249,25 @@ function AgeScreen({ funnel, item }: Props) {
       }}
       error={errors.age}
       className="max-w-40"
+    />
+  )
+}
+
+/** The bonus-malus coefficient: "085" is shown as "0,85"; "Continuer" saves it. */
+function BonusScreen({ funnel, item }: Props) {
+  const { auto, errors, set } = useAuto(funnel, item)
+  return (
+    <TextField
+      id="bonus"
+      label="Coefficient bonus-malus"
+      inputMode="decimal"
+      autoComplete="off"
+      placeholder="Ex. 0,85"
+      data-autofocus
+      value={auto.bonus}
+      onChange={(event) => set({ bonus: maskBonus(event.target.value) })}
+      error={errors.bonus}
+      className="max-w-64"
     />
   )
 }

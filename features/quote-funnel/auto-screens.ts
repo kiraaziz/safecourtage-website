@@ -3,7 +3,7 @@
  * Pure data — the funnel hook validates the listed fields, `AutoQuestion` renders the question.
  */
 
-import { type AutoForm, autoVehicleText, BONUSES, INSURED, LICENSE_SENIORITIES, optionLabel } from "@/lib/quote/auto"
+import { type AutoForm, autoVehicleText, bonusText, INSURED, LICENSE_SENIORITIES, optionLabel } from "@/lib/quote/auto"
 import type { AutoItemId, AutoQuestionId } from "./questions"
 
 type Option = { readonly value: string; readonly label: string; readonly description?: string }
@@ -24,6 +24,8 @@ export type AutoScreen = Copy &
     | { kind: "choice"; field: AutoField; options: readonly Option[] }
     | { kind: "age" }
     | { kind: "postal" }
+    /** The bonus-malus coefficient, typed. */
+    | { kind: "bonus" }
   )
 
 /** Title and explanation of each car step page. */
@@ -70,12 +72,10 @@ export const AUTO_SCREENS: Record<AutoItemId, AutoScreen> = {
     why: "Avec moins de 3 ans de permis, vous êtes considéré comme jeune conducteur.",
   },
   autoBonus: {
-    kind: "choice",
-    field: "bonus",
-    options: BONUSES,
+    kind: "bonus",
     summary: "Bonus-malus",
     title: "Quel est votre bonus-malus ?",
-    why: "Il figure sur votre relevé d'information ou votre avis d'échéance.",
+    why: "C'est le coefficient de réduction-majoration indiqué sur votre relevé d'information ou votre avis d'échéance : 0,50 au bonus maximal, 1,00 sans bonus.",
   },
   autoInsured: {
     kind: "choice",
@@ -96,6 +96,8 @@ export function autoScreenFields(screen: AutoScreen): readonly AutoField[] {
       return [screen.field]
     case "age":
       return ["age"]
+    case "bonus":
+      return ["bonus"]
     case "postal":
       return []
   }
@@ -110,6 +112,8 @@ export function autoAnswerText(screen: AutoScreen, auto: AutoForm, postalCode: s
       return optionLabel(screen.options, auto[screen.field])
     case "age":
       return `${auto.age} ans`
+    case "bonus":
+      return bonusText(auto.bonus)
     case "postal":
       return postalCode
   }
