@@ -1,6 +1,7 @@
 "use client"
 
-import { type AutoForm, maskBonus, maskPlate } from "@/lib/quote/auto"
+import { Car, CarFront, Gauge, Gem, type LucideIcon, Luggage, Mountain } from "lucide-react"
+import { type AutoForm, maskBonus, maskPlate, VEHICLE_CATEGORIES, type VehicleCategory } from "@/lib/quote/auto"
 import { AUTO_SCREENS, type AutoScreen } from "../auto-screens"
 import { AUTO_SECTION_ITEMS, type AutoItemId, type AutoQuestionId } from "../questions"
 import type { QuoteFunnelApi } from "../use-quote-funnel"
@@ -48,6 +49,8 @@ export function AutoSection({ section, funnel }: { section: AutoQuestionId; funn
 function AutoQuestion({ item, funnel }: Props & { item: AutoItemId }) {
   const screen = AUTO_SCREENS[item]
   switch (screen.kind) {
+    case "category":
+      return <CategoryScreen funnel={funnel} />
     case "vehicle":
       return <VehicleScreen funnel={funnel} />
     case "choice":
@@ -70,6 +73,11 @@ function VehicleScreen({ funnel }: Props) {
   return (
     <div className="max-w-xl space-y-4">
       <PlateField value={auto.plate} onChange={(plate) => set({ plate })} error={errors.plate} />
+      <p className="flex items-center gap-3 text-sm font-semibold text-slate-text" aria-hidden>
+        <span className="h-px flex-1 bg-line" />
+        ou
+        <span className="h-px flex-1 bg-line" />
+      </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField
           id="brand"
@@ -95,6 +103,43 @@ function VehicleScreen({ funnel }: Props) {
 }
 
 
+const CATEGORY_ICONS: Record<VehicleCategory, LucideIcon> = {
+  "petite-citadine": Car,
+  citadine: CarFront,
+  compacte: Luggage,
+  suv: Mountain,
+  premium: Gem,
+  sportive: Gauge,
+}
+
+/** The vehicle type: big cards, a tap answers and moves on (keyboard arrows only select). */
+function CategoryScreen({ funnel }: Props) {
+  const { state, dispatch, choose } = funnel
+  const { category } = state.auto
+  const error = state.errors.category
+  return (
+    <fieldset aria-describedby={error ? "category-error" : undefined}>
+      <legend className="sr-only">Type de véhicule</legend>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        {VEHICLE_CATEGORIES.map((option) => (
+          <ChoiceCard
+            key={option.value}
+            name="category"
+            value={option.value}
+            checked={category === option.value}
+            onSelect={(value) => dispatch({ type: "setAuto", patch: { category: value } })}
+            onPick={(value) => choose({ type: "setAuto", patch: { category: value } })}
+            label={option.label}
+            description={option.description}
+            icon={CATEGORY_ICONS[option.value]}
+          />
+        ))}
+      </div>
+      <FieldError id="category-error" message={error} />
+    </fieldset>
+  )
+}
+
 /** The twelve stars of the European band, on a circle. */
 const EU_STARS = Array.from({ length: 12 }, (_, index) => {
   const angle = (index * Math.PI) / 6
@@ -104,7 +149,6 @@ const EU_STARS = Array.from({ length: 12 }, (_, index) => {
 
 /** The plate as on the car: the blue European band with its "F", the label set in the border. */
 function PlateField({ value, onChange, error }: { value: string; onChange: (plate: string) => void; error?: string }) {
-  const describedBy = error ? "plate-error" : "plate-hint"
   return (
     <div className="max-w-md">
       <div className="relative flex h-16 items-stretch rounded-xl border-[1.5px] border-navy/70 bg-white transition focus-within:border-violet focus-within:ring-3 focus-within:ring-violet/20 has-[[aria-invalid=true]]:border-destructive">
@@ -135,18 +179,11 @@ function PlateField({ value, onChange, error }: { value: string; onChange: (plat
           value={value}
           onChange={(event) => onChange(maskPlate(event.target.value))}
           aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          aria-required
+          aria-describedby={error ? "plate-error" : undefined}
           className="min-w-0 flex-1 rounded-r-xl bg-transparent px-3 text-lg tracking-wide text-navy uppercase outline-none placeholder:tracking-normal placeholder:normal-case placeholder:text-slate-text/60"
         />
       </div>
-      {error ? (
-        <FieldError id="plate-error" message={error} />
-      ) : (
-        <p id="plate-hint" className="mt-1 text-xs text-slate-text">
-          Requis
-        </p>
-      )}
+      <FieldError id="plate-error" message={error} />
     </div>
   )
 }

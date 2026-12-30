@@ -3,7 +3,7 @@
  *
  *   P = B × Cd × Cv × Cu × Cf
  *   Cd = C(licence seniority) × C(bonus-malus) × C(insured today)   — driver
- *   Cv = vehicle coefficient (not asked: neutral)                    — vehicle
+ *   Cv = C(vehicle type)                                             — vehicle
  *   Cu = usage coefficient (not asked: neutral)                      — usage
  *   Cf = C(formula)                                                  — cover
  *
@@ -12,7 +12,7 @@
  * the server recomputation (CRM) agree.
  */
 
-import { type AutoDetails, type BonusBand, bonusBand, type Insured, type LicenseSeniority } from "./auto"
+import { type AutoDetails, type BonusBand, bonusBand, type Insured, type LicenseSeniority, type VehicleCategory } from "./auto"
 
 export const AUTO_FORMULAS = ["tiers", "etendu", "tous-risques"] as const
 export type AutoFormula = (typeof AUTO_FORMULAS)[number]
@@ -28,8 +28,16 @@ export const AUTO_PRICING = {
     /** Not insured today: 1.10. */
     insured: { oui: 1, non: 1.1 } satisfies Record<Insured, number>,
   },
-  /** Neither the vehicle (power, age, energy) nor its usage is asked: neutral coefficients. */
-  vehicle: 1,
+  /** By vehicle type: small city cars cost less to insure, premium and sports cars more. */
+  vehicle: {
+    "petite-citadine": 0.9,
+    citadine: 1,
+    compacte: 1.1,
+    suv: 1.25,
+    premium: 1.45,
+    sportive: 1.7,
+  } satisfies Record<VehicleCategory, number>,
+  /** Usage is not asked: neutral coefficient. */
   usage: 1,
   formula: { tiers: 1, etendu: 1.25, "tous-risques": 1.55 } satisfies Record<AutoFormula, number>,
 } as const
@@ -50,10 +58,11 @@ export function priceAutoQuote(auto: AutoDetails): AutoQuote {
   const config = AUTO_PRICING
   const driver =
     config.driver.licenseSeniority[auto.licenseSeniority] * config.driver.bonus[bonusBand(auto.bonus)] * config.driver.insured[auto.insured]
-  const common = config.basePrice * driver * config.vehicle * config.usage
+  const vehicle = config.vehicle[auto.category]
+  const common = config.basePrice * driver * vehicle * config.usage
 
   return {
-    breakdown: { driver, vehicle: config.vehicle, usage: config.usage, common },
+    breakdown: { driver, vehicle, usage: config.usage, common },
     prices: AUTO_FORMULAS.map((formula) => {
       const annualPrice = Math.round(common * config.formula[formula])
       return { formula, annualPrice, monthlyPrice: Math.round(annualPrice / 12) }

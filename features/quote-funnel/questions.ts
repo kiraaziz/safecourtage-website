@@ -14,19 +14,19 @@ export const QUESTION_IDS = ["product", "subject", "birth", "situation", "postal
 export type GenericQuestionId = (typeof QUESTION_IDS)[number]
 
 /**
- * Car insurance asks six questions instead of the generic profile ones, on three step pages
- * (vehicle; postal code, age and licence; bonus-malus and current insurance). Each page asks its
- * questions one under the other: an answered question folds into a summary line and the next one
- * appears. Their content lives in `auto-screens.ts`.
+ * Car insurance asks seven questions instead of the generic profile ones, on four step pages
+ * (vehicle type; vehicle; postal code, age and licence; bonus-malus and current insurance). Each
+ * page shows all its questions at once. Their content lives in `auto-screens.ts`.
  */
-export const AUTO_QUESTION_IDS = ["autoVehicle", "autoDriver", "autoHistory"] as const
+export const AUTO_QUESTION_IDS = ["autoCategory", "autoVehicle", "autoDriver", "autoHistory"] as const
 export type AutoQuestionId = (typeof AUTO_QUESTION_IDS)[number]
 
 /** The questions of the car step pages, in order. */
-export const AUTO_ITEM_IDS = ["autoCar", "autoPostal", "autoAge", "autoLicense", "autoBonus", "autoInsured"] as const
+export const AUTO_ITEM_IDS = ["autoType", "autoCar", "autoPostal", "autoAge", "autoLicense", "autoBonus", "autoInsured"] as const
 export type AutoItemId = (typeof AUTO_ITEM_IDS)[number]
 
 export const AUTO_SECTION_ITEMS: Record<AutoQuestionId, readonly AutoItemId[]> = {
+  autoCategory: ["autoType"],
   autoVehicle: ["autoCar"],
   autoDriver: ["autoPostal", "autoAge", "autoLicense"],
   autoHistory: ["autoBonus", "autoInsured"],
@@ -44,13 +44,19 @@ export const QUESTION_STEP: Record<QuestionId, StepNumber> = {
   situation: 2,
   postal: 2,
   needs: 3,
+  autoCategory: 1,
   autoVehicle: 1,
   autoDriver: 2,
   autoHistory: 3,
 }
 
-/** Progress labels of the car flow. */
-export const AUTO_STEPS: Record<StepNumber, string> = { 1: "Véhicule", 2: "Conducteur", 3: "Assurance" }
+/** Progress labels of the car step pages. */
+export const AUTO_STEPS: Record<AutoQuestionId, string> = {
+  autoCategory: "Type de véhicule",
+  autoVehicle: "Véhicule",
+  autoDriver: "Conducteur",
+  autoHistory: "Assurance",
+}
 
 /** Fields whose errors belong to the question; `"all"` keeps every error of its schema. */
 export const QUESTION_FIELDS: Record<GenericQuestionId, readonly string[] | "all"> = {

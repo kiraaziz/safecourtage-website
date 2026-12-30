@@ -16,7 +16,9 @@ type Copy = {
 
 export type AutoScreen = Copy &
   (
-    /** The plate, or the make and model. */
+    /** Big cards with an icon: one tap answers and moves on to the next page. */
+    | { kind: "category" }
+    /** The plate, make and model. */
     | { kind: "vehicle" }
     /** One tap answers and moves on. */
     | { kind: "choice"; field: AutoField; options: readonly Option[] }
@@ -28,6 +30,10 @@ export type AutoScreen = Copy &
 
 /** Title and explanation of each car step page. */
 export const AUTO_SECTIONS: Record<AutoQuestionId, { title: string; why: string }> = {
+  autoCategory: {
+    title: "Votre type de véhicule",
+    why: "Le type de véhicule pèse sur le prix : une citadine coûte moins cher à assurer qu'un SUV ou une sportive.",
+  },
   autoVehicle: {
     title: "Votre véhicule",
     why: "L'immatriculation, la marque et le modèle permettent de retrouver le véhicule exact chez les assureurs.",
@@ -43,10 +49,15 @@ export const AUTO_SECTIONS: Record<AutoQuestionId, { title: string; why: string 
 }
 
 export const AUTO_SCREENS: Record<AutoItemId, AutoScreen> = {
+  autoType: {
+    kind: "category",
+    title: "Quel type de véhicule souhaitez-vous assurer ?",
+    why: "Le type de véhicule pèse sur le prix : une citadine coûte moins cher à assurer qu'un SUV ou une sportive.",
+  },
   autoCar: {
     kind: "vehicle",
-    title: "Quel véhicule souhaitez-vous assurer ?",
-    why: "Tout figure sur la carte grise : immatriculation en rubrique A, marque en D.1, modèle en D.3.",
+    title: "Quel est votre véhicule ?",
+    why: "L'immatriculation suffit à retrouver le véhicule ; sans elle, la marque et le modèle font l'affaire. Tout figure sur la carte grise (rubriques A, D.1 et D.3).",
   },
   autoPostal: {
     kind: "postal",
@@ -82,6 +93,8 @@ export const AUTO_SCREENS: Record<AutoItemId, AutoScreen> = {
 /** Fields a screen answers, checked before moving on. */
 export function autoScreenFields(screen: AutoScreen): readonly AutoField[] {
   switch (screen.kind) {
+    case "category":
+      return ["category"]
     case "vehicle":
       return ["plate", "brand", "model"]
     case "choice":

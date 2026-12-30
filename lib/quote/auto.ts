@@ -48,6 +48,15 @@ export const POPULAR_MODELS: Partial<Record<(typeof AUTO_BRANDS)[number], readon
   Opel: ["Corsa", "Mokka", "Astra", "Crossland", "Grandland", "Zafira", "Meriva", "Adam"],
 }
 
+export const VEHICLE_CATEGORIES = [
+  { value: "petite-citadine", label: "Petite citadine", description: "Twingo, C1, Aygo…" },
+  { value: "citadine", label: "Citadine standard", description: "Clio, 208, Polo…" },
+  { value: "compacte", label: "Compacte", description: "308, Golf, Mégane…" },
+  { value: "suv", label: "SUV", description: "3008, Tiguan, Duster…" },
+  { value: "premium", label: "Premium", description: "Série 3, Classe A, A4…" },
+  { value: "sportive", label: "Sportive", description: "GTI, coupé, cabriolet…" },
+] as const satisfies readonly Option[]
+
 export const LICENSE_SENIORITIES = [
   { value: "moins-3", label: "Moins de 3 ans", description: "Jeune conducteur" },
   { value: "3-plus", label: "3 ans et plus" },
@@ -91,6 +100,7 @@ type Values<T extends readonly Option[]> = T[number]["value"]
 const values = <T extends readonly Option[]>(options: T) =>
   options.map((option) => option.value) as unknown as [Values<T>, ...Values<T>[]]
 
+export type VehicleCategory = Values<typeof VEHICLE_CATEGORIES>
 export type LicenseSeniority = Values<typeof LICENSE_SENIORITIES>
 export type Insured = Values<typeof INSURED>
 
@@ -149,7 +159,12 @@ const PLATE = /^(?:[A-Z]{2}[- ]?\d{3}[- ]?[A-Z]{2}|\d{1,4}[- ]?[A-Z]{1,3}[- ]?\d
 
 /* ── Schemas ───────────────────────────────────────────────────────── */
 
-/** Question 1: the plate, make and model, all three. */
+/** First question: the type of vehicle. */
+export const autoCategorySchema = z.object({
+  category: z.enum(values(VEHICLE_CATEGORIES), { message: "Choisissez un type de véhicule" }),
+})
+
+/** Question 1: the plate, or else the make and model. */
 export const autoVehicleSchema = z
   .object({
     plate: z.string().trim().toUpperCase(),
@@ -157,10 +172,15 @@ export const autoVehicleSchema = z
     model: z.string().trim().max(60),
   })
   .superRefine((value, ctx) => {
-    if (value.plate === "") {
-      ctx.addIssue({ code: "custom", path: ["plate"], message: "Indiquez l'immatriculation" })
-    } else if (!PLATE.test(value.plate)) {
-      ctx.addIssue({ code: "custom", path: ["plate"], message: "Immatriculation invalide (ex. AA-123-AA ou 1234 AA 42)" })
+    if (value.plate !== "") {
+      if (!PLATE.test(value.plate)) {
+        ctx.addIssue({ code: "custom", path: ["plate"], message: "Immatriculation invalide (ex. AA-123-AA ou 1234 AA 42)" })
+      }
+      return
+    }
+    if (value.brand === "" && value.model === "") {
+      ctx.addIssue({ code: "custom", path: ["plate"], message: "Saisissez l'immatriculation, ou la marque et le modèle" })
+      return
     }
     if (value.brand.length < 2) ctx.addIssue({ code: "custom", path: ["brand"], message: "Indiquez la marque" })
     if (value.model === "") ctx.addIssue({ code: "custom", path: ["model"], message: "Indiquez le modèle" })
@@ -199,6 +219,7 @@ export const autoHistorySchema = z.object({
 /** Everything the extranet needs, as sent to the API and the CRM. */
 export const autoDetailsSchema = z
   .object({
+    ...autoCategorySchema.shape,
     plate: z.string().trim().toUpperCase(),
     brand: z.string().trim().max(40),
     model: z.string().trim().max(60),
@@ -220,6 +241,7 @@ export type AutoDetails = z.infer<typeof autoDetailsSchema>
 export type AutoForm = { [K in keyof AutoDetails]-?: string }
 
 export const EMPTY_AUTO_FORM: AutoForm = {
+  category: "",
   plate: "",
   brand: "",
   model: "",
@@ -256,7 +278,8 @@ export function autoVehicleText(auto: Pick<AutoForm, "plate" | "brand" | "model"
 
 /** Rows of readable answers, for the sales alert and the CRM notes. */
 export function autoSummary(auto: AutoDetails): [string, string][] {
-  return [
+  const rows: [string, string][] = [
+    ["Type de véhicule", optionLabel(VEHICLE_CATEGORIES, auto.category)],
     ["Véhicule", `${auto.brand} ${auto.model}`],
     ["Immatriculation", auto.plate],
     ["Âge du conducteur", `${auto.age} ans`],
@@ -264,4 +287,5 @@ export function autoSummary(auto: AutoDetails): [string, string][] {
     ["Bonus-malus", bonusText(auto.bonus)],
     ["Assuré actuellement", optionLabel(INSURED, auto.insured)],
   ]
+  return rows.filter(([, value]) => value.trim() !== "")
 }

@@ -234,7 +234,10 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
   const isAutoPage = isAutoQuestion(question)
   const copy = questionCopy(question, product, needsSpouse)
   const isBusy = state.submission.status === "submitting"
-  const showContinue = isAutoPage || !AUTO_ADVANCE.has(question) || hasAnswer(funnel, question)
+  // Card questions move on by a tap; "Continuer" shows only once one is picked.
+  const showContinue = isAutoQuestion(question)
+    ? question !== "autoCategory" || state.auto.category !== ""
+    : !AUTO_ADVANCE.has(question) || hasAnswer(funnel, question)
   // The real count of screens: every question, plus the contact step that ends the funnel.
   const screenCount = flow.length + 1
   // The label counts the question steps only: the contact step after them says "Dernière étape".
@@ -256,7 +259,7 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
             <span className="font-semibold text-navy">Étape {state.index + 1}/{stepCount}</span>
             <span className={isAutoPage ? undefined : "hidden sm:inline"}>
               {" "}
-              · {isAutoPage ? AUTO_STEPS[step] : STEPS[step - 1]?.label}
+              · {isAutoQuestion(question) ? AUTO_STEPS[question] : STEPS[step - 1]?.label}
             </span>
           </p>
           <div

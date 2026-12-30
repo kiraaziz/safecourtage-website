@@ -6,6 +6,7 @@ import type { OfferId } from "@/lib/fake-comparator"
 import type { FunnelEntry } from "@/lib/journey"
 import {
   type AutoForm,
+  autoCategorySchema,
   autoDetailsSchema,
   autoDriverSchema,
   autoHistorySchema,
@@ -297,7 +298,7 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
 }
 
 /** Every car rule; a screen keeps only the errors of the fields it asks. */
-const AUTO_SCHEMAS: readonly z.ZodType[] = [autoVehicleSchema, autoDriverSchema, autoHistorySchema]
+const AUTO_SCHEMAS: readonly z.ZodType[] = [autoCategorySchema, autoVehicleSchema, autoDriverSchema, autoHistorySchema]
 
 function validateAutoItem(state: FunnelState, item: AutoItemId): Record<string, string> {
   const screen = AUTO_SCREENS[item]
