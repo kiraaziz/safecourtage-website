@@ -14,10 +14,15 @@ export const QUESTION_IDS = ["product", "subject", "birth", "situation", "postal
 export type GenericQuestionId = (typeof QUESTION_IDS)[number]
 
 /**
- * Car insurance asks what an insurer extranet needs instead of the generic profile questions,
- * one question per screen (10 required answers, then optional details). Their content lives in `auto-screens.ts`.
+ * Car insurance asks what an insurer extranet needs instead of the generic profile questions, on three
+ * step pages (vehicle, driver, usage). Each page asks its questions one under the other: an answered
+ * question folds into a summary line and the next one appears. Their content lives in `auto-screens.ts`.
  */
-export const AUTO_QUESTION_IDS = [
+export const AUTO_QUESTION_IDS = ["autoVehicle", "autoDriver", "autoUsage"] as const
+export type AutoQuestionId = (typeof AUTO_QUESTION_IDS)[number]
+
+/** The questions of the car step pages, in order. */
+export const AUTO_ITEM_IDS = [
   "autoBrand",
   "autoModel",
   "autoEnergy",
@@ -31,7 +36,13 @@ export const AUTO_QUESTION_IDS = [
   "autoPostal",
   "autoExtras",
 ] as const
-export type AutoQuestionId = (typeof AUTO_QUESTION_IDS)[number]
+export type AutoItemId = (typeof AUTO_ITEM_IDS)[number]
+
+export const AUTO_SECTION_ITEMS: Record<AutoQuestionId, readonly AutoItemId[]> = {
+  autoVehicle: ["autoBrand", "autoModel", "autoEnergy", "autoYear", "autoPower"],
+  autoDriver: ["autoBirth", "autoLicense", "autoCrm", "autoInsurance"],
+  autoUsage: ["autoUsage", "autoPostal", "autoExtras"],
+}
 
 export type QuestionId = GenericQuestionId | AutoQuestionId
 
@@ -45,18 +56,9 @@ export const QUESTION_STEP: Record<QuestionId, StepNumber> = {
   situation: 2,
   postal: 2,
   needs: 3,
-  autoBrand: 1,
-  autoModel: 1,
-  autoEnergy: 1,
-  autoYear: 1,
-  autoPower: 1,
-  autoBirth: 2,
-  autoLicense: 2,
-  autoCrm: 2,
-  autoInsurance: 2,
+  autoVehicle: 1,
+  autoDriver: 2,
   autoUsage: 3,
-  autoPostal: 3,
-  autoExtras: 3,
 }
 
 /** Progress labels of the car flow. */
@@ -92,11 +94,9 @@ export function questionFlow(skip: {
   subject: boolean
   birth?: boolean
   auto?: boolean
-  autoBrand?: boolean
 }): readonly QuestionId[] {
   if (skip.auto) {
-    const autoFlow = AUTO_QUESTION_IDS.filter((id) => !(id === "autoBrand" && skip.autoBrand))
-    return skip.product ? autoFlow : ["product", ...autoFlow]
+    return skip.product ? AUTO_QUESTION_IDS : ["product", ...AUTO_QUESTION_IDS]
   }
   return QUESTION_IDS.filter(
     (id) =>

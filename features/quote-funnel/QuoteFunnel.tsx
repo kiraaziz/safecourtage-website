@@ -4,10 +4,9 @@ import { AnimatePresence, motion } from "framer-motion"
 import { ArrowLeft, ArrowRight, CircleHelp, Loader2, Sparkles } from "lucide-react"
 import { type FormEvent, type ReactNode, type RefObject, useEffect, useRef } from "react"
 import type { FunnelEntry } from "@/lib/journey"
-import type { AutoForm } from "@/lib/quote/auto"
 import type { ProductConfig } from "@/lib/quote/products"
-import { AUTO_SCREENS, autoScreenTitle, autoShowsContinue } from "./auto-screens"
-import { AutoQuestion } from "./components/AutoQuestions"
+import { AUTO_SECTIONS } from "./auto-screens"
+import { AutoSection } from "./components/AutoQuestions"
 import { ContactStep } from "./components/ContactStep"
 import { FunnelDoneStep } from "./components/FunnelDoneStep"
 import { FunnelOffersStep } from "./components/FunnelOffersStep"
@@ -20,16 +19,21 @@ import {
   SituationQuestion,
   SubjectQuestion,
 } from "./components/Questions"
-import { AUTO_ADVANCE, AUTO_STEPS, type GenericQuestionId, isAutoQuestion, type QuestionId, STEPS } from "./questions"
+import {
+  AUTO_ADVANCE,
+  AUTO_ITEM_IDS,
+  AUTO_STEPS,
+  type GenericQuestionId,
+  isAutoQuestion,
+  type QuestionId,
+  STEPS,
+} from "./questions"
 import { type FunnelPreset, type QuoteFunnelApi, useQuoteFunnel } from "./use-quote-funnel"
 
 type QuestionCopy = { title: string; why: string }
 
-function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse: boolean, auto: AutoForm): QuestionCopy {
-  if (isAutoQuestion(question)) {
-    const screen = AUTO_SCREENS[question]
-    return { title: autoScreenTitle(screen, auto), why: screen.why }
-  }
+function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse: boolean): QuestionCopy {
+  if (isAutoQuestion(question)) return AUTO_SECTIONS[question]
   const isHealth = product.type === "sante"
   switch (question) {
     case "product":
@@ -70,7 +74,7 @@ function questionCopy(question: QuestionId, product: ProductConfig, needsSpouse:
 }
 
 function QuestionBody({ question, funnel }: { question: QuestionId; funnel: QuoteFunnelApi }): ReactNode {
-  if (isAutoQuestion(question)) return <AutoQuestion question={question} funnel={funnel} />
+  if (isAutoQuestion(question)) return <AutoSection section={question} funnel={funnel} />
   switch (question) {
     case "product":
       return <ProductQuestion funnel={funnel} />
@@ -223,14 +227,16 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
     field?.scrollIntoView({ block: "center", behavior: "smooth" })
   }, [firstError, errorCount])
 
-  const copy = questionCopy(question, product, needsSpouse, state.auto)
+  const copy = questionCopy(question, product, needsSpouse)
+  const isAutoPage = isAutoQuestion(question)
   const isBusy = state.submission.status === "submitting"
-  const showContinue = isAutoQuestion(question)
-    ? autoShowsContinue(AUTO_SCREENS[question], state.auto)
-    : !AUTO_ADVANCE.has(question) || hasAnswer(funnel, question)
+  const showContinue = isAutoPage || !AUTO_ADVANCE.has(question) || hasAnswer(funnel, question)
   // The real count of screens: every question, plus the contact step that ends the funnel.
   const screenCount = flow.length + 1
-  const progress = ((state.index + 1) / screenCount) * 100
+  // Car pages: the bar moves with each answered question, not only between pages.
+  const progress = isAutoPage
+    ? ((state.autoConfirmed.length + 1) / (AUTO_ITEM_IDS.length + 1)) * 100
+    : ((state.index + 1) / screenCount) * 100
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -245,9 +251,9 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-2.5 sm:px-6">
           <p className="shrink-0 text-xs text-slate-text sm:text-sm">
             <span className="font-semibold text-navy">Étape {state.index + 1}/{screenCount}</span>
-            <span className="hidden sm:inline">
+            <span className={isAutoPage ? undefined : "hidden sm:inline"}>
               {" "}
-              · {state.insuranceType === "auto" && question !== "product" ? AUTO_STEPS[step] : STEPS[step - 1]?.label}
+              · {isAutoPage ? AUTO_STEPS[step] : STEPS[step - 1]?.label}
             </span>
           </p>
           <div
@@ -321,13 +327,17 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
               </CtaButton>
             )}
 
-            <div className="mt-8 max-w-xl">
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-violet">
-                <CircleHelp className="size-4" aria-hidden />
-                Pourquoi cette question ?
-              </p>
-              <p className="mt-1 text-sm text-slate-text">{copy.why}</p>
-            </div>
+            {isAutoPage ? (
+              <p className="mt-6 max-w-xl text-sm text-slate-text">{copy.why}</p>
+            ) : (
+              <div className="mt-8 max-w-xl">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-violet">
+                  <CircleHelp className="size-4" aria-hidden />
+                  Pourquoi cette question ?
+                </p>
+                <p className="mt-1 text-sm text-slate-text">{copy.why}</p>
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
       </form>
