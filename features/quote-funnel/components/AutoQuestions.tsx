@@ -1,29 +1,39 @@
 "use client"
 
 import { cn } from "cn"
+import { ChevronDown } from "lucide-react"
+import { useState } from "react"
 import {
   AUTO_BRANDS,
   type AutoForm,
+  DRIVER_COUNTS,
+  MILEAGES,
+  maskCrm,
   maskDate,
   maskPlate,
+  PARKINGS,
   POPULAR_MODELS,
   TOP_BRANDS,
 } from "@/lib/quote/auto"
 import { AUTO_SCREENS, type AutoField, type AutoScreen } from "../auto-screens"
 import type { AutoQuestionId } from "../questions"
 import type { QuoteFunnelApi } from "../use-quote-funnel"
-import { ChoiceCard, FieldError, OPTION_ICONS, TextField } from "./primitives"
+import { ChoiceCard, FieldError, TextField } from "./primitives"
 
 type Props = { funnel: QuoteFunnelApi }
+type Option = { readonly value: string; readonly label: string; readonly description?: string }
 
 const digitsOnly = (value: string, max: number) => value.replace(/\D/g, "").slice(0, max)
 
 const FORMATS = {
-  year: { mask: (value: string) => digitsOnly(value, 4), inputMode: "numeric" },
-  plate: { mask: maskPlate, inputMode: "text" },
-  date: { mask: (value: string) => maskDate(value, true), inputMode: "numeric" },
-  month: { mask: (value: string) => maskDate(value, false), inputMode: "numeric" },
+  year: (value: string) => digitsOnly(value, 4),
+  date: (value: string) => maskDate(value, true),
+  month: (value: string) => maskDate(value, false),
+  power: (value: string) => digitsOnly(value, 2),
+  crm: maskCrm,
 } as const
+
+const asOptions = (values: readonly string[]): Option[] => values.map((value) => ({ value, label: value }))
 
 function useAuto(funnel: QuoteFunnelApi) {
   const { state, dispatch, choose } = funnel
@@ -48,14 +58,16 @@ export function AutoQuestion({ question, funnel }: Props & { question: AutoQuest
       return <ChoiceScreen funnel={funnel} screen={screen} />
     case "text":
       return <TextScreen funnel={funnel} screen={screen} />
+    case "pickOrType":
+      return <PickOrTypeScreen funnel={funnel} screen={screen} />
     case "postal":
       return <PostalScreen funnel={funnel} />
-    case "secondaryDates":
-      return <SecondaryDatesScreen funnel={funnel} />
+    case "extras":
+      return <ExtrasScreen funnel={funnel} />
   }
 }
 
-/** Tap cards plus a free-text field for anything not listed. */
+/** Tap cards for the usual answers plus a free-text field for anything else. */
 function PickOrType({
   name,
   legend,
@@ -63,25 +75,31 @@ function PickOrType({
   value,
   onPick,
   onType,
+  mask = (typed) => typed.slice(0, 60),
+  inputMode,
   inputLabel,
   placeholder,
+  hint,
   error,
   listId,
   suggestions,
 }: {
   name: AutoField
   legend: string
-  options: readonly string[]
+  options: readonly Option[]
   value: string
   onPick: (value: string) => void
   onType: (value: string) => void
+  mask?: (value: string) => string
+  inputMode?: "numeric" | "decimal" | "text"
   inputLabel: string
   placeholder: string
+  hint?: string
   error: string | undefined
   listId?: string
   suggestions?: readonly string[]
 }) {
-  const typed = options.includes(value) ? "" : value
+  const typed = options.some((option) => option.value === value) ? "" : value
   return (
     <div className="space-y-5">
       {options.length > 0 && (
@@ -90,14 +108,16 @@ function PickOrType({
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
             {options.map((option) => (
               <ChoiceCard
-                key={option}
+                key={option.value}
                 size="sm"
                 name={name}
-                value={option}
-                checked={value === option}
+                value={option.value}
+                checked={value === option.value}
                 onSelect={onType}
                 onPick={onPick}
-                label={option}
+                label={option.label}
+                description={option.description}
+                describeOnMobile
               />
             ))}
           </div>
@@ -108,13 +128,15 @@ function PickOrType({
           id={name}
           label={inputLabel}
           list={listId}
+          inputMode={inputMode}
           autoComplete="off"
           placeholder={placeholder}
           data-autofocus={options.length === 0 || undefined}
           value={typed}
-          onChange={(event) => onType(event.target.value.slice(0, 60))}
+          onChange={(event) => onType(mask(event.target.value))}
           error={error}
         />
+        {hint && <p className="mt-2 text-sm text-slate-text">{hint}</p>}
         {listId && suggestions && (
           <datalist id={listId}>
             {suggestions.map((suggestion) => (
@@ -134,9 +156,9 @@ function BrandScreen({ funnel }: Props) {
     <PickOrType
       name="brand"
       legend="Marque du véhicule"
-      options={brands}
+      options={asOptions(brands)}
       value={auto.brand}
-      // A new brand makes the model typed for the previous one meaningless.
+      // A new brand makes the model chosen for the previous one meaningless.
       onPick={(brand) => pick(brand === auto.brand ? { brand } : { brand, model: "" })}
       onType={(brand) => set({ brand, model: "" })}
       inputLabel="Autre marque"
@@ -155,7 +177,7 @@ function ModelScreen({ funnel }: Props) {
     <PickOrType
       name="model"
       legend={`Modèle ${auto.brand}`}
-      options={models}
+      options={asOptions(models)}
       value={auto.model}
       onPick={(model) => pick({ model })}
       onType={(model) => set({ model })}
@@ -166,37 +188,46 @@ function ModelScreen({ funnel }: Props) {
   )
 }
 
+function PickOrTypeScreen({ funnel, screen }: Props & { screen: Extract<AutoScreen, { kind: "pickOrType" }> }) {
+  const { auto, errors, set, pick } = useAuto(funnel)
+  const { field } = screen
+  return (
+    <PickOrType
+      name={field}
+      legend={screen.inputLabel}
+      options={screen.options}
+      value={auto[field]}
+      onPick={(value) => pick({ [field]: value })}
+      onType={(value) => set({ [field]: value })}
+      mask={FORMATS[screen.format]}
+      inputMode="numeric"
+      inputLabel={screen.inputLabel}
+      placeholder={screen.placeholder}
+      hint={screen.hint}
+      error={errors[field]}
+    />
+  )
+}
+
 function ChoiceScreen({ funnel, screen }: Props & { screen: Extract<AutoScreen, { kind: "choice" }> }) {
   const { auto, errors, set, pick } = useAuto(funnel)
-  const { field, options, cards } = screen
-  const patchFor = (value: string): Partial<AutoForm> => {
-    const patch: Partial<AutoForm> = { [field]: value }
-    if (value === "non") for (const cleared of screen.clearOnNo ?? []) patch[cleared] = ""
-    return patch
-  }
-  const twoOptions = options.length === 2
+  const { field, options } = screen
   return (
     <fieldset aria-describedby={errors[field] ? `${field}-error` : undefined}>
       <legend className="sr-only">{typeof screen.title === "string" ? screen.title : field}</legend>
-      <div
-        className={cn(
-          "grid gap-2.5 sm:gap-3",
-          cards ? "grid-cols-1 sm:grid-cols-3" : twoOptions ? "max-w-md grid-cols-2" : "grid-cols-1 sm:grid-cols-2",
-        )}
-      >
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
         {options.map((option) => (
           <ChoiceCard
             key={option.value}
-            size={cards ? "lg" : "sm"}
+            size="sm"
             name={field}
             value={option.value}
             checked={auto[field] === option.value}
-            onSelect={(value) => set(patchFor(value))}
-            onPick={(value) => pick(patchFor(value))}
+            onSelect={(value) => set({ [field]: value })}
+            onPick={(value) => pick({ [field]: value })}
             label={option.label}
             description={option.description}
             describeOnMobile
-            icon={cards ? OPTION_ICONS.shield : undefined}
           />
         ))}
       </div>
@@ -207,23 +238,19 @@ function ChoiceScreen({ funnel, screen }: Props & { screen: Extract<AutoScreen, 
 
 function TextScreen({ funnel, screen }: Props & { screen: Extract<AutoScreen, { kind: "text" }> }) {
   const { auto, errors, set } = useAuto(funnel)
-  const format = FORMATS[screen.format]
   return (
-    <div className="max-w-sm">
-      <TextField
-        id={screen.field}
-        label={screen.label}
-        inputMode={format.inputMode}
-        autoComplete={screen.format === "date" ? "bday" : "off"}
-        autoCapitalize={screen.format === "plate" ? "characters" : undefined}
-        placeholder={screen.placeholder}
-        data-autofocus
-        value={auto[screen.field]}
-        onChange={(event) => set({ [screen.field]: format.mask(event.target.value) })}
-        error={errors[screen.field]}
-      />
-      {screen.hint && <p className="mt-2 text-sm text-slate-text">{screen.hint}</p>}
-    </div>
+    <TextField
+      id={screen.field}
+      label={screen.label}
+      inputMode="numeric"
+      autoComplete={screen.format === "date" ? "bday" : "off"}
+      placeholder={screen.placeholder}
+      data-autofocus
+      value={auto[screen.field]}
+      onChange={(event) => set({ [screen.field]: FORMATS[screen.format](event.target.value) })}
+      error={errors[screen.field]}
+      className="max-w-sm"
+    />
   )
 }
 
@@ -247,29 +274,110 @@ function PostalScreen({ funnel }: Props) {
   )
 }
 
-function SecondaryDatesScreen({ funnel }: Props) {
-  const { auto, errors, set } = useAuto(funnel)
+/** Optional single choice as small pills; picking the selected one again clears it. */
+function Pills({
+  name,
+  legend,
+  options,
+  value,
+  onChange,
+}: {
+  name: AutoField
+  legend: string
+  options: readonly Option[]
+  value: string
+  onChange: (value: string) => void
+}) {
   return (
-    <div className="grid max-w-xl grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4">
-      <TextField
-        id="secondaryBirthDate"
-        label="Sa date de naissance"
-        inputMode="numeric"
-        placeholder="JJ/MM/AAAA"
-        data-autofocus
-        value={auto.secondaryBirthDate}
-        onChange={(event) => set({ secondaryBirthDate: maskDate(event.target.value, true) })}
-        error={errors.secondaryBirthDate}
-      />
-      <TextField
-        id="secondaryLicenseDate"
-        label="Son permis B obtenu en"
-        inputMode="numeric"
-        placeholder="MM/AAAA"
-        value={auto.secondaryLicenseDate}
-        onChange={(event) => set({ secondaryLicenseDate: maskDate(event.target.value, false) })}
-        error={errors.secondaryLicenseDate}
-      />
+    <fieldset>
+      <legend className="mb-2 text-sm font-semibold text-navy">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => {
+          const checked = value === option.value
+          return (
+            <label
+              key={option.value}
+              className={cn(
+                "cursor-pointer rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold transition-colors has-focus-visible:ring-3 has-focus-visible:ring-violet/30",
+                checked ? "border-violet bg-lavender text-violet" : "border-line bg-white text-navy hover:border-[#c9b0ee]",
+              )}
+            >
+              <input
+                type="checkbox"
+                name={name}
+                value={option.value}
+                checked={checked}
+                onChange={() => onChange(checked ? "" : option.value)}
+                className="sr-only"
+              />
+              {option.label}
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}
+
+const EXTRA_FIELDS = ["plate", "mileage", "parking", "driverCount", "startDate"] as const
+
+function ExtrasScreen({ funnel }: Props) {
+  const { auto, errors, set } = useAuto(funnel)
+  const filledOrInvalid = EXTRA_FIELDS.some((field) => auto[field] !== "" || errors[field])
+  const [open, setOpen] = useState(filledOrInvalid)
+  const expanded = open || filledOrInvalid
+
+  return (
+    <div className="max-w-xl">
+      <p className="text-slate-text">Cliquez sur « Continuer » pour voir vos 3 formules.</p>
+      <div className="mt-5 rounded-2xl border border-line bg-white">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="auto-extras"
+          onClick={() => setOpen(!expanded)}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left font-semibold text-navy focus-visible:ring-3 focus-visible:ring-violet/30 focus-visible:outline-none"
+        >
+          <span>
+            Informations complémentaires <span className="font-normal text-slate-text">(facultatif)</span>
+          </span>
+          <ChevronDown className={cn("size-5 shrink-0 text-violet transition-transform", expanded && "rotate-180")} aria-hidden />
+        </button>
+        {expanded && (
+          <div id="auto-extras" className="space-y-5 border-t border-line px-4 pt-4 pb-5">
+            <TextField
+              id="plate"
+              label="Immatriculation"
+              autoComplete="off"
+              autoCapitalize="characters"
+              placeholder="AB-123-CD"
+              value={auto.plate}
+              onChange={(event) => set({ plate: maskPlate(event.target.value) })}
+              error={errors.plate}
+              className="max-w-64"
+            />
+            <Pills name="mileage" legend="Kilométrage annuel" options={MILEAGES} value={auto.mileage} onChange={(mileage) => set({ mileage })} />
+            <Pills name="parking" legend="Stationnement la nuit" options={PARKINGS} value={auto.parking} onChange={(parking) => set({ parking })} />
+            <Pills
+              name="driverCount"
+              legend="Nombre de conducteurs"
+              options={DRIVER_COUNTS}
+              value={auto.driverCount}
+              onChange={(driverCount) => set({ driverCount })}
+            />
+            <TextField
+              id="startDate"
+              label="Date d'effet souhaitée"
+              inputMode="numeric"
+              placeholder="JJ/MM/AAAA"
+              value={auto.startDate}
+              onChange={(event) => set({ startDate: maskDate(event.target.value, true) })}
+              error={errors.startDate}
+              className="max-w-64"
+            />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

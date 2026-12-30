@@ -1,7 +1,7 @@
 "use client"
 
 import { cn } from "cn"
-import { Check, Loader2, Mail, Phone, PhoneCall, Sparkles } from "lucide-react"
+import { Check, Loader2, Mail, Minus, Phone, PhoneCall, Sparkles } from "lucide-react"
 import { formatMonthlyPrice, type SimulatedOffer } from "@/lib/fake-comparator"
 import type { CoverageLevel } from "@/lib/quote/products"
 
@@ -46,22 +46,35 @@ export function OfferCard({ offer, pending, disabled, onChoose, phoneHref, onCal
         <span className="text-2xl font-extrabold tracking-tight text-navy">{formatMonthlyPrice(offer.monthlyPrice)}</span>
         <span className="text-xs font-medium text-slate-text">/mois*</span>
       </p>
+      {offer.annualPrice !== undefined && (
+        <p className="text-xs text-slate-text">soit {formatMonthlyPrice(offer.annualPrice)} / an</p>
+      )}
 
       <ul className="mt-3 space-y-1.5">
-        {offer.coverage.map((item) => (
-          <li key={item.key}>
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="flex items-center gap-1.5 text-navy">
-                <Check className="size-3.5 shrink-0 text-success" aria-hidden />
+        {offer.coverage.map((item) =>
+          item.included === false ? (
+            <li key={item.key} className="flex items-center justify-between gap-2 pb-1.5 text-xs text-slate-text">
+              <span className="flex items-center gap-1.5">
+                <Minus className="size-3.5 shrink-0" aria-hidden />
                 {item.label}
               </span>
-              <span className="font-bold text-success">{item.display}</span>
-            </div>
-            <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-success/10" aria-hidden>
-              <div className={cn("h-full rounded-full bg-success", LEVEL_FILL[item.level])} />
-            </div>
-          </li>
-        ))}
+              <span>{item.display}</span>
+            </li>
+          ) : (
+            <li key={item.key}>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="flex items-center gap-1.5 text-navy">
+                  <Check className="size-3.5 shrink-0 text-success" aria-hidden />
+                  {item.label}
+                </span>
+                <span className="font-bold text-success">{item.display}</span>
+              </div>
+              <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-success/10" aria-hidden>
+                <div className={cn("h-full rounded-full bg-success", LEVEL_FILL[item.level])} />
+              </div>
+            </li>
+          ),
+        )}
       </ul>
 
       <ul className="mt-3 mb-3 space-y-1 border-t border-border pt-2.5">

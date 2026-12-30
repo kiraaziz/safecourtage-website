@@ -100,6 +100,8 @@ export function buildCrmPayload(
     postalCode: lead.postalCode,
     coverageNeeds: quoteRequest.coverageNeeds,
     referenceYear: now.getFullYear(),
+    auto: quoteRequest.auto,
+    today: now,
   })
   const selectedPlan = selectedPlanId ? (offers.find((offer) => offer.id === selectedPlanId) ?? null) : null
 

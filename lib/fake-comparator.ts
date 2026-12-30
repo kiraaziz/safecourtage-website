@@ -12,6 +12,8 @@
  * `features/quote-funnel` and `server/crm`.
  */
 
+import type { AutoDetails } from "@/lib/quote/auto"
+import { type AutoFormula, priceAutoQuote } from "@/lib/quote/auto-pricing"
 import {
   COVERAGE_LEVEL_LABELS,
   COVERAGE_LEVELS,
@@ -35,6 +37,10 @@ export type ComparatorInput = {
   coverageNeeds: Record<string, CoverageLevel>
   /** Year used to compute ages — injected to keep the function pure. */
   referenceYear: number
+  /** Car quotes: the tarificateur answers. The three offers are then priced by `priceAutoQuote`. */
+  auto?: AutoDetails
+  /** Day used by the car tarificateur (licence seniority, vehicle age). Defaults to now. */
+  today?: Date
 }
 
 export type OfferCoverage = {
@@ -42,8 +48,10 @@ export type OfferCoverage = {
   label: string
   level: CoverageLevel
   levelLabel: string
-  /** Human-readable guarantee, e.g. "150%" for santé or "Étendu" for auto. */
+  /** Human-readable guarantee, e.g. "150%" for santé or "Incluse" for auto. */
   display: string
+  /** `false` when the formula does not cover it (car third-party cover has no theft guarantee). */
+  included?: boolean
 }
 
 export type SimulatedOffer = {
@@ -51,6 +59,8 @@ export type SimulatedOffer = {
   name: string
   tagline: string
   monthlyPrice: number
+  /** Car quotes: the yearly premium the monthly price comes from. */
+  annualPrice?: number
   recommended: boolean
   coverage: OfferCoverage[]
   highlights: string[]
@@ -197,7 +207,82 @@ function coverageFactor(desiredLevels: readonly CoverageLevel[]): number {
 /** Price add-ons per tier: essentielle +0, equilibre +20, integrale +40. */
 const TIER_ADDON: Record<OfferId, number> = { essentielle: 0, equilibre: 20, integrale: 40 }
 
+const covered = (key: string, label: string, display: string, level: CoverageLevel = "max"): OfferCoverage => ({
+  key,
+  label,
+  level,
+  levelLabel: display,
+  display,
+})
+const notCovered = (key: string, label: string, display: string): OfferCoverage => ({
+  key,
+  label,
+  level: "eco",
+  levelLabel: display,
+  display,
+  included: false,
+})
+
+/** Car formulas: the three tiers are the third-party, extended and all-risk covers. */
+const AUTO_TIERS: Record<OfferId, { formula: AutoFormula; name: string; tagline: string; coverage: OfferCoverage[] }> = {
+  essentielle: {
+    formula: "tiers",
+    name: "Au tiers",
+    tagline: "L'essentiel obligatoire, au meilleur prix",
+    coverage: [
+      covered("responsabiliteCivile", "Responsabilité civile", "Incluse"),
+      notCovered("volIncendie", "Vol & incendie", "Non inclus"),
+      notCovered("brisDeGlace", "Bris de glace", "Non inclus"),
+      covered("assistance", "Assistance", "Panne 50 km", "moyen"),
+      notCovered("dommages", "Dommages tous accidents", "Non inclus"),
+    ],
+  },
+  equilibre: {
+    formula: "etendu",
+    name: "Tiers étendu",
+    tagline: "Vol, incendie et bris de glace en plus",
+    coverage: [
+      covered("responsabiliteCivile", "Responsabilité civile", "Incluse"),
+      covered("volIncendie", "Vol & incendie", "Inclus"),
+      covered("brisDeGlace", "Bris de glace", "Inclus"),
+      covered("assistance", "Assistance", "0 km"),
+      notCovered("dommages", "Dommages tous accidents", "Non inclus"),
+    ],
+  },
+  integrale: {
+    formula: "tous-risques",
+    name: "Tous risques",
+    tagline: "Votre voiture couverte, même responsable",
+    coverage: [
+      covered("responsabiliteCivile", "Responsabilité civile", "Incluse"),
+      covered("volIncendie", "Vol & incendie", "Inclus"),
+      covered("brisDeGlace", "Bris de glace", "Inclus"),
+      covered("assistance", "Assistance", "0 km"),
+      covered("dommages", "Dommages tous accidents", "Inclus"),
+    ],
+  },
+}
+
 export const simulateOffers: Comparator = (input) => {
+  const offers = simulateGenericOffers(input)
+  if (input.insuranceType !== "auto" || !input.auto) return offers
+  const { prices } = priceAutoQuote(input.auto, input.today)
+  return offers.map((offer) => {
+    const tier = AUTO_TIERS[offer.id]
+    const price = prices.find((item) => item.formula === tier.formula)
+    if (!price) return offer
+    return {
+      ...offer,
+      name: tier.name,
+      tagline: tier.tagline,
+      coverage: tier.coverage,
+      monthlyPrice: price.monthlyPrice,
+      annualPrice: price.annualPrice,
+    }
+  })
+}
+
+function simulateGenericOffers(input: ComparatorInput): SimulatedOffer[] {
   const product = PRODUCTS[input.insuranceType]
 
   const allAges = [
@@ -254,6 +339,13 @@ export const simulateOffers: Comparator = (input) => {
   })
 }
 
+/** "44 €" for whole euros (car tarificateur), "34,70 €" otherwise. */
 export function formatMonthlyPrice(value: number): string {
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(value)
+  const digits = Number.isInteger(value) ? 0 : 2
+  return new Intl.NumberFormat("fr-FR", {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value)
 }

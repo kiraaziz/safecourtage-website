@@ -4,6 +4,7 @@ import { cn } from "cn"
 import { ArrowLeft, CheckCircle2, Loader2, Mail, PhoneCall } from "lucide-react"
 import { type FormEvent, useMemo, useState } from "react"
 import { formatMonthlyPrice, type OfferId, type SimulatedOffer, simulateOffers } from "@/lib/fake-comparator"
+import { autoDetailsSchema } from "@/lib/quote/auto"
 import { CALLBACK_SLOTS, type CallbackSlot } from "@/lib/quote/schema"
 import { SITE } from "@/lib/site"
 import type { QuoteFunnelApi } from "../use-quote-funnel"
@@ -23,6 +24,13 @@ export function FunnelOffersStep({ funnel }: { funnel: QuoteFunnelApi }) {
   // simulator produces a sensible base price without crashing on 0.
   const birthYear = profile.birthYear ? Number(profile.birthYear) : referenceYear - 40
 
+  // Car quotes: the tarificateur answers price the three formulas.
+  const auto = useMemo(() => {
+    if (insuranceType !== "auto") return undefined
+    const parsed = autoDetailsSchema.safeParse(state.auto)
+    return parsed.success ? parsed.data : undefined
+  }, [insuranceType, state.auto])
+
   const offers = useMemo(
     () =>
       simulateOffers({
@@ -35,8 +43,9 @@ export function FunnelOffersStep({ funnel }: { funnel: QuoteFunnelApi }) {
         postalCode: profile.postalCode,
         coverageNeeds,
         referenceYear,
+        auto,
       }),
-    [insuranceType, beneficiaries, birthYear, profile.spouseBirthYear, profile.regimeSocial, profile.postalCode, coverageNeeds, needsSpouse, needsChildren, childrenBirthYears, referenceYear],
+    [auto, insuranceType, beneficiaries, birthYear, profile.spouseBirthYear, profile.regimeSocial, profile.postalCode, coverageNeeds, needsSpouse, needsChildren, childrenBirthYears, referenceYear],
   )
 
   const chosen = request ? offers.find((offer) => offer.id === request.offerId) : undefined
@@ -65,7 +74,12 @@ export function FunnelOffersStep({ funnel }: { funnel: QuoteFunnelApi }) {
       </div>
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-        <h2 className="text-2xl font-extrabold sm:text-3xl">Vos 3 formules simulées</h2>
+        <div>
+          {insuranceType === "auto" && (
+            <p className="mb-1 text-xs font-bold tracking-wide text-violet uppercase">Simulation automobile · Prix fictifs</p>
+          )}
+          <h2 className="text-2xl font-extrabold sm:text-3xl">Vos 3 formules simulées</h2>
+        </div>
         <SimulationNotice className="text-xs" />
       </div>
 

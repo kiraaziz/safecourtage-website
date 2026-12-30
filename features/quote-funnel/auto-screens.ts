@@ -3,20 +3,7 @@
  * Pure data — the funnel hook validates the listed fields, `AutoQuestion` renders the screen.
  */
 
-import {
-  type AutoForm,
-  BONUSES,
-  CLAIMS,
-  ENERGIES,
-  FINANCINGS,
-  FORMULAS,
-  INSURED_HISTORY,
-  MILEAGES,
-  PARKINGS,
-  TERMINATIONS,
-  USAGES,
-  YES_NO,
-} from "@/lib/quote/auto"
+import { type AutoForm, COMMON_CRMS, COMMON_POWERS, ENERGIES, INSURANCE_STATUSES, USAGES } from "@/lib/quote/auto"
 import type { AutoQuestionId } from "./questions"
 
 type Option = { readonly value: string; readonly label: string; readonly description?: string }
@@ -31,18 +18,22 @@ export type AutoScreen = Copy &
   (
     | { kind: "brand" }
     | { kind: "model" }
-    /** One tap answers and moves on. `clearOnNo`: fields emptied when "non" is picked. */
-    | { kind: "choice"; field: AutoField; options: readonly Option[]; cards?: boolean; clearOnNo?: readonly AutoField[] }
+    /** One tap answers and moves on. */
+    | { kind: "choice"; field: AutoField; options: readonly Option[] }
+    | { kind: "text"; field: AutoField; format: "year" | "date" | "month"; label: string; placeholder: string }
+    /** One-tap shortcuts for the usual values, or any value typed. */
     | {
-        kind: "text"
+        kind: "pickOrType"
         field: AutoField
-        format: "year" | "plate" | "date" | "month"
-        label: string
+        options: readonly Option[]
+        format: "power" | "crm"
+        inputLabel: string
         placeholder: string
         hint?: string
       }
     | { kind: "postal" }
-    | { kind: "secondaryDates" }
+    /** "Informations complémentaires": optional, folded until opened. */
+    | { kind: "extras" }
   )
 
 export const AUTO_SCREENS: Record<AutoQuestionId, AutoScreen> = {
@@ -70,50 +61,18 @@ export const AUTO_SCREENS: Record<AutoQuestionId, AutoScreen> = {
     label: "Année de 1re mise en circulation",
     placeholder: "Ex. 2019",
     title: "De quelle année est-elle ?",
-    why: "L'année figure en rubrique B de la carte grise. L'âge du véhicule compte, surtout en tous risques.",
+    why: "L'année figure en rubrique B de la carte grise. L'âge du véhicule compte dans le tarif.",
   },
-  autoPlate: {
-    kind: "text",
-    field: "plate",
-    format: "plate",
-    label: "Immatriculation (facultatif)",
-    placeholder: "AB-123-CD",
-    hint: "Pas sous la main ? Laissez vide et continuez.",
-    title: "Quelle est sa plaque ?",
-    why: "Avec la plaque, votre conseiller retrouve la version exacte du véhicule chez l'assureur.",
-  },
-  autoFinancing: {
-    kind: "choice",
-    field: "financing",
-    options: FINANCINGS,
-    title: "Comment l'avez-vous financée ?",
-    why: "Un véhicule à crédit ou en location (LOA / LLD) doit souvent être assuré tous risques.",
-  },
-  autoUsage: {
-    kind: "choice",
-    field: "usage",
-    options: USAGES,
-    title: "À quoi vous sert-elle ?",
-    why: "Les trajets domicile–travail ou professionnels augmentent le temps passé sur la route.",
-  },
-  autoMileage: {
-    kind: "choice",
-    field: "mileage",
-    options: MILEAGES,
-    title: "Combien de km par an ?",
-    why: "Plus un véhicule roule, plus le risque d'accident est élevé. Une estimation suffit.",
-  },
-  autoParking: {
-    kind: "choice",
-    field: "parking",
-    options: PARKINGS,
-    title: "Où dort-elle la nuit ?",
-    why: "Le lieu de stationnement la nuit joue sur le risque de vol et de dégradation.",
-  },
-  autoPostal: {
-    kind: "postal",
-    title: "Dans quelle commune ?",
-    why: "Le code postal du lieu de stationnement : le risque de vol et d'accident varie selon la zone.",
+  autoPower: {
+    kind: "pickOrType",
+    field: "fiscalPower",
+    options: COMMON_POWERS,
+    format: "power",
+    inputLabel: "Autre puissance (CV)",
+    placeholder: "Ex. 9",
+    hint: "Rubrique P.6 de la carte grise.",
+    title: "Quelle est sa puissance fiscale ?",
+    why: "Plus un véhicule est puissant, plus il coûte cher à assurer.",
   },
   autoBirth: {
     kind: "text",
@@ -133,60 +92,40 @@ export const AUTO_SCREENS: Record<AutoQuestionId, AutoScreen> = {
     title: "Depuis quand avez-vous le permis ?",
     why: "L'ancienneté du permis est demandée par tous les assureurs. Le mois et l'année suffisent.",
   },
-  autoBonus: {
-    kind: "choice",
-    field: "bonus",
-    options: BONUSES,
+  autoCrm: {
+    kind: "pickOrType",
+    field: "crm",
+    options: COMMON_CRMS,
+    format: "crm",
+    inputLabel: "Autre coefficient",
+    placeholder: "Ex. 0,76",
+    hint: "Il figure sur votre relevé d'information ou votre avis d'échéance.",
     title: "Quel est votre bonus-malus ?",
-    why: "Il figure sur votre relevé d'information ou votre avis d'échéance. Pas sûr ? « Je ne sais pas » convient.",
+    why: "Le coefficient de réduction-majoration (CRM) récompense les années sans accident responsable.",
   },
-  autoInsured: {
+  autoInsurance: {
     kind: "choice",
-    field: "insuredHistory",
-    options: INSURED_HISTORY,
-    title: "Assuré ces 3 dernières années ?",
-    why: "Les assureurs regardent votre historique d'assurance auto sur 36 mois.",
+    field: "insuranceStatus",
+    options: INSURANCE_STATUSES,
+    title: "Êtes-vous assuré aujourd'hui ?",
+    why: "Votre situation d'assurance actuelle oriente vers les assureurs qui acceptent votre profil.",
   },
-  autoClaims: {
+  autoUsage: {
     kind: "choice",
-    field: "claims",
-    options: CLAIMS,
-    title: "Combien de sinistres en 3 ans ?",
-    why: "Responsables ou non. Des réponses exactes évitent un tarif modifié ensuite.",
+    field: "usage",
+    options: USAGES,
+    title: "À quoi vous sert-elle ?",
+    why: "Les trajets domicile–travail ou professionnels augmentent le temps passé sur la route.",
   },
-  autoTermination: {
-    kind: "choice",
-    field: "termination",
-    options: TERMINATIONS,
-    title: "Un assureur vous a-t-il résilié ?",
-    why: "Sur les 3 dernières années. Une résiliation oriente vers des assureurs qui acceptent ce profil.",
+  autoPostal: {
+    kind: "postal",
+    title: "Où est-elle garée ?",
+    why: "Le code postal du lieu de stationnement : le risque de vol et d'accident varie selon la zone.",
   },
-  autoLicenseIssue: {
-    kind: "choice",
-    field: "licenseIssue",
-    options: YES_NO,
-    title: "Un retrait de permis en 5 ans ?",
-    why: "Suspension ou annulation de permis : les assureurs le demandent pour proposer le bon contrat.",
-  },
-  autoSecondary: {
-    kind: "choice",
-    field: "secondaryDriver",
-    options: YES_NO,
-    clearOnNo: ["secondaryBirthDate", "secondaryLicenseDate"],
-    title: "Un autre conducteur régulier ?",
-    why: "Le déclarer le couvre en cas d'accident, et son profil peut changer le tarif.",
-  },
-  autoSecondaryDates: {
-    kind: "secondaryDates",
-    title: "Le conducteur secondaire",
-    why: "Son âge et l'ancienneté de son permis comptent aussi dans le tarif.",
-  },
-  autoFormula: {
-    kind: "choice",
-    field: "formula",
-    options: FORMULAS,
-    title: "Quelle formule souhaitez-vous ?",
-    why: "Vous pourrez encore ajuster les garanties et la franchise avec votre conseiller.",
+  autoExtras: {
+    kind: "extras",
+    title: "Vos offres sont presque prêtes",
+    why: "Ces précisions sont facultatives : elles aident votre conseiller à confirmer le tarif plus vite.",
   },
 }
 
@@ -199,9 +138,10 @@ export function autoScreenFields(screen: AutoScreen): readonly AutoField[] {
       return ["model"]
     case "choice":
     case "text":
+    case "pickOrType":
       return [screen.field]
-    case "secondaryDates":
-      return ["secondaryBirthDate", "secondaryLicenseDate"]
+    case "extras":
+      return ["plate", "mileage", "parking", "driverCount", "startDate"]
     case "postal":
       return []
   }

@@ -8,10 +8,8 @@ import {
   type AutoForm,
   autoDetailsSchema,
   autoDriverSchema,
-  autoFormulaSchema,
-  autoHistorySchema,
+  autoExtrasSchema,
   autoQuoteFields,
-  autoSecondarySchema,
   autoUsageSchema,
   autoVehicleSchema,
   EMPTY_AUTO_FORM,
@@ -295,14 +293,7 @@ export function validateQuestion(state: FunnelState, question: QuestionId): Reco
 }
 
 /** Every car rule; a screen keeps only the errors of the fields it asks. */
-const AUTO_SCHEMAS: readonly z.ZodType[] = [
-  autoVehicleSchema,
-  autoUsageSchema,
-  autoDriverSchema,
-  autoHistorySchema,
-  autoSecondarySchema,
-  autoFormulaSchema,
-]
+const AUTO_SCHEMAS: readonly z.ZodType[] = [autoVehicleSchema, autoDriverSchema, autoUsageSchema, autoExtrasSchema]
 
 function validateAutoQuestion(state: FunnelState, question: AutoQuestionId): Record<string, string> {
   const screen = AUTO_SCREENS[question]
@@ -372,7 +363,6 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
   const skipSubject = preset.beneficiaries !== undefined
   const skipBirth = SKIP_BIRTH_TYPES.has(state.insuranceType)
   const isAuto = state.insuranceType === "auto"
-  const hasSecondaryDriver = state.auto.secondaryDriver === "oui"
   const flow = useMemo(
     () =>
       questionFlow({
@@ -381,9 +371,8 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
         birth: skipBirth,
         auto: isAuto,
         autoBrand: preset.autoBrand !== undefined,
-        secondaryDriver: hasSecondaryDriver,
       }),
-    [skipProduct, skipSubject, skipBirth, isAuto, preset.autoBrand, hasSecondaryDriver],
+    [skipProduct, skipSubject, skipBirth, isAuto, preset.autoBrand],
   )
   const product = PRODUCTS[state.insuranceType]
   const needsSpouse = requiresSpouse(state.insuranceType, state.beneficiaries)
@@ -417,15 +406,13 @@ export function useQuoteFunnel(preset: FunnelPreset, entry: FunnelEntry = "site"
 
   /**
    * Apply a single-choice answer, then move on (the choice is valid by construction).
-   * On the last question the contact step comes next. Answering "oui" to a second driver
-   * adds its dates screen, which then is the next one.
+   * On the last question the contact step comes next.
    */
   const choose = useCallback(
     (action: Action) => {
       dispatch(action)
       clearTimer()
-      const addsScreen = action.type === "setAuto" && action.patch.secondaryDriver === "oui"
-      const target: Action = isLast && !addsScreen ? { type: "goToContact" } : { type: "goTo", index: state.index + 1 }
+      const target: Action = isLast ? { type: "goToContact" } : { type: "goTo", index: state.index + 1 }
       timer.current = setTimeout(() => dispatch(target), AUTO_ADVANCE_DELAY_MS)
     },
     [state.index, isLast, clearTimer],

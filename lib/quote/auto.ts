@@ -1,10 +1,11 @@
 /**
- * Car insurance quote: the minimum an insurer extranet (tarificateur) needs to price a policy.
- * Pure data + rules, shared by the funnel (per-question validation) and the API (trust boundary).
+ * Car insurance quote ("tarificateur rapide"): 10 required answers, enough to price a policy,
+ * plus optional details that help the advisor. Pure data + rules, shared by the funnel
+ * (per-question validation) and the API (trust boundary).
  *
- * Vehicle: make, model, fuel, first registration year (plate optional: extranets look it up),
- * financing, use, mileage, overnight parking. Driver: birth date, licence date, bonus-malus,
- * insurance history and claims over 36 months, secondary driver. Then the cover wanted.
+ * Driver: birth date, licence date, bonus-malus coefficient (CRM), insurance situation.
+ * Vehicle: make, model, first registration year, fiscal power (CV), energy. Usage.
+ * Optional: plate, yearly mileage, overnight parking, number of drivers, desired start date.
  */
 
 import { z } from "zod"
@@ -52,27 +53,40 @@ export const ENERGIES = [
   { value: "diesel", label: "Diesel" },
   { value: "hybride", label: "Hybride" },
   { value: "electrique", label: "Électrique" },
-  { value: "gpl", label: "GPL / Éthanol" },
 ] as const satisfies readonly Option[]
 
-export const FINANCINGS = [
-  { value: "comptant", label: "Comptant" },
-  { value: "credit", label: "Crédit" },
-  { value: "loa-lld", label: "LOA / LLD (location)" },
+/** Most common fiscal powers, as one-tap cards; any other value is typed. */
+export const COMMON_POWERS = [
+  { value: "4", label: "4 CV" },
+  { value: "5", label: "5 CV" },
+  { value: "6", label: "6 CV" },
+  { value: "7", label: "7 CV" },
+] as const satisfies readonly Option[]
+
+/** Shortcuts for the bonus-malus coefficient; any other value is typed. */
+export const COMMON_CRMS = [
+  { value: "0,50", label: "0,50", description: "Bonus maximal" },
+  { value: "1,00", label: "1,00", description: "Nouveau conducteur" },
+] as const satisfies readonly Option[]
+
+export const INSURANCE_STATUSES = [
+  { value: "assure", label: "Assuré actuellement" },
+  { value: "non-assure", label: "Non assuré actuellement" },
+  { value: "premier-contrat", label: "Premier contrat" },
 ] as const satisfies readonly Option[]
 
 export const USAGES = [
-  { value: "prive", label: "Privé uniquement", description: "Loisirs, courses, vacances" },
+  { value: "prive", label: "Privé", description: "Loisirs, courses, vacances" },
   { value: "prive-trajet", label: "Privé + trajet travail", description: "Domicile – travail inclus" },
   { value: "professionnel", label: "Professionnel", description: "Déplacements pour votre métier" },
 ] as const satisfies readonly Option[]
 
 export const MILEAGES = [
-  { value: "0-5000", label: "Moins de 5 000 km" },
-  { value: "5000-10000", label: "5 000 à 10 000 km" },
-  { value: "10000-15000", label: "10 000 à 15 000 km" },
-  { value: "15000-20000", label: "15 000 à 20 000 km" },
-  { value: "20000+", label: "Plus de 20 000 km" },
+  { value: "0-5000", label: "< 5 000 km" },
+  { value: "5000-10000", label: "5 à 10 000 km" },
+  { value: "10000-15000", label: "10 à 15 000 km" },
+  { value: "15000-20000", label: "15 à 20 000 km" },
+  { value: "20000+", label: "> 20 000 km" },
 ] as const satisfies readonly Option[]
 
 export const PARKINGS = [
@@ -81,52 +95,19 @@ export const PARKINGS = [
   { value: "rue", label: "Dans la rue" },
 ] as const satisfies readonly Option[]
 
-export const BONUSES = [
-  { value: "050", label: "0,50 (bonus maximal)" },
-  { value: "051-075", label: "Entre 0,51 et 0,75" },
-  { value: "076-099", label: "Entre 0,76 et 0,99" },
-  { value: "100", label: "1,00 (sans bonus)" },
-  { value: "malus", label: "Plus de 1,00 (malus)" },
-  { value: "inconnu", label: "Je ne sais pas" },
-] as const satisfies readonly Option[]
-
-export const INSURED_HISTORY = [
-  { value: "36", label: "Oui, sans interruption" },
-  { value: "12-35", label: "Oui, en partie" },
-  { value: "0-11", label: "Moins d'un an" },
-  { value: "jamais", label: "Jamais assuré" },
-] as const satisfies readonly Option[]
-
-export const CLAIMS = [
-  { value: "0", label: "Aucun" },
-  { value: "1", label: "1" },
-  { value: "2", label: "2" },
+export const DRIVER_COUNTS = [
+  { value: "1", label: "1 conducteur" },
+  { value: "2", label: "2 conducteurs" },
   { value: "3+", label: "3 ou plus" },
-] as const satisfies readonly Option[]
-
-export const TERMINATIONS = [
-  { value: "non", label: "Non" },
-  { value: "non-paiement", label: "Oui, pour non-paiement" },
-  { value: "sinistres", label: "Oui, pour sinistres" },
-  { value: "autre", label: "Oui, pour un autre motif" },
-] as const satisfies readonly Option[]
-
-export const YES_NO = [
-  { value: "non", label: "Non" },
-  { value: "oui", label: "Oui" },
-] as const satisfies readonly Option[]
-
-export const FORMULAS = [
-  { value: "tiers", label: "Au tiers", description: "Responsabilité civile, défense, assistance" },
-  { value: "intermediaire", label: "Tiers +", description: "Tiers + vol, incendie, bris de glace" },
-  { value: "tous-risques", label: "Tous risques", description: "Vos propres dommages, même responsable" },
 ] as const satisfies readonly Option[]
 
 type Values<T extends readonly Option[]> = T[number]["value"]
 const values = <T extends readonly Option[]>(options: T) =>
   options.map((option) => option.value) as unknown as [Values<T>, ...Values<T>[]]
 
-export type Formula = Values<typeof FORMULAS>
+export type Energy = Values<typeof ENERGIES>
+export type InsuranceStatus = Values<typeof INSURANCE_STATUSES>
+export type Usage = Values<typeof USAGES>
 
 /** Human label of an option code, for the CRM, emails and the recap. */
 export function optionLabel(options: readonly Option[], value: string): string {
@@ -155,13 +136,34 @@ export function parseFrenchDate(value: string): Date | null {
   return date.getFullYear() === year && date.getMonth() === mon - 1 && date.getDate() === day ? date : null
 }
 
-function yearsBetween(from: Date, to: Date): number {
+/** Whole years from `from` to `to` (age, licence seniority): 0 until the first anniversary. */
+export function yearsBetween(from: Date, to: Date): number {
   const years = to.getFullYear() - from.getFullYear()
   const beforeAnniversary = to.getMonth() < from.getMonth() || (to.getMonth() === from.getMonth() && to.getDate() < from.getDate())
   return beforeAnniversary ? years - 1 : years
 }
 
-/* ── Schemas ───────────────────────────────────────────────────────── */
+const startOfToday = () => {
+  const now = new Date()
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
+}
+
+/* ── Bonus-malus coefficient ("0,85") ──────────────────────────────── */
+
+/** Inserts the comma while the visitor types digits: "085" → "0,85", "1" → "1", "125" → "1,25". */
+export function maskCrm(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 3)
+  return digits.length > 1 ? `${digits[0]},${digits.slice(1)}` : digits
+}
+
+/** The coefficient as a number ("0,85" → 0.85), or null when not a valid French CRM (0,50 to 3,50). */
+export function parseCrm(value: string): number | null {
+  if (!/^\d(?:[.,]\d{1,2})?$/.test(value.trim())) return null
+  const crm = Number(value.trim().replace(",", "."))
+  return crm >= 0.5 && crm <= 3.5 ? crm : null
+}
+
+/* ── Plate ─────────────────────────────────────────────────────────── */
 
 type PlateGroup = { readonly pattern: RegExp; readonly max: number }
 const LETTERS = /[A-Z]/
@@ -206,18 +208,18 @@ export function maskPlate(value: string): string {
 
 const PLATE = /^(?:[A-Z]{2}-?\d{3}-?[A-Z]{2}|\d{1,4}-?[A-Z]{1,3}-?\d{2,3})$/
 
-function birthDate(label: string) {
-  return z
-    .string()
-    .trim()
-    .regex(FULL_DATE, `${label} : format JJ/MM/AAAA`)
-    .refine((value) => {
-      const date = parseFrenchDate(value)
-      if (!date) return false
-      const age = yearsBetween(date, new Date())
-      return age >= 18 && age <= 99
-    }, `${label} invalide (18 ans minimum)`)
-}
+/* ── Schemas ───────────────────────────────────────────────────────── */
+
+const birthDate = z
+  .string()
+  .trim()
+  .regex(FULL_DATE, "Format JJ/MM/AAAA")
+  .refine((value) => {
+    const date = parseFrenchDate(value)
+    if (!date || date > new Date()) return false
+    const age = yearsBetween(date, new Date())
+    return age >= 18 && age <= 99
+  }, "Date de naissance invalide (18 ans minimum)")
 
 const licenseDate = z
   .string()
@@ -230,6 +232,9 @@ const licenseDate = z
 
 const currentYear = () => new Date().getFullYear()
 
+/** An optional answer: "" when skipped. */
+const optionalEnum = <T extends readonly Option[]>(options: T) => z.union([z.literal(""), z.enum(values(options))]).optional()
+
 export const autoVehicleSchema = z.object({
   brand: z.string().trim().min(2, "Choisissez la marque").max(40),
   model: z.string().trim().min(1, "Indiquez le modèle").max(60),
@@ -239,26 +244,22 @@ export const autoVehicleSchema = z.object({
     .trim()
     .regex(/^\d{4}$/, "Année sur 4 chiffres")
     .refine((value) => Number(value) >= 1950 && Number(value) <= currentYear() + 1, "Année invalide"),
-  /** Optional: extranets fill make, model and version from it. */
-  plate: z
+  fiscalPower: z
     .string()
     .trim()
-    .toUpperCase()
-    .refine((value) => value === "" || PLATE.test(value), "Immatriculation invalide (ex. AB-123-CD)")
-    .optional(),
-})
-
-export const autoUsageSchema = z.object({
-  financing: z.enum(values(FINANCINGS), { message: "Choisissez un mode de financement" }),
-  usage: z.enum(values(USAGES), { message: "Choisissez un usage" }),
-  mileage: z.enum(values(MILEAGES), { message: "Choisissez un kilométrage" }),
-  parking: z.enum(values(PARKINGS), { message: "Choisissez un lieu de stationnement" }),
+    .regex(/^\d{1,2}$/, "Indiquez la puissance en chevaux fiscaux")
+    .refine((value) => Number(value) >= 1 && Number(value) <= 50, "Puissance fiscale invalide (1 à 50 CV)"),
 })
 
 export const autoDriverSchema = z
   .object({
-    birthDate: birthDate("Date de naissance"),
+    birthDate,
     licenseDate,
+    crm: z
+      .string()
+      .trim()
+      .refine((value) => parseCrm(value) !== null, "Coefficient entre 0,50 et 3,50 (ex. 0,85)"),
+    insuranceStatus: z.enum(values(INSURANCE_STATUSES), { message: "Choisissez votre situation" }),
   })
   .superRefine((value, ctx) => {
     const birth = parseFrenchDate(value.birthDate)
@@ -268,55 +269,50 @@ export const autoDriverSchema = z
     }
   })
 
-export const autoHistorySchema = z.object({
-  bonus: z.enum(values(BONUSES), { message: "Choisissez votre coefficient" }),
-  insuredHistory: z.enum(values(INSURED_HISTORY), { message: "Faites un choix" }),
-  claims: z.enum(values(CLAIMS), { message: "Faites un choix" }),
-  termination: z.enum(values(TERMINATIONS), { message: "Faites un choix" }),
-  licenseIssue: z.enum(values(YES_NO), { message: "Faites un choix" }),
+export const autoUsageSchema = z.object({
+  usage: z.enum(values(USAGES), { message: "Choisissez un usage" }),
 })
 
-export const autoSecondarySchema = z
-  .object({
-    secondaryDriver: z.enum(values(YES_NO), { message: "Faites un choix" }),
-    secondaryBirthDate: z.string().trim().optional(),
-    secondaryLicenseDate: z.string().trim().optional(),
-  })
-  .superRefine((value, ctx) => {
-    if (value.secondaryDriver !== "oui") return
-    const birth = birthDate("Date de naissance").safeParse(value.secondaryBirthDate ?? "")
-    if (!birth.success) {
-      ctx.addIssue({ code: "custom", path: ["secondaryBirthDate"], message: birth.error.issues[0]?.message ?? "Date invalide" })
-    }
-    const license = licenseDate.safeParse(value.secondaryLicenseDate ?? "")
-    if (!license.success) {
-      ctx.addIssue({ code: "custom", path: ["secondaryLicenseDate"], message: license.error.issues[0]?.message ?? "Date invalide" })
-    }
-  })
-
-export const autoFormulaSchema = z.object({
-  formula: z.enum(values(FORMULAS), { message: "Choisissez une formule" }),
+/** "Informations complémentaires": all optional, checked only when filled in. */
+export const autoExtrasSchema = z.object({
+  plate: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine((value) => value === "" || PLATE.test(value), "Immatriculation invalide (ex. AB-123-CD)")
+    .optional(),
+  mileage: optionalEnum(MILEAGES),
+  parking: optionalEnum(PARKINGS),
+  driverCount: optionalEnum(DRIVER_COUNTS),
+  startDate: z
+    .string()
+    .trim()
+    .refine((value) => {
+      if (value === "") return true
+      const date = parseFrenchDate(value)
+      if (!FULL_DATE.test(value) || !date) return false
+      const limit = startOfToday()
+      limit.setFullYear(limit.getFullYear() + 1)
+      return date >= startOfToday() && date <= limit
+    }, "Date d'effet entre aujourd'hui et dans 12 mois (JJ/MM/AAAA)")
+    .optional(),
 })
 
 /** Everything the extranet needs, as sent to the API and the CRM. */
 export const autoDetailsSchema = z
   .object({
     ...autoVehicleSchema.shape,
-    ...autoUsageSchema.shape,
     birthDate: z.string(),
     licenseDate: z.string(),
-    ...autoHistorySchema.shape,
-    secondaryDriver: z.enum(values(YES_NO)),
-    secondaryBirthDate: z.string().trim().optional(),
-    secondaryLicenseDate: z.string().trim().optional(),
-    ...autoFormulaSchema.shape,
+    crm: z.string(),
+    insuranceStatus: z.enum(values(INSURANCE_STATUSES)),
+    ...autoUsageSchema.shape,
+    ...autoExtrasSchema.shape,
   })
   .superRefine((value, ctx) => {
-    for (const schema of [autoDriverSchema, autoSecondarySchema]) {
-      const result = schema.safeParse(value)
-      if (!result.success) {
-        for (const issue of result.error.issues) ctx.addIssue({ code: "custom", path: issue.path, message: issue.message })
-      }
+    const result = autoDriverSchema.safeParse(value)
+    if (!result.success) {
+      for (const issue of result.error.issues) ctx.addIssue({ code: "custom", path: issue.path, message: issue.message })
     }
   })
 
@@ -330,71 +326,53 @@ export const EMPTY_AUTO_FORM: AutoForm = {
   model: "",
   energy: "",
   firstRegistrationYear: "",
-  plate: "",
-  financing: "",
-  usage: "",
-  mileage: "",
-  parking: "",
+  fiscalPower: "",
   birthDate: "",
   licenseDate: "",
-  bonus: "",
-  insuredHistory: "",
-  claims: "",
-  termination: "",
-  licenseIssue: "",
-  secondaryDriver: "",
-  secondaryBirthDate: "",
-  secondaryLicenseDate: "",
-  formula: "",
+  crm: "",
+  insuranceStatus: "",
+  usage: "",
+  plate: "",
+  mileage: "",
+  parking: "",
+  driverCount: "",
+  startDate: "",
 }
 
-/* ── Mapping onto the generic quote (simulated offers, CRM summary) ── */
+/* ── Mapping onto the generic quote (CRM profile fields) ───────────── */
 
-const FORMULA_LEVEL: Record<Formula, CoverageLevel> = { tiers: "eco", intermediaire: "moyen", "tous-risques": "max" }
-
-/** Generic quote fields derived from the auto answers, so the offers and the CRM keep one shape. */
-export function autoQuoteFields(auto: AutoDetails, coverageKeys: readonly string[]) {
+/** Generic quote fields derived from the auto answers, so the CRM keeps one shape for every product. */
+export function autoQuoteFields(auto: AutoDetails, coverageKeys: readonly string[], today: Date = new Date()) {
   const birth = parseFrenchDate(auto.birthDate)
   const license = parseFrenchDate(auto.licenseDate)
-  const yearsOfLicense = license ? yearsBetween(license, new Date()) : 0
-  const profile =
-    yearsOfLicense < 3
-      ? "jeune-conducteur"
-      : auto.bonus === "malus"
-        ? "malusse"
-        : auto.bonus === "050"
-          ? "bonus-max"
-          : "experimente"
-  const level = FORMULA_LEVEL[auto.formula]
+  const yearsOfLicense = license ? yearsBetween(license, today) : 0
+  const crm = parseCrm(auto.crm) ?? 1
+  const profile = yearsOfLicense < 3 ? "jeune-conducteur" : crm > 1 ? "malusse" : crm <= 0.5 ? "bonus-max" : "experimente"
   return {
     beneficiaries: auto.energy === "electrique" || auto.energy === "hybride" ? "electrique" : "berline",
     birthYear: birth ? String(birth.getFullYear()) : "",
     regimeSocial: profile,
-    coverageNeeds: Object.fromEntries(coverageKeys.map((key) => [key, level])) as Record<string, CoverageLevel>,
+    coverageNeeds: Object.fromEntries(coverageKeys.map((key) => [key, "moyen"])) as Record<string, CoverageLevel>,
   }
 }
 
+const orNotGiven = (value: string | undefined, label?: string) => (value ? (label ?? value) : "Non renseigné")
+
 /** Rows of readable answers, for the sales alert and the CRM notes. */
 export function autoSummary(auto: AutoDetails): [string, string][] {
-  const rows: [string, string][] = [
-    ["Véhicule", `${auto.brand} ${auto.model} · ${optionLabel(ENERGIES, auto.energy)} · ${auto.firstRegistrationYear}`],
-    ["Immatriculation", auto.plate || "Non renseignée"],
-    ["Financement", optionLabel(FINANCINGS, auto.financing)],
-    ["Usage", `${optionLabel(USAGES, auto.usage)} · ${optionLabel(MILEAGES, auto.mileage)} / an`],
-    ["Stationnement la nuit", optionLabel(PARKINGS, auto.parking)],
-    ["Conducteur principal", `Né(e) le ${auto.birthDate} · permis B depuis ${auto.licenseDate}`],
-    ["Bonus-malus", optionLabel(BONUSES, auto.bonus)],
-    ["Assuré ces 36 derniers mois", optionLabel(INSURED_HISTORY, auto.insuredHistory)],
-    ["Sinistres (36 mois)", optionLabel(CLAIMS, auto.claims)],
-    ["Résilié par un assureur", optionLabel(TERMINATIONS, auto.termination)],
-    ["Suspension / annulation de permis", optionLabel(YES_NO, auto.licenseIssue)],
+  return [
     [
-      "Conducteur secondaire",
-      auto.secondaryDriver === "oui"
-        ? `Oui · né(e) le ${auto.secondaryBirthDate} · permis depuis ${auto.secondaryLicenseDate}`
-        : "Non",
+      "Véhicule",
+      `${auto.brand} ${auto.model} · ${optionLabel(ENERGIES, auto.energy)} · ${auto.firstRegistrationYear} · ${auto.fiscalPower} CV`,
     ],
-    ["Formule souhaitée", optionLabel(FORMULAS, auto.formula)],
+    ["Conducteur principal", `Né(e) le ${auto.birthDate} · permis B depuis ${auto.licenseDate}`],
+    ["Bonus-malus (CRM)", auto.crm.replace(".", ",")],
+    ["Situation d'assurance", optionLabel(INSURANCE_STATUSES, auto.insuranceStatus)],
+    ["Usage", optionLabel(USAGES, auto.usage)],
+    ["Immatriculation", orNotGiven(auto.plate)],
+    ["Kilométrage annuel", orNotGiven(auto.mileage, auto.mileage && optionLabel(MILEAGES, auto.mileage))],
+    ["Stationnement la nuit", orNotGiven(auto.parking, auto.parking && optionLabel(PARKINGS, auto.parking))],
+    ["Nombre de conducteurs", orNotGiven(auto.driverCount, auto.driverCount && optionLabel(DRIVER_COUNTS, auto.driverCount))],
+    ["Date d'effet souhaitée", orNotGiven(auto.startDate)],
   ]
-  return rows
 }
