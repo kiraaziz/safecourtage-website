@@ -228,7 +228,9 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
   const showContinue = isAutoQuestion(question)
     ? autoShowsContinue(AUTO_SCREENS[question], state.auto)
     : !AUTO_ADVANCE.has(question) || hasAnswer(funnel, question)
-  const progress = ((state.index + 1) / flow.length) * 100
+  // The real count of screens: every question, plus the contact step that ends the funnel.
+  const screenCount = flow.length + 1
+  const progress = ((state.index + 1) / screenCount) * 100
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -242,7 +244,7 @@ function FunnelQuestionPhase({ funnel }: { funnel: QuoteFunnelApi }) {
       <div className="sticky top-14 z-30 border-b border-border bg-white/95 backdrop-blur sm:top-16">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-2.5 sm:px-6">
           <p className="shrink-0 text-xs text-slate-text sm:text-sm">
-            <span className="font-semibold text-navy">Étape {step}/{STEPS.length}</span>
+            <span className="font-semibold text-navy">Étape {state.index + 1}/{screenCount}</span>
             <span className="hidden sm:inline">
               {" "}
               · {state.insuranceType === "auto" && question !== "product" ? AUTO_STEPS[step] : STEPS[step - 1]?.label}
