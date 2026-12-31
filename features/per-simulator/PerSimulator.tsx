@@ -21,6 +21,7 @@ import {
 } from "@/lib/per/simulation"
 import { AmountField } from "./components/AmountField"
 import { Chips } from "./components/Chips"
+import { PerContact } from "./components/PerContact"
 import { PerResult } from "./components/PerResult"
 import { SavingPreview } from "./components/SavingPreview"
 import { PER_STEPS, type PerEntry, type PerSimulatorApi, usePerSimulator } from "./use-per-simulator"
@@ -50,7 +51,8 @@ const SCREENS = [
 
 export function PerSimulator({ entry }: { entry: PerEntry }) {
   const simulator = usePerSimulator(entry)
-  if (simulator.state.phase !== "questions") return <PerResult simulator={simulator} />
+  if (simulator.state.phase === "contact") return <PerContact simulator={simulator} />
+  if (simulator.state.phase === "done") return <PerResult simulator={simulator} />
   return <PerQuestions simulator={simulator} />
 }
 

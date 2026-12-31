@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import { readVisitId } from "@/features/ad-guard/visit-store"
 import { trackAdsLeadConversion, trackEvent } from "@/features/analytics/track"
 import { readAttribution } from "@/features/attribution/attribution-store"
+import type { GateContact } from "@/features/lead-contact/ContactGate"
 import type { FunnelEntry, Journey } from "@/lib/journey"
 import { PER_STEP_SCHEMAS, perAnswersSchema, perContactSchema } from "@/lib/per/schema"
 import { type PerAnswers, type PerSimulation, RETIREMENT_AGE_DEFAULT, simulatePer } from "@/lib/per/simulation"
@@ -32,12 +33,13 @@ export type PerForm = {
   monthly: string
 }
 
-export type PerContact = { firstName: string; phone: string; website: string }
+export type PerContact = GateContact
 
 type Submission = { status: "idle" } | { status: "submitting" } | { status: "error"; message: string }
 
 type State = {
-  phase: "questions" | "result" | "done"
+  /** Questions, then the contact (the lead), then the result. */
+  phase: "questions" | "contact" | "done"
   index: number
   form: PerForm
   contact: PerContact
@@ -51,8 +53,8 @@ type Action =
   | { type: "setContact"; patch: Partial<PerContact> }
   | { type: "errors"; errors: Record<string, string> }
   | { type: "goto"; index: number }
-  | { type: "result" }
-  | { type: "edit" }
+  | { type: "contact" }
+  | { type: "backToQuestions" }
   | { type: "submitting" }
   | { type: "submitted"; reference: string }
   | { type: "failed"; message: string }
@@ -72,7 +74,7 @@ const INITIAL: State = {
     initial: "",
     monthly: "",
   },
-  contact: { firstName: "", phone: "", website: "" },
+  contact: { firstName: "", lastName: "", phone: "", email: "", comment: "", website: "" },
   errors: {},
   submission: { status: "idle" },
   reference: null,
@@ -95,10 +97,10 @@ function reducer(state: State, action: Action): State {
       return { ...state, errors: action.errors }
     case "goto":
       return { ...state, index: action.index, errors: {} }
-    case "result":
-      return { ...state, phase: "result", errors: {} }
-    case "edit":
-      return { ...state, phase: "questions", index: 0, errors: {}, submission: { status: "idle" } }
+    case "contact":
+      return { ...state, phase: "contact", errors: {} }
+    case "backToQuestions":
+      return { ...state, phase: "questions", errors: {}, submission: { status: "idle" } }
     case "submitting":
       return { ...state, submission: { status: "submitting" } }
     case "submitted":
@@ -172,17 +174,21 @@ export function usePerSimulator(entry: PerEntry) {
         dispatch({ type: "goto", index: state.index + 1 })
         return
       }
-      dispatch({ type: "result" })
-      trackEvent("quote_offers_view", baseEvent)
+      dispatch({ type: "contact" })
     },
-    [state.form, state.index, completeStep, baseEvent],
+    [state.form, state.index, completeStep],
   )
 
   const back = useCallback(() => {
+    if (state.phase === "contact") {
+      if (journey.current) journey.current.backClicks += 1
+      dispatch({ type: "backToQuestions" })
+      return
+    }
     if (state.index === 0) return
     if (journey.current) journey.current.backClicks += 1
     dispatch({ type: "goto", index: state.index - 1 })
-  }, [state.index])
+  }, [state.index, state.phase])
 
   const submitContact = useCallback(async () => {
     const contact = perContactSchema.safeParse(state.contact)
@@ -209,6 +215,7 @@ export function usePerSimulator(entry: PerEntry) {
       if (isLeadApiResponse(json) && json.status === "success") {
         dispatch({ type: "submitted", reference: json.reference })
         trackEvent("generate_lead", { ...baseEvent, lead_reference: json.reference })
+        trackEvent("quote_offers_view", baseEvent)
         trackAdsLeadConversion(json.reference)
         return
       }

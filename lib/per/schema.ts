@@ -7,7 +7,7 @@ import { z } from "zod"
 import { visitIdSchema } from "@/lib/ad-visit"
 import { attributionSchema } from "@/lib/attribution"
 import { journeySchema } from "@/lib/journey"
-import { contactSchema, wholeNumber } from "@/lib/lead-contact"
+import { fullContactSchema, wholeNumber } from "@/lib/lead-contact"
 import {
   AGE_MAX,
   AGE_MIN,
@@ -147,7 +147,7 @@ export const perAnswersSchema = z
 
 /* ── Contact + submission ────────────────────────────────────────── */
 
-export const perContactSchema = contactSchema
+export const perContactSchema = fullContactSchema
 
 export const perLeadSubmissionSchema = z.object({
   lead: perContactSchema.extend({

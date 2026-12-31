@@ -95,14 +95,21 @@ Si un appel avec la même `Idempotency-Key` revient (nouvel essai réseau), ne p
 Le simulateur Plan Épargne Retraite (`/lp/plan-epargne-retraite`) envoie ses leads au **même endpoint**,
 avec les mêmes en-têtes (`Authorization`, `Idempotency-Key` = `reference:stage`). Le champ `funnelType`
 les distingue : `"per-simulator"` au lieu de `"mutualp-comparator"`. Un seul envoi par lead,
-`stage: "simulation-lead"` (le prospect a vu sa simulation, puis laissé prénom et téléphone).
+`stage: "simulation-lead"` (le prospect a laissé ses coordonnées, puis vu sa simulation).
 
 Mêmes champs que ci-dessus : `source`, `reference`, `submittedAt`, `channel`, `attribution` (dont `gclid`),
 `journey` (`entry: "lp-per"`) et `security`. À la place de `lead` / `quoteRequest` :
 
 ```json
 {
-  "lead": { "firstName": "Test", "phone": "0612345678", "consent": true },
+  "lead": {
+    "firstName": "Test",
+    "lastName": "Test",
+    "phone": "0612345678",
+    "email": "test@example.com",
+    "comment": "",
+    "consent": true
+  },
   "per": {
     "answers": {
       "status": "salarie",

@@ -116,13 +116,15 @@ function perAlert(payload: PerLeadPayload): AlertContent {
   const { lead, per } = payload
   const { simulation } = per
   return {
-    subject: `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · PER · ${lead.firstName}`,
+    subject: `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · PER · ${lead.firstName} ${lead.lastName}`,
     intro: "Un prospect vient de faire une simulation PER et demande son étude retraite. Rappelez-le rapidement.",
     rows: [
       ["Référence", payload.reference],
       ["Source", CHANNEL_LABELS[payload.channel]],
-      ["Prénom", lead.firstName],
+      ["Nom", `${lead.firstName} ${lead.lastName}`],
       ["Téléphone", lead.phone],
+      ["Email", lead.email],
+      ...(lead.comment ? ([["Commentaire", lead.comment]] satisfies Row[]) : []),
       ["Produit", "Plan Épargne Retraite (PER)"],
       ...per.summary.map(({ label, value }): Row => [label, value]),
       ["Capital estimé", `${formatEuro(simulation.capital)} en ${simulation.years} ans`],
@@ -136,6 +138,7 @@ function perAlert(payload: PerLeadPayload): AlertContent {
     ],
     firstName: lead.firstName,
     phone: lead.phone,
+    replyTo: lead.email,
   }
 }
 
