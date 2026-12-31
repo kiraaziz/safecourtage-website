@@ -1,11 +1,13 @@
 import "server-only"
 
 import { z } from "zod"
-import { CHANNEL_LABELS } from "@/lib/attribution"
+import { type Attribution, CHANNEL_LABELS } from "@/lib/attribution"
 import { formatMonthlyPrice } from "@/lib/fake-comparator"
+import { formatEuro, formatRate } from "@/lib/per/simulation"
 import { PRODUCTS } from "@/lib/quote/products"
 import { CALLBACK_SLOTS } from "@/lib/quote/schema"
 import type { CrmLeadPayload } from "@/server/crm/leads"
+import type { PerLeadPayload } from "@/server/crm/per-leads"
 import { escapeHtml, getTransporter, oneLine, readSmtpEnv, type SmtpEnv } from "./mailer"
 
 /* ── Environment ─────────────────────────────────────────────────── */
@@ -65,6 +67,11 @@ function buildRows(payload: CrmLeadPayload): Row[] {
     rows.push(["Rappel souhaité", CALLBACK_LABELS[lead.preferredCallback] ?? lead.preferredCallback])
   }
   if (lead.comment) rows.push(["Commentaire", lead.comment])
+  return [...rows, ...attributionRows(attribution)]
+}
+
+function attributionRows(attribution: Attribution): Row[] {
+  const rows: Row[] = []
   if (attribution.utmCampaign) rows.push(["Campagne", attribution.utmCampaign])
   if (attribution.utmTerm) rows.push(["Mot-clé", attribution.utmTerm])
   if (attribution.landingPage) rows.push(["Page d’arrivée", attribution.landingPage])
@@ -72,26 +79,77 @@ function buildRows(payload: CrmLeadPayload): Row[] {
   return rows
 }
 
-/** `notify`: the lead is in the CRM. `crm-fallback`: the CRM could not be reached — this email is the only copy. */
-export type AlertMode = "notify" | "crm-fallback"
+/** What one alert says, whatever the kind of lead. */
+type AlertContent = {
+  /** Subject without the fallback prefix. */
+  subject: string
+  /** First line when the lead is safely in the CRM. */
+  intro: string
+  rows: Row[]
+  firstName: string
+  phone: string
+  /** Visitor's email, for "Reply" (none for the PER simulator). */
+  replyTo?: string
+}
 
-function buildMessage(payload: CrmLeadPayload, env: AlertEnv, mode: AlertMode) {
+function quoteAlert(payload: CrmLeadPayload): AlertContent {
   const { lead, quoteRequest } = payload
   const product = PRODUCTS[quoteRequest.insuranceType].shortLabel
   const isPlanChoice = payload.stage === "plan-selected"
+  return {
+    subject: isPlanChoice
+      ? `Formule choisie · ${product} · ${lead.firstName} ${lead.lastName} (${payload.reference})`
+      : `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · ${product} · ${lead.firstName} ${lead.lastName}`,
+    intro: isPlanChoice
+      ? "Le prospect a choisi une formule sur le comparateur."
+      : "Un nouveau prospect vient de remplir le comparateur. Rappelez-le rapidement.",
+    rows: buildRows(payload),
+    firstName: lead.firstName,
+    phone: lead.phone,
+    replyTo: lead.email,
+  }
+}
+
+function perAlert(payload: PerLeadPayload): AlertContent {
+  const { lead, per } = payload
+  const { simulation } = per
+  return {
+    subject: `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · PER · ${lead.firstName}`,
+    intro: "Un prospect vient de faire une simulation PER et demande son étude retraite. Rappelez-le rapidement.",
+    rows: [
+      ["Référence", payload.reference],
+      ["Source", CHANNEL_LABELS[payload.channel]],
+      ["Prénom", lead.firstName],
+      ["Téléphone", lead.phone],
+      ["Produit", "Plan Épargne Retraite (PER)"],
+      ...per.summary.map(({ label, value }): Row => [label, value]),
+      ["Capital estimé", `${formatEuro(simulation.capital)} en ${simulation.years} ans`],
+      ["Économie d’impôt 1re année", formatEuro(simulation.firstYearTaxSaving)],
+      ...(simulation.yearlyPayment > 0
+        ? ([["Économie d’impôt les années suivantes", `${formatEuro(simulation.yearlyTaxSaving)} / an`]] satisfies Row[])
+        : []),
+      ["Tranche marginale", formatRate(simulation.marginalRate)],
+      ["Plafond de déduction estimé", `${formatEuro(simulation.ceiling)} / an`],
+      ...attributionRows(payload.attribution),
+    ],
+    firstName: lead.firstName,
+    phone: lead.phone,
+  }
+}
+
+/** `notify`: the lead is in the CRM. `crm-fallback`: the CRM could not be reached — this email is the only copy. */
+export type AlertMode = "notify" | "crm-fallback"
+
+function buildMessage(content: AlertContent, reference: string, env: AlertEnv, mode: AlertMode) {
+  const lead = { firstName: content.firstName, phone: content.phone }
   const isFallback = mode === "crm-fallback"
-  const baseSubject = isPlanChoice
-    ? `Formule choisie · ${product} · ${lead.firstName} ${lead.lastName} (${payload.reference})`
-    : `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · ${product} · ${lead.firstName} ${lead.lastName}`
-  const subject = oneLine(isFallback ? `[À SAISIR DANS LE CRM] ${baseSubject}` : baseSubject)
-  const rows = buildRows(payload)
+  const subject = oneLine(isFallback ? `[À SAISIR DANS LE CRM] ${content.subject}` : content.subject)
+  const { rows } = content
   // In fallback the lead is not in the CRM yet, so a link to it would lead nowhere.
-  const crmLink = !isFallback && env.CRM_LEAD_URL ? `${env.CRM_LEAD_URL}${encodeURIComponent(payload.reference)}` : null
+  const crmLink = !isFallback && env.CRM_LEAD_URL ? `${env.CRM_LEAD_URL}${encodeURIComponent(reference)}` : null
   const intro = isFallback
     ? "Le CRM était injoignable : ce lead n’y est PAS enregistré. Rappelez le prospect et saisissez-le dans le CRM (les données complètes sont en pièce jointe)."
-    : isPlanChoice
-      ? "Le prospect a choisi une formule sur le comparateur."
-      : "Un nouveau prospect vient de remplir le comparateur. Rappelez-le rapidement."
+    : content.intro
 
   const text = [intro, "", ...rows.map(([label, value]) => `${label} : ${value}`), crmLink ? `\nOuvrir dans le CRM : ${crmLink}` : ""].join("\n")
 
@@ -118,18 +176,19 @@ function buildMessage(payload: CrmLeadPayload, env: AlertEnv, mode: AlertMode) {
 export type AlertResult = "sent" | "skipped" | "failed"
 
 /** Emails the sales inbox about a lead. Never throws; says whether the email actually left. */
-export async function deliverLeadAlert(payload: CrmLeadPayload, mode: AlertMode): Promise<AlertResult> {
+export async function deliverLeadAlert(payload: CrmLeadPayload | PerLeadPayload, mode: AlertMode): Promise<AlertResult> {
+  const content = payload.funnelType === "per-simulator" ? perAlert(payload) : quoteAlert(payload)
   const env = readAlertEnv()
   if (!env) {
     console.info("[lead-alert] SMTP/LEAD_ALERT_* not configured — email alert skipped.", { reference: payload.reference })
     return "skipped"
   }
   try {
-    const { subject, text, html } = buildMessage(payload, env, mode)
+    const { subject, text, html } = buildMessage(content, payload.reference, env, mode)
     await getTransporter(env).sendMail({
       from: env.LEAD_ALERT_FROM,
       to: env.LEAD_ALERT_TO,
-      replyTo: payload.lead.email,
+      replyTo: content.replyTo,
       subject,
       text,
       html,
@@ -147,6 +206,6 @@ export async function deliverLeadAlert(payload: CrmLeadPayload, mode: AlertMode)
 }
 
 /** Notification for a lead already stored in the CRM (fire-and-forget). */
-export async function sendLeadAlert(payload: CrmLeadPayload): Promise<void> {
+export async function sendLeadAlert(payload: CrmLeadPayload | PerLeadPayload): Promise<void> {
   await deliverLeadAlert(payload, "notify")
 }

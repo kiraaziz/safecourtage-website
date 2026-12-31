@@ -20,6 +20,7 @@ import { type NextRequest, NextResponse } from "next/server"
 const LP_ORGANIC_MAP: Record<string, string> = {
   "/lp/mutuelle-sante": "/mutuelle-sante",
   "/lp/assurance-auto": "/assurance_auto",
+  "/lp/plan-epargne-retraite": "/plan-epargne-retraite-per",
 }
 
 const AD_PARAMS = ["gclid", "gbraid", "wbraid", "msclkid", "utm_source", "utm_campaign", "preview"] as const

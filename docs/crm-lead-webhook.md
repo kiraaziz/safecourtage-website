@@ -90,6 +90,50 @@ Si un appel avec la même `Idempotency-Key` revient (nouvel essai réseau), ne p
 
 `attribution` peut être vide (`{}`) si le visiteur est arrivé directement ; `channel` vaut alors `direct`.
 
+### Leads du simulateur PER (`funnelType: "per-simulator"`)
+
+Le simulateur Plan Épargne Retraite (`/lp/plan-epargne-retraite`) envoie ses leads au **même endpoint**,
+avec les mêmes en-têtes (`Authorization`, `Idempotency-Key` = `reference:stage`). Le champ `funnelType`
+les distingue : `"per-simulator"` au lieu de `"mutualp-comparator"`. Un seul envoi par lead,
+`stage: "simulation-lead"` (le prospect a vu sa simulation, puis laissé prénom et téléphone).
+
+Mêmes champs que ci-dessus : `source`, `reference`, `submittedAt`, `channel`, `attribution` (dont `gclid`),
+`journey` (`entry: "lp-per"`) et `security`. À la place de `lead` / `quoteRequest` :
+
+```json
+{
+  "lead": { "firstName": "Test", "phone": "0612345678", "consent": true },
+  "per": {
+    "answers": {
+      "status": "salarie",
+      "age": 40,
+      "retirementAge": 64,
+      "income": 42500,
+      "family": "seul",
+      "children": "0",
+      "spouseIncome": 0,
+      "mode": "mixte",
+      "initial": 50000,
+      "monthly": 200
+    },
+    "summary": [{ "label": "Situation professionnelle", "value": "Salarié" }, "…"],
+    "simulation": {
+      "years": 24, "capital": 223700, "totalPaid": 107600, "gains": 116100,
+      "initial": 50000, "yearlyPayment": 2400, "deductible": 2400, "ceiling": 4710,
+      "marginalRate": 0.3, "taxBefore": 5854, "firstYearTaxSaving": 1413, "yearlyTaxSaving": 720,
+      "monthlyEffort": 140, "totalTaxSaving": 17973, "annualReturn": 0.04
+    }
+  }
+}
+```
+
+Codes : `status` = `salarie` | `independant` | `fonctionnaire` | `autre` ; `income` et `spouseIncome` = revenu
+net imposable annuel saisi, en euros (`spouseIncome` vaut `0` pour une personne seule) ; `family` = `seul` |
+`couple` ; `children` = `"0"` à `"4"` (`"4"` = 4 ou plus) ; `mode` = `unique` (versement initial seul) |
+`mensuel` | `mixte` (les deux), `initial` et `monthly` valent `0` quand le mode ne les prévoit pas.
+`firstYearTaxSaving` compte le versement initial, `yearlyTaxSaving` les années suivantes. Montants en euros, `marginalRate`
+et `annualReturn` en fraction (0.3 = 30 %). La simulation est **recalculée par le serveur** à partir des réponses.
+
 ## 4. Être prévenu d’un nouveau lead
 
 1. **E-mail immédiat** (déjà en place côté site) : dès que l’extranet a répondu 2xx, un e-mail part vers

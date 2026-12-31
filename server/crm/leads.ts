@@ -162,6 +162,9 @@ function withAutoFields(quoteRequest: LeadSubmission["quoteRequest"]): LeadSubmi
   }
 }
 
+/** What the forwarding needs from any payload: the upsert key, the stage and the kind of lead. */
+export type CrmForwardable = { reference: string; stage: string; funnelType: string }
+
 export type ForwardResult = { status: "sent"; reference: string } | { status: "failed"; reason: string }
 
 export function makeReference(): string {
@@ -169,10 +172,10 @@ export function makeReference(): string {
 }
 
 /**
- * Forwards the payload to the CRM configured by `CRM_ENDPOINT`.
- * Without an endpoint (local dev), the payload is logged and accepted.
+ * Forwards a payload to the CRM configured by `CRM_ENDPOINT` (insurance quotes and PER simulations alike:
+ * the CRM tells them apart by `funnelType`). Without an endpoint (local dev), the payload is logged and accepted.
  */
-export async function forwardLeadToCrm(payload: CrmLeadPayload): Promise<ForwardResult> {
+export async function forwardLeadToCrm(payload: CrmForwardable): Promise<ForwardResult> {
   const env = readCrmEnv()
   const { reference } = payload
 
@@ -182,7 +185,7 @@ export async function forwardLeadToCrm(payload: CrmLeadPayload): Promise<Forward
     }
     console.info("[crm] CRM_ENDPOINT not set — lead not forwarded (dev mode).", {
       reference,
-      insuranceType: payload.quoteRequest.insuranceType,
+      funnelType: payload.funnelType,
       stage: payload.stage,
     })
     return { status: "sent", reference }
