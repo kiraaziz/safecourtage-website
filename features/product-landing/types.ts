@@ -48,11 +48,11 @@ export type LandingConfig = {
   /** Label of the main quote buttons, e.g. "Comparer les mutuelles". */
   ctaLabel: string
   /**
-   * Savings products (the PER) are simulated, not priced: with this, the page shows a worked example
-   * in the hero, the advantages as a list and an example table, instead of the insurance price
-   * card, coverage levels and price grid.
+   * Products with their own quick simulator (PER, borrower insurance): the page shows that
+   * simulator's figures, a worked example in the hero and an example table, instead of the
+   * comparator's price card and price grid.
    */
-  savings?: SavingsShowcase
+  showcase?: SimulatorShowcase
   /** Where every quote button leads when the product has its own form (e.g. the PER simulator), instead of /devis. */
   quoteUrl?: string
 }
@@ -77,8 +77,12 @@ export const landingHref = (config: LandingConfig, beneficiaries?: string) =>
 /** Anchor of the hero picker; the mobile sticky CTA appears once it leaves the viewport. */
 export const HERO_PICKER_ID = "hero-picker"
 
-/** Figures of a savings product page, computed by its own simulator. */
-export type SavingsShowcase = {
+/** Figures of a product page, computed by the product's own simulator. */
+export type SimulatorShowcase = {
+  /** "levels": the coverage levels of the product (insurance); "advantages": its advantages as cards (savings). */
+  coverage: "levels" | "advantages"
+  /** Line of the advisor card in the hero, e.g. "Un conseiller affine votre simulation". */
+  advisorLine: string
   heroCard: {
     /** e.g. "Exemple · 40 ans, 200 € / mois" */
     caption: string
@@ -87,6 +91,8 @@ export type SavingsShowcase = {
     rows: readonly { label: string; value: string }[]
   }
   table: {
+    /** Index of the column set off in violet, the headline figure. */
+    highlight: number
     columns: readonly string[]
     rows: readonly { label: string; values: readonly string[] }[]
   }

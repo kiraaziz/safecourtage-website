@@ -15,7 +15,7 @@ import {
   PriceTable,
   ProfileCards,
   SavingsAdvantages,
-  SavingsTable,
+  ShowcaseTable,
 } from "./components/LandingSections"
 import { StickyCta } from "./components/StickyCta"
 import { priceGrid } from "./pricing"
@@ -29,8 +29,9 @@ export function landingMetadata(config: LandingConfig, path: string): Metadata {
 /** Product landing page ("Feuille" design), rendered on the server from a `LandingConfig`. */
 export function ProductLanding({ config }: { config: LandingConfig }) {
   const referenceYear = new Date().getFullYear()
-  // Savings products are simulated, not priced: no price grid.
-  const rows = config.savings ? [] : priceGrid(config, referenceYear)
+  // A product with its own simulator shows that simulator's figures, not the comparator's.
+  const { showcase } = config
+  const rows = showcase ? [] : priceGrid(config, referenceYear)
   const equilibrePrices = rows.map((row) => row.prices.equilibre)
   const fromPrice = equilibrePrices.length > 0 ? Math.min(...equilibrePrices) : null
   const href = landingHref(config)
@@ -53,24 +54,19 @@ export function ProductLanding({ config }: { config: LandingConfig }) {
       {config.hero.footnote && (
         <p className="mx-auto max-w-7xl px-5 pt-4 text-xs text-slate-text sm:px-8 lg:px-10">{config.hero.footnote}</p>
       )}
-      {config.savings ? (
-        <>
-          <SavingsAdvantages config={config} />
-          <SavingsTable config={config} table={config.savings.table} />
-        </>
+      {showcase?.coverage === "advantages" ? (
+        <SavingsAdvantages config={config} />
       ) : (
-        <>
-          <CoverageExplorer
-            productType={config.productType}
-            href={href}
-            title={config.guarantees.title}
-            intro={config.guarantees.intro}
-            examples={config.guarantees.examples}
-            note={config.guarantees.note}
-          />
-          <PriceTable config={config} rows={rows} />
-        </>
+        <CoverageExplorer
+          productType={config.productType}
+          href={href}
+          title={config.guarantees.title}
+          intro={config.guarantees.intro}
+          examples={config.guarantees.examples}
+          note={config.guarantees.note}
+        />
       )}
+      {showcase ? <ShowcaseTable config={config} table={showcase.table} /> : <PriceTable config={config} rows={rows} />}
       <HowItWorks href={href} />
       <ProfileCards config={config} />
       <AdvisorSection

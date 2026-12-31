@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { CtaLink } from "@/components/global/CtaLink"
 import { formatMonthlyPrice, OFFER_IDS, type OfferId } from "@/lib/fake-comparator"
 import type { PriceRow } from "../pricing"
-import { type LandingConfig, landingHref, type SavingsShowcase } from "../types"
+import { type LandingConfig, landingHref, type SimulatorShowcase } from "../types"
 
 const OFFER_NAMES: Record<OfferId, string> = { essentielle: "Essentielle", equilibre: "Équilibre", integrale: "Intégrale" }
 
@@ -81,8 +81,8 @@ export function PriceTable({ config, rows }: { config: LandingConfig; rows: read
   )
 }
 
-/** Worked examples of a savings product, from its simulator (in place of the price grid). */
-export function SavingsTable({ config, table }: { config: LandingConfig; table: SavingsShowcase["table"] }) {
+/** Worked examples from the product's own simulator (in place of the comparator price grid). */
+export function ShowcaseTable({ config, table }: { config: LandingConfig; table: SimulatorShowcase["table"] }) {
   const { prices } = config
   return (
     <Shell id="exemples" tone="page">
@@ -97,9 +97,10 @@ export function SavingsTable({ config, table }: { config: LandingConfig; table: 
               </th>
               {table.columns.map((column, index) => (
                 <th
-                  key={column}
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns; two may share a name
+                  key={index}
                   scope="col"
-                  className={`px-5 py-5 text-right font-display text-lg font-extrabold sm:px-7 ${index === 1 ? "bg-violet text-white" : "text-navy"}`}
+                  className={`px-5 py-5 text-right font-display text-lg font-extrabold sm:px-7 ${index === table.highlight ? "bg-violet text-white" : "text-navy"}`}
                 >
                   {column}
                 </th>
@@ -116,7 +117,7 @@ export function SavingsTable({ config, table }: { config: LandingConfig; table: 
                   <td
                     // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns, in the order of the header
                     key={index}
-                    className={`px-5 py-4 text-right whitespace-nowrap tabular-nums sm:px-7 ${index === 1 ? "bg-lavender font-bold text-violet" : "text-navy"}`}
+                    className={`px-5 py-4 text-right whitespace-nowrap tabular-nums sm:px-7 ${index === table.highlight ? "bg-lavender font-bold text-violet" : "text-navy"}`}
                   >
                     {value}
                   </td>

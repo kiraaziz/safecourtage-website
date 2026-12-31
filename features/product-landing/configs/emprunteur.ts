@@ -1,5 +1,45 @@
 import { Castle, Clock, Headset, Home, KeyRound, Repeat, Scale } from "lucide-react"
-import { type LandingConfig, makeSteps } from "../types"
+import { estimateLoanInsurance, formatEuro, formatMonthly, type LoanAnswers } from "@/lib/emprunteur/estimate"
+import { type LandingConfig, makeSteps, type SimulatorShowcase } from "../types"
+
+/** A new loan, priced by the quick estimator (the same figures the visitor gets). */
+function example(age: number, amount: number, years: number, borrowers: LoanAnswers["borrowers"] = "seul") {
+  return estimateLoanInsurance({ situation: "nouveau", borrowers, age, coAge: borrowers === "deux" ? age : 0, amount, years })
+}
+
+const HERO_EXAMPLE = example(35, 200_000, 20)
+
+const emprunteurShowcase: SimulatorShowcase = {
+  coverage: "levels",
+  advisorLine: "Un conseiller confirme votre tarif",
+  heroCard: {
+    caption: "Exemple · 35 ans, 200 000 € sur 20 ans",
+    label: "Votre assurance à partir de",
+    value: `${formatMonthly(HERO_EXAMPLE.monthly)} / mois`,
+    rows: [
+      { label: "Coût sur 20 ans", value: formatEuro(HERO_EXAMPLE.totalCost) },
+      { label: "Garanties", value: "Décès, PTIA, IPT, ITT" },
+      { label: "Profil", value: "Non-fumeur" },
+    ],
+  },
+  table: {
+    highlight: 0,
+    columns: ["200 000 € sur 20 ans", "Coût total", "300 000 € sur 25 ans", "Coût total"],
+    rows: [25, 30, 35, 40, 45, 50, 55].map((age) => {
+      const small = example(age, 200_000, 20)
+      const large = example(age, 300_000, 25)
+      return {
+        label: `${age} ans`,
+        values: [
+          `${formatMonthly(small.monthly)} / mois`,
+          formatEuro(small.totalCost),
+          `${formatMonthly(large.monthly)} / mois`,
+          formatEuro(large.totalCost),
+        ],
+      }
+    }),
+  },
+}
 
 export const emprunteurLanding: LandingConfig = {
   productType: "emprunteur",
@@ -26,11 +66,11 @@ export const emprunteurLanding: LandingConfig = {
   prices: {
     title: "Combien coûte une assurance emprunteur ?",
     intro:
-      "Le coût dépend surtout de l'âge, de la situation professionnelle et des garanties exigées par la banque. Voici des tarifs mensuels indicatifs pour un salarié finançant sa résidence principale.",
+      "Le coût dépend surtout de l'âge, de la situation professionnelle et des garanties exigées par la banque. Voici des estimations pour un emprunteur seul, calculées avec notre simulateur.",
     rowHeader: "Âge",
     reference: { beneficiaries: "residence-principale", regimeSocial: "salarie", age: 35 },
     rows: [25, 30, 35, 40, 45, 50, 55].map((age) => ({ label: `${age} ans`, age })),
-    note: "Tarifs simulés à titre indicatif pour un profil type ; le tarif réel dépend aussi du montant, de la durée du prêt et de la quotité assurée.",
+    note: "Exemples tarifaires fictifs : emprunteur seul non-fumeur, prêt assuré à 100 %, garanties décès, PTIA, IPT et ITT. Le tarif réel dépend de votre santé, de votre profession et des garanties exigées par votre banque.",
   },
   guarantees: {
     title: "Quelles garanties pour une assurance de prêt ?",
@@ -148,4 +188,5 @@ export const emprunteurLanding: LandingConfig = {
   finalCta: { title: "Prêt à alléger le coût de votre crédit ?", text: "Estimez votre assurance de prêt en 30 secondes, gratuitement et sans engagement." },
   ctaLabel: "Estimer mon assurance de prêt",
   quoteUrl: "/simulateur-emprunteur",
+  showcase: emprunteurShowcase,
 }

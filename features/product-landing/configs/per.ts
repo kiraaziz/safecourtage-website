@@ -1,6 +1,6 @@
 import { Briefcase, Clock, Headset, TrendingUp, UserRound } from "lucide-react"
 import { formatEuro, type PerAnswers, type PerStatus, simulatePer } from "@/lib/per/simulation"
-import { type LandingConfig, makeSteps, type SavingsShowcase } from "../types"
+import { type LandingConfig, makeSteps, type SimulatorShowcase } from "../types"
 
 /** A single person, no children, monthly payments, retiring at 64. */
 function example(status: PerStatus, age: number, income: number, monthly: number) {
@@ -28,7 +28,9 @@ const TABLE_ROWS = [
   { label: "Cadre, 50 ans, 100 000 € de revenu", simulation: example("salarie", 50, 100_000, 500) },
 ] as const
 
-const perShowcase: SavingsShowcase = {
+const perShowcase: SimulatorShowcase = {
+  coverage: "advantages",
+  advisorLine: "Un conseiller affine votre simulation",
   heroCard: {
     caption: "Exemple · 40 ans, 200 € / mois",
     label: "Capital estimé à 64 ans",
@@ -40,6 +42,7 @@ const perShowcase: SavingsShowcase = {
     ],
   },
   table: {
+    highlight: 1,
     columns: ["Versement", "Capital à 64 ans", "Économie d'impôt", "Effort réel"],
     rows: TABLE_ROWS.map(({ label, simulation }) => ({
       label,
@@ -176,5 +179,5 @@ export const perLanding: LandingConfig = {
   },
   ctaLabel: "Simuler mon PER",
   quoteUrl: "/simulateur-per",
-  savings: perShowcase,
+  showcase: perShowcase,
 }
