@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useRef } from "react"
 import { AmountField } from "@/features/per-simulator/components/AmountField"
 import { ChoiceCard, CtaButton, FieldError } from "@/features/quote-funnel/components/primitives"
 import { BORROWER_COUNTS, BORROWER_LABELS, LOAN_SITUATION_LABELS, LOAN_SITUATIONS } from "@/lib/emprunteur/estimate"
+import { LoanContact } from "./LoanContact"
 import { LoanResult } from "./LoanResult"
 import { LOAN_STEPS, type LoanEntry, type LoanEstimatorApi, useLoanEstimator } from "./use-loan-estimator"
 
@@ -31,7 +32,8 @@ function screenTitle(index: number, inProgress: boolean): string {
 
 export function LoanEstimator({ entry }: { entry: LoanEntry }) {
   const estimator = useLoanEstimator(entry)
-  if (estimator.state.phase !== "questions") return <LoanResult estimator={estimator} />
+  if (estimator.state.phase === "contact") return <LoanContact estimator={estimator} />
+  if (estimator.state.phase === "done") return <LoanResult estimator={estimator} />
   return <LoanQuestions estimator={estimator} />
 }
 

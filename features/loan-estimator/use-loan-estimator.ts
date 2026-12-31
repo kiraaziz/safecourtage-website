@@ -7,7 +7,7 @@ import { readAttribution } from "@/features/attribution/attribution-store"
 import { estimateLoanInsurance, type LoanAnswers, type LoanEstimate } from "@/lib/emprunteur/estimate"
 import { LOAN_STEP_SCHEMAS, loanAnswersSchema } from "@/lib/emprunteur/schema"
 import type { FunnelEntry, Journey } from "@/lib/journey"
-import { contactSchema } from "@/lib/lead-contact"
+import { fullContactSchema } from "@/lib/lead-contact"
 import type { LeadApiResponse } from "@/lib/quote/schema"
 
 /** The five screens, in order. */
@@ -32,12 +32,20 @@ export type LoanForm = {
   years: string
 }
 
-export type LoanContact = { firstName: string; phone: string; website: string }
+export type LoanContact = {
+  firstName: string
+  lastName: string
+  phone: string
+  email: string
+  comment: string
+  website: string
+}
 
 type Submission = { status: "idle" } | { status: "submitting" } | { status: "error"; message: string }
 
 type State = {
-  phase: "questions" | "result" | "done"
+  /** Questions, then the contact (the lead), then the estimate. */
+  phase: "questions" | "contact" | "done"
   index: number
   form: LoanForm
   contact: LoanContact
@@ -51,8 +59,8 @@ type Action =
   | { type: "setContact"; patch: Partial<LoanContact> }
   | { type: "errors"; errors: Record<string, string> }
   | { type: "goto"; index: number }
-  | { type: "result" }
-  | { type: "edit" }
+  | { type: "contact" }
+  | { type: "backToQuestions" }
   | { type: "submitting" }
   | { type: "submitted"; reference: string }
   | { type: "failed"; message: string }
@@ -61,7 +69,7 @@ const INITIAL: State = {
   phase: "questions",
   index: 0,
   form: { situation: "", borrowers: "", age: "", coAge: "", amount: "", years: "" },
-  contact: { firstName: "", phone: "", website: "" },
+  contact: { firstName: "", lastName: "", phone: "", email: "", comment: "", website: "" },
   errors: {},
   submission: { status: "idle" },
   reference: null,
@@ -84,10 +92,10 @@ function reducer(state: State, action: Action): State {
       return { ...state, errors: action.errors }
     case "goto":
       return { ...state, index: action.index, errors: {} }
-    case "result":
-      return { ...state, phase: "result", errors: {} }
-    case "edit":
-      return { ...state, phase: "questions", index: 0, errors: {}, submission: { status: "idle" } }
+    case "contact":
+      return { ...state, phase: "contact", errors: {} }
+    case "backToQuestions":
+      return { ...state, phase: "questions", errors: {}, submission: { status: "idle" } }
     case "submitting":
       return { ...state, submission: { status: "submitting" } }
     case "submitted":
@@ -158,20 +166,24 @@ export function useLoanEstimator(entry: LoanEntry) {
         dispatch({ type: "goto", index: state.index + 1 })
         return
       }
-      dispatch({ type: "result" })
-      trackEvent("quote_offers_view", baseEvent)
+      dispatch({ type: "contact" })
     },
-    [state.form, state.index, completeStep, baseEvent],
+    [state.form, state.index, completeStep],
   )
 
   const back = useCallback(() => {
+    if (state.phase === "contact") {
+      if (journey.current) journey.current.backClicks += 1
+      dispatch({ type: "backToQuestions" })
+      return
+    }
     if (state.index === 0) return
     if (journey.current) journey.current.backClicks += 1
     dispatch({ type: "goto", index: state.index - 1 })
-  }, [state.index])
+  }, [state.index, state.phase])
 
   const submitContact = useCallback(async () => {
-    const contact = contactSchema.safeParse(state.contact)
+    const contact = fullContactSchema.safeParse(state.contact)
     if (!contact.success) {
       dispatch({ type: "errors", errors: fieldErrors(contact.error.issues) })
       return
@@ -195,6 +207,7 @@ export function useLoanEstimator(entry: LoanEntry) {
       if (isLeadApiResponse(json) && json.status === "success") {
         dispatch({ type: "submitted", reference: json.reference })
         trackEvent("generate_lead", { ...baseEvent, lead_reference: json.reference })
+        trackEvent("quote_offers_view", baseEvent)
         trackAdsLeadConversion(json.reference)
         return
       }

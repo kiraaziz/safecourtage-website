@@ -138,11 +138,18 @@ et `annualReturn` en fraction (0.3 = 30 %). La simulation est **recalculée par 
 
 L’estimateur rapide (`/simulateur-emprunteur` sur le site, `/lp/assurance-emprunteur` pour Google Ads) envoie
 ses leads au **même endpoint**, mêmes en-têtes. Un seul envoi par lead, `stage: "estimate-lead"` (le prospect a
-vu son estimation, puis laissé prénom et téléphone). `journey.entry` vaut `site` ou `lp-emprunteur`.
+laissé ses coordonnées, puis vu son estimation). `journey.entry` vaut `site` ou `lp-emprunteur`.
 
 ```json
 {
-  "lead": { "firstName": "Test", "phone": "0612345678", "consent": true },
+  "lead": {
+    "firstName": "Test",
+    "lastName": "Test",
+    "phone": "0612345678",
+    "email": "test@example.com",
+    "comment": "",
+    "consent": true
+  },
   "loan": {
     "answers": {
       "situation": "en-cours",

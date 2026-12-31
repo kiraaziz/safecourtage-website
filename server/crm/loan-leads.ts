@@ -10,7 +10,7 @@ export type LoanLeadPayload = {
   source: "safecourtage-web"
   funnelType: "loan-insurance-estimator"
   reference: string
-  /** The visitor saw the estimate, then left first name and phone. */
+  /** The visitor left the contact, then saw the estimate. */
   stage: "estimate-lead"
   submittedAt: string
   channel: LeadChannel
@@ -19,7 +19,7 @@ export type LoanLeadPayload = {
   journey: (Journey & { secondsToLead: number | null }) | null
   /** `ip` is personal data: the CRM must delete it after a short period (e.g. 30 days). */
   security: { ip: string; userAgent: string; visitId: string | null; riskSignals: string[] }
-  lead: { firstName: string; phone: string; consent: true }
+  lead: { firstName: string; lastName: string; phone: string; email: string; comment: string; consent: true }
   loan: {
     /** Raw answers (codes, see docs/crm-lead-webhook.md). */
     answers: LoanAnswers
@@ -49,7 +49,14 @@ export function buildLoanLeadPayload(
     attribution,
     journey: journey ? { ...journey, secondsToLead: secondsToLead(journey, now) } : null,
     security: { ip: client.ip, userAgent: client.userAgent, visitId: visitId ?? null, riskSignals: client.riskSignals },
-    lead: { firstName: lead.firstName, phone: lead.phone, consent: lead.consent },
+    lead: {
+      firstName: lead.firstName,
+      lastName: lead.lastName,
+      phone: lead.phone,
+      email: lead.email,
+      comment: lead.comment,
+      consent: lead.consent,
+    },
     loan: {
       answers,
       summary: loanSummary(answers).map(([label, value]) => ({ label, value })),

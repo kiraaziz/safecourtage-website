@@ -21,3 +21,11 @@ export function wholeNumber(min: number, max: number, messages: { invalid: strin
     .transform(Number)
     .pipe(z.number().min(min, messages.range).max(max, messages.range))
 }
+
+/** The full contact asked before showing a quote: name, phone, email and an optional comment. */
+export const fullContactSchema = contactSchema.extend({
+  lastName: z.string().trim().min(2, "Nom requis").max(60),
+  email: z.email("Adresse email invalide").max(120),
+  /** Optional free text for the adviser ("" when left empty). */
+  comment: z.string().trim().max(1000, "1000 caractères maximum").default(""),
+})

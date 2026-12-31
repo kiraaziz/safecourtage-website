@@ -8,7 +8,7 @@ import { z } from "zod"
 import { visitIdSchema } from "@/lib/ad-visit"
 import { attributionSchema } from "@/lib/attribution"
 import { journeySchema } from "@/lib/journey"
-import { contactSchema, wholeNumber } from "@/lib/lead-contact"
+import { fullContactSchema, wholeNumber } from "@/lib/lead-contact"
 import {
   BORROWER_AGE_MAX,
   BORROWER_AGE_MIN,
@@ -94,7 +94,7 @@ export const loanAnswersSchema = z
 /* ── Contact + submission ────────────────────────────────────────── */
 
 export const loanLeadSubmissionSchema = z.object({
-  lead: contactSchema.extend({
+  lead: fullContactSchema.extend({
     consent: z.literal(true, { message: "Votre accord est nécessaire pour être recontacté" }),
   }),
   answers: loanAnswersSchema,

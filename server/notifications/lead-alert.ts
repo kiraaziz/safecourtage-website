@@ -143,13 +143,15 @@ function loanAlert(payload: LoanLeadPayload): AlertContent {
   const { lead, loan } = payload
   const { estimate } = loan
   return {
-    subject: `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · Emprunteur · ${lead.firstName}`,
+    subject: `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · Emprunteur · ${lead.firstName} ${lead.lastName}`,
     intro: "Un prospect vient d'estimer son assurance emprunteur et demande son devis. Rappelez-le rapidement.",
     rows: [
       ["Référence", payload.reference],
       ["Source", CHANNEL_LABELS[payload.channel]],
-      ["Prénom", lead.firstName],
+      ["Nom", `${lead.firstName} ${lead.lastName}`],
       ["Téléphone", lead.phone],
+      ["Email", lead.email],
+      ...(lead.comment ? ([["Commentaire", lead.comment]] satisfies Row[]) : []),
       ["Produit", "Assurance emprunteur"],
       ...loan.summary.map(({ label, value }): Row => [label, value]),
       ["Estimation affichée", `${formatMonthly(estimate.monthly)} / mois`],
@@ -159,6 +161,7 @@ function loanAlert(payload: LoanLeadPayload): AlertContent {
     ],
     firstName: lead.firstName,
     phone: lead.phone,
+    replyTo: lead.email,
   }
 }
 
