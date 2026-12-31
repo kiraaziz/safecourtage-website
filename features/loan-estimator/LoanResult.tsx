@@ -85,8 +85,8 @@ function EstimateCard({ answers, estimate }: { answers: LoanAnswers; estimate: L
           ))}
         </ul>
         <p className="mt-2">
-          Tarif indicatif, non contractuel. Votre conseiller établit le devis réel selon votre santé, votre profession, le
-          tabac et les garanties exigées par votre banque.
+          Tarif indicatif, non contractuel. Votre conseiller établit le devis réel selon votre santé, votre profession et
+          les garanties exigées par votre banque. Pour un fumeur, comptez en général 30 à 50 % de plus.
         </p>
       </div>
     </section>

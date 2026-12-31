@@ -70,7 +70,7 @@ export const emprunteurLanding: LandingConfig = {
     rowHeader: "Âge",
     reference: { beneficiaries: "residence-principale", regimeSocial: "salarie", age: 35 },
     rows: [25, 30, 35, 40, 45, 50, 55].map((age) => ({ label: `${age} ans`, age })),
-    note: "Exemples tarifaires fictifs : emprunteur seul non-fumeur, prêt assuré à 100 %, garanties décès, PTIA, IPT et ITT. Le tarif réel dépend de votre santé, de votre profession et des garanties exigées par votre banque.",
+    note: "Exemples tarifaires fictifs : emprunteur seul non-fumeur, prêt assuré à 100 %, garanties décès, PTIA, IPT et ITT. Calculés avec les taux moyens du marché observés en 2026 ; le tarif réel dépend de votre santé, de votre profession et des garanties exigées par votre banque.",
   },
   guarantees: {
     title: "Quelles garanties pour une assurance de prêt ?",

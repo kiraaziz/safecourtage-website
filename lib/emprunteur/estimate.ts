@@ -45,27 +45,33 @@ export type LoanAnswers = {
 /* ── Settings (simulation values, to calibrate with the partners) ── */
 
 export const LOAN_SETTINGS = {
-  /** Yearly rate on the insured capital, per age band (inclusive upper age). */
+  /**
+   * Yearly rate on the insured capital, per age band (inclusive upper age): non-smoker, delegated
+   * insurance, death/PTIA/IPT/ITT. Average market rates published by French comparators for 2026
+   * (Reassurez-moi, Magnolia, Meilleurtaux); past 60 they are sparse, so those bands are rounded up.
+   * To replace with the partner insurers' own grids.
+   */
   rateByAge: [
-    { maxAge: 29, rate: 0.0008 },
-    { maxAge: 34, rate: 0.0009 },
-    { maxAge: 39, rate: 0.0012 },
-    { maxAge: 44, rate: 0.0017 },
-    { maxAge: 49, rate: 0.0024 },
-    { maxAge: 54, rate: 0.0033 },
-    { maxAge: 59, rate: 0.0045 },
-    { maxAge: 64, rate: 0.006 },
-    { maxAge: 69, rate: 0.008 },
-    { maxAge: 99, rate: 0.01 },
+    { maxAge: 29, rate: 0.001 },
+    { maxAge: 34, rate: 0.0012 },
+    { maxAge: 39, rate: 0.0016 },
+    { maxAge: 44, rate: 0.0022 },
+    { maxAge: 49, rate: 0.003 },
+    { maxAge: 54, rate: 0.0039 },
+    { maxAge: 59, rate: 0.0047 },
+    { maxAge: 64, rate: 0.007 },
+    { maxAge: 69, rate: 0.01 },
+    { maxAge: 99, rate: 0.013 },
   ],
   /** Lowest monthly price per borrower. */
   monthlyFloor: 5,
 } as const
 
 export const LOAN_HYPOTHESES = [
-  "Non-fumeur, sans risque de santé particulier",
-  "Garanties décès, PTIA, invalidité (IPT) et incapacité (ITT)",
+  "Non-fumeur depuis plus de 2 ans, sans problème de santé particulier",
+  "Garanties décès, PTIA, invalidité (IPT) et incapacité (ITT), celles qu'exige la banque pour une résidence principale",
   "Prêt assuré à 100 % (50 % par emprunteur à deux)",
+  "Taux moyens du marché en délégation d'assurance, observés en 2026",
 ] as const
 
 export function yearlyRate(age: number): number {
