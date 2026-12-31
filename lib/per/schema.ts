@@ -7,6 +7,7 @@ import { z } from "zod"
 import { visitIdSchema } from "@/lib/ad-visit"
 import { attributionSchema } from "@/lib/attribution"
 import { journeySchema } from "@/lib/journey"
+import { contactSchema, wholeNumber } from "@/lib/lead-contact"
 import {
   AGE_MAX,
   AGE_MIN,
@@ -26,18 +27,6 @@ import {
   SAVING_MODES,
   type SavingMode,
 } from "./simulation"
-
-const FR_PHONE = /^(?:(?:\+|00)33|0)[1-9]\d{8}$/
-
-/** A whole number typed in a field ("200", " 64 "), checked against a range. */
-function wholeNumber(min: number, max: number, messages: { invalid: string; range: string }) {
-  return z
-    .union([z.string(), z.number()])
-    .transform((value) => String(value).replace(/\s/g, ""))
-    .pipe(z.string().regex(/^\d{1,7}$/, messages.invalid))
-    .transform(Number)
-    .pipe(z.number().min(min, messages.range).max(max, messages.range))
-}
 
 /* ── Steps (from the raw form strings) ───────────────────────────── */
 
@@ -158,13 +147,7 @@ export const perAnswersSchema = z
 
 /* ── Contact + submission ────────────────────────────────────────── */
 
-export const perContactSchema = z.object({
-  firstName: z.string().trim().min(2, "Prénom requis").max(60),
-  phone: z
-    .string()
-    .transform((value) => value.replace(/[\s.-]/g, ""))
-    .pipe(z.string().regex(FR_PHONE, "Numéro de téléphone invalide")),
-})
+export const perContactSchema = contactSchema
 
 export const perLeadSubmissionSchema = z.object({
   lead: perContactSchema.extend({

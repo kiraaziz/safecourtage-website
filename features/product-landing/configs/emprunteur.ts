@@ -145,6 +145,7 @@ export const emprunteurLanding: LandingConfig = {
       ],
     },
   ],
-  finalCta: { title: "Prêt à alléger le coût de votre crédit ?", text: "Comparez nos formules en 2 minutes, gratuitement et sans engagement." },
-  ctaLabel: "Comparer les assurances de prêt",
+  finalCta: { title: "Prêt à alléger le coût de votre crédit ?", text: "Estimez votre assurance de prêt en 30 secondes, gratuitement et sans engagement." },
+  ctaLabel: "Estimer mon assurance de prêt",
+  quoteUrl: "/simulateur-emprunteur",
 }

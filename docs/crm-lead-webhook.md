@@ -134,6 +134,36 @@ net imposable annuel saisi, en euros (`spouseIncome` vaut `0` pour une personne 
 `firstYearTaxSaving` compte le versement initial, `yearlyTaxSaving` les années suivantes. Montants en euros, `marginalRate`
 et `annualReturn` en fraction (0.3 = 30 %). La simulation est **recalculée par le serveur** à partir des réponses.
 
+### Leads de l’estimateur assurance emprunteur (`funnelType: "loan-insurance-estimator"`)
+
+L’estimateur rapide (`/simulateur-emprunteur` sur le site, `/lp/assurance-emprunteur` pour Google Ads) envoie
+ses leads au **même endpoint**, mêmes en-têtes. Un seul envoi par lead, `stage: "estimate-lead"` (le prospect a
+vu son estimation, puis laissé prénom et téléphone). `journey.entry` vaut `site` ou `lp-emprunteur`.
+
+```json
+{
+  "lead": { "firstName": "Test", "phone": "0612345678", "consent": true },
+  "loan": {
+    "answers": {
+      "situation": "en-cours",
+      "borrowers": "deux",
+      "age": 45,
+      "coAge": 44,
+      "amount": 150000,
+      "years": 15
+    },
+    "summary": [{ "label": "Situation", "value": "Prêt immobilier en cours" }, "…"],
+    "estimate": { "monthly": 25.63, "perBorrower": [15, 10.63], "coverShare": 0.5, "totalCost": 4613, "years": 15 },
+    "hypotheses": ["Non-fumeur, sans risque de santé particulier", "…"]
+  }
+}
+```
+
+Codes : `situation` = `nouveau` | `en-cours` ; `borrowers` = `seul` | `deux` ; `coAge` vaut `0` pour un
+emprunteur seul ; `amount` = montant du prêt, ou capital restant dû pour un prêt en cours (euros) ; `years` = durée,
+ou durée restante. `estimate.monthly` est le tarif indicatif affiché (euros, centimes), `totalCost` ce tarif sur la
+durée. L’estimation est **recalculée par le serveur** ; c’est un exemple tarifaire, le devis réel reste à établir.
+
 ## 4. Être prévenu d’un nouveau lead
 
 1. **E-mail immédiat** (déjà en place côté site) : dès que l’extranet a répondu 2xx, un e-mail part vers

@@ -2,11 +2,13 @@ import "server-only"
 
 import { z } from "zod"
 import { type Attribution, CHANNEL_LABELS } from "@/lib/attribution"
+import { formatEuro as formatLoanEuro, formatMonthly } from "@/lib/emprunteur/estimate"
 import { formatMonthlyPrice } from "@/lib/fake-comparator"
 import { formatEuro, formatRate } from "@/lib/per/simulation"
 import { PRODUCTS } from "@/lib/quote/products"
 import { CALLBACK_SLOTS } from "@/lib/quote/schema"
 import type { CrmLeadPayload } from "@/server/crm/leads"
+import type { LoanLeadPayload } from "@/server/crm/loan-leads"
 import type { PerLeadPayload } from "@/server/crm/per-leads"
 import { escapeHtml, getTransporter, oneLine, readSmtpEnv, type SmtpEnv } from "./mailer"
 
@@ -137,6 +139,40 @@ function perAlert(payload: PerLeadPayload): AlertContent {
   }
 }
 
+function loanAlert(payload: LoanLeadPayload): AlertContent {
+  const { lead, loan } = payload
+  const { estimate } = loan
+  return {
+    subject: `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · Emprunteur · ${lead.firstName}`,
+    intro: "Un prospect vient d'estimer son assurance emprunteur et demande son devis. Rappelez-le rapidement.",
+    rows: [
+      ["Référence", payload.reference],
+      ["Source", CHANNEL_LABELS[payload.channel]],
+      ["Prénom", lead.firstName],
+      ["Téléphone", lead.phone],
+      ["Produit", "Assurance emprunteur"],
+      ...loan.summary.map(({ label, value }): Row => [label, value]),
+      ["Estimation affichée", `${formatMonthly(estimate.monthly)} / mois`],
+      ["Coût total estimé", `${formatLoanEuro(estimate.totalCost)} sur ${estimate.years} ans`],
+      ["Hypothèse tarifaire", loan.hypotheses.join(" ; ")],
+      ...attributionRows(payload.attribution),
+    ],
+    firstName: lead.firstName,
+    phone: lead.phone,
+  }
+}
+
+function alertContent(payload: CrmLeadPayload | PerLeadPayload | LoanLeadPayload): AlertContent {
+  switch (payload.funnelType) {
+    case "per-simulator":
+      return perAlert(payload)
+    case "loan-insurance-estimator":
+      return loanAlert(payload)
+    default:
+      return quoteAlert(payload)
+  }
+}
+
 /** `notify`: the lead is in the CRM. `crm-fallback`: the CRM could not be reached — this email is the only copy. */
 export type AlertMode = "notify" | "crm-fallback"
 
@@ -176,8 +212,11 @@ function buildMessage(content: AlertContent, reference: string, env: AlertEnv, m
 export type AlertResult = "sent" | "skipped" | "failed"
 
 /** Emails the sales inbox about a lead. Never throws; says whether the email actually left. */
-export async function deliverLeadAlert(payload: CrmLeadPayload | PerLeadPayload, mode: AlertMode): Promise<AlertResult> {
-  const content = payload.funnelType === "per-simulator" ? perAlert(payload) : quoteAlert(payload)
+export async function deliverLeadAlert(
+  payload: CrmLeadPayload | PerLeadPayload | LoanLeadPayload,
+  mode: AlertMode,
+): Promise<AlertResult> {
+  const content = alertContent(payload)
   const env = readAlertEnv()
   if (!env) {
     console.info("[lead-alert] SMTP/LEAD_ALERT_* not configured — email alert skipped.", { reference: payload.reference })
@@ -206,6 +245,6 @@ export async function deliverLeadAlert(payload: CrmLeadPayload | PerLeadPayload,
 }
 
 /** Notification for a lead already stored in the CRM (fire-and-forget). */
-export async function sendLeadAlert(payload: CrmLeadPayload | PerLeadPayload): Promise<void> {
+export async function sendLeadAlert(payload: CrmLeadPayload | PerLeadPayload | LoanLeadPayload): Promise<void> {
   await deliverLeadAlert(payload, "notify")
 }
