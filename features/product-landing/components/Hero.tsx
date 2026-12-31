@@ -6,7 +6,7 @@ import { RatingBadge } from "@/components/marketing/RatingBadge"
 import { formatMonthlyPrice } from "@/lib/fake-comparator"
 import { type InsuranceType, PRODUCTS } from "@/lib/quote/products"
 import { SITE } from "@/lib/site"
-import { HERO_PICKER_ID, type LandingConfig, landingHref } from "../types"
+import { HERO_PICKER_ID, type LandingConfig, landingHref, type SavingsShowcase } from "../types"
 
 type Photo = { src: string; alt: string; width: number; height: number; position: string }
 
@@ -77,7 +77,7 @@ export function Hero({ config, fromPrice }: { config: LandingConfig; fromPrice: 
               <p className="text-sm leading-snug text-slate-text">
                 Gratuit, sans engagement
                 <br />
-                Vos tarifs en 2 minutes
+                {config.savings ? "Résultat immédiat" : "Vos tarifs en 2 minutes"}
               </p>
             </div>
           </div>
@@ -97,6 +97,9 @@ export function Hero({ config, fromPrice }: { config: LandingConfig; fromPrice: 
               />
             </div>
 
+            {config.savings ? (
+              <SavingsCard card={config.savings.heroCard} />
+            ) : (
             <div className="absolute top-14 left-0 w-72 rounded-3xl bg-white p-5 shadow-[0_30px_60px_-24px_rgb(42_16_82/0.35)]">
               <div className="flex items-center justify-between">
                 <span className="text-[13px] font-bold text-violet">Formule Équilibre</span>
@@ -123,6 +126,7 @@ export function Hero({ config, fromPrice }: { config: LandingConfig; fromPrice: 
                 ))}
               </div>
             </div>
+            )}
 
             <div className="absolute right-6 bottom-0 flex w-72 items-center gap-3.5 rounded-3xl bg-navy p-4 text-white shadow-[0_30px_60px_-24px_rgb(42_16_82/0.55)]">
               <Image
@@ -133,7 +137,7 @@ export function Hero({ config, fromPrice }: { config: LandingConfig; fromPrice: 
                 className="size-12 rounded-full border-2 border-sun object-cover object-[38%_30%]"
               />
               <span className="text-sm leading-snug">
-                <strong>Un conseiller confirme votre tarif</strong>
+                <strong>{config.savings ? "Un conseiller affine votre simulation" : "Un conseiller confirme votre tarif"}</strong>
                 <br />
                 <span className="text-[#d9c8f2]">{SITE.hours.replace("du ", "Du ")}</span>
               </span>
@@ -142,5 +146,24 @@ export function Hero({ config, fromPrice }: { config: LandingConfig; fromPrice: 
         </div>
       </div>
     </section>
+  )
+}
+
+/** Hero card of a savings product: a worked example from its simulator. */
+function SavingsCard({ card }: { card: SavingsShowcase["heroCard"] }) {
+  return (
+    <div className="absolute top-14 left-0 w-72 rounded-3xl bg-white p-5 shadow-[0_30px_60px_-24px_rgb(42_16_82/0.35)]">
+      <span className="rounded-full bg-mint px-2.5 py-0.5 text-xs font-bold text-mint-foreground">{card.caption}</span>
+      <p className="mt-3 text-[13px] font-bold text-violet">{card.label}</p>
+      <p className="font-display text-4xl font-extrabold tracking-tight text-navy">{card.value}</p>
+      <dl className="mt-3.5 grid gap-2 border-t border-line pt-3 text-[13px]">
+        {card.rows.map((row) => (
+          <div key={row.label} className="flex items-baseline justify-between gap-3">
+            <dt className="text-slate-text">{row.label}</dt>
+            <dd className="m-0 font-bold text-navy tabular-nums">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

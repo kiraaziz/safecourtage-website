@@ -1,10 +1,10 @@
-import { ArrowRight, Info, Plus } from "lucide-react"
+import { ArrowRight, Check, Info, Plus } from "lucide-react"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { CtaLink } from "@/components/global/CtaLink"
 import { formatMonthlyPrice, OFFER_IDS, type OfferId } from "@/lib/fake-comparator"
 import type { PriceRow } from "../pricing"
-import { type LandingConfig, landingHref } from "../types"
+import { type LandingConfig, landingHref, type SavingsShowcase } from "../types"
 
 const OFFER_NAMES: Record<OfferId, string> = { essentielle: "Essentielle", equilibre: "Équilibre", integrale: "Intégrale" }
 
@@ -77,6 +77,95 @@ export function PriceTable({ config, rows }: { config: LandingConfig; rows: read
       <CtaLink href={landingHref(config)} className="mt-8">
         Calculer mon tarif exact
       </CtaLink>
+    </Shell>
+  )
+}
+
+/** Worked examples of a savings product, from its simulator (in place of the price grid). */
+export function SavingsTable({ config, table }: { config: LandingConfig; table: SavingsShowcase["table"] }) {
+  const { prices } = config
+  return (
+    <Shell id="exemples" tone="page">
+      <SectionHeading title={prices.title} intro={prices.intro} />
+      <div className="mt-10 overflow-x-auto rounded-[28px] bg-white ring-1 ring-line">
+        <table className="w-full min-w-[40rem] text-left">
+          <caption className="sr-only">Exemples de simulation</caption>
+          <thead>
+            <tr className="border-b border-line">
+              <th scope="col" className="px-5 py-5 text-sm font-bold text-slate-text sm:px-7">
+                {prices.rowHeader}
+              </th>
+              {table.columns.map((column, index) => (
+                <th
+                  key={column}
+                  scope="col"
+                  className={`px-5 py-5 text-right font-display text-lg font-extrabold sm:px-7 ${index === 1 ? "bg-violet text-white" : "text-navy"}`}
+                >
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row) => (
+              <tr key={row.label} className="border-b border-line last:border-0">
+                <th scope="row" className="px-5 py-4 font-bold text-navy sm:px-7">
+                  {row.label}
+                </th>
+                {row.values.map((value, index) => (
+                  <td
+                    // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns, in the order of the header
+                    key={index}
+                    className={`px-5 py-4 text-right whitespace-nowrap tabular-nums sm:px-7 ${index === 1 ? "bg-lavender font-bold text-violet" : "text-navy"}`}
+                  >
+                    {value}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-4 flex items-start gap-2 text-sm text-slate-text">
+        <Info className="mt-0.5 size-4 shrink-0 text-violet" aria-hidden="true" />
+        {prices.note}
+      </p>
+      <CtaLink href={landingHref(config)} className="mt-8">
+        {config.ctaLabel}
+      </CtaLink>
+    </Shell>
+  )
+}
+
+/** Advantages of a savings product (in place of the coverage levels). */
+export function SavingsAdvantages({ config }: { config: LandingConfig }) {
+  const { guarantees } = config
+  return (
+    <Shell id="avantages">
+      <SectionHeading title={guarantees.title} intro={guarantees.intro} />
+      <ul className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {Object.values(guarantees.examples).map((item) => {
+          const [title, ...rest] = item.split(" : ")
+          const body = rest.join(" : ")
+          return (
+            <li key={item} className="flex gap-4 rounded-[28px] border-[1.5px] border-line bg-white p-6">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lavender">
+                <Check aria-hidden="true" className="size-4 text-violet" strokeWidth={3} />
+              </span>
+              <p className="leading-relaxed text-slate-text">
+                {rest.length > 0 ? (
+                  <>
+                    <strong className="block text-lg text-navy">{title}</strong>
+                    {body.charAt(0).toUpperCase() + body.slice(1)}
+                  </>
+                ) : (
+                  item
+                )}
+              </p>
+            </li>
+          )
+        })}
+      </ul>
     </Shell>
   )
 }

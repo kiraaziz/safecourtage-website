@@ -47,6 +47,12 @@ export type LandingConfig = {
   finalCta: { title: string; text: string }
   /** Label of the main quote buttons, e.g. "Comparer les mutuelles". */
   ctaLabel: string
+  /**
+   * Savings products (the PER) are simulated, not priced: with this, the page shows a worked example
+   * in the hero, the advantages as a list and an example table, instead of the insurance price
+   * card, coverage levels and price grid.
+   */
+  savings?: SavingsShowcase
   /** Where every quote button leads when the product has its own form (e.g. the PER simulator), instead of /devis. */
   quoteUrl?: string
 }
@@ -70,3 +76,18 @@ export const landingHref = (config: LandingConfig, beneficiaries?: string) =>
 
 /** Anchor of the hero picker; the mobile sticky CTA appears once it leaves the viewport. */
 export const HERO_PICKER_ID = "hero-picker"
+
+/** Figures of a savings product page, computed by its own simulator. */
+export type SavingsShowcase = {
+  heroCard: {
+    /** e.g. "Exemple · 40 ans, 200 € / mois" */
+    caption: string
+    label: string
+    value: string
+    rows: readonly { label: string; value: string }[]
+  }
+  table: {
+    columns: readonly string[]
+    rows: readonly { label: string; values: readonly string[] }[]
+  }
+}

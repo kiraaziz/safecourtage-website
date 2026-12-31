@@ -1,5 +1,57 @@
 import { Briefcase, Clock, Headset, TrendingUp, UserRound } from "lucide-react"
-import { type LandingConfig, makeSteps } from "../types"
+import { formatEuro, type PerAnswers, type PerStatus, simulatePer } from "@/lib/per/simulation"
+import { type LandingConfig, makeSteps, type SavingsShowcase } from "../types"
+
+/** A single person, no children, monthly payments, retiring at 64. */
+function example(status: PerStatus, age: number, income: number, monthly: number) {
+  const answers: PerAnswers = {
+    status,
+    age,
+    retirementAge: 64,
+    income,
+    family: "seul",
+    children: "0",
+    spouseIncome: 0,
+    mode: "mensuel",
+    initial: 0,
+    monthly,
+  }
+  return simulatePer(answers)
+}
+
+const HERO_EXAMPLE = example("salarie", 40, 42_500, 200)
+
+const TABLE_ROWS = [
+  { label: "Salarié, 30 ans, 35 000 € de revenu", simulation: example("salarie", 30, 35_000, 100) },
+  { label: "Salarié, 40 ans, 42 500 € de revenu", simulation: HERO_EXAMPLE },
+  { label: "Indépendant, 35 ans, 65 000 € de revenu", simulation: example("independant", 35, 65_000, 300) },
+  { label: "Cadre, 50 ans, 100 000 € de revenu", simulation: example("salarie", 50, 100_000, 500) },
+] as const
+
+const perShowcase: SavingsShowcase = {
+  heroCard: {
+    caption: "Exemple · 40 ans, 200 € / mois",
+    label: "Capital estimé à 64 ans",
+    value: formatEuro(HERO_EXAMPLE.capital),
+    rows: [
+      { label: "Économie d'impôt", value: `${formatEuro(HERO_EXAMPLE.yearlyTaxSaving)} / an` },
+      { label: "Effort réel", value: `${formatEuro(HERO_EXAMPLE.monthlyEffort)} / mois` },
+      { label: "Total versé", value: formatEuro(HERO_EXAMPLE.totalPaid) },
+    ],
+  },
+  table: {
+    columns: ["Versement", "Capital à 64 ans", "Économie d'impôt", "Effort réel"],
+    rows: TABLE_ROWS.map(({ label, simulation }) => ({
+      label,
+      values: [
+        `${formatEuro(simulation.yearlyPayment / 12)} / mois`,
+        formatEuro(simulation.capital),
+        `${formatEuro(simulation.yearlyTaxSaving)} / an`,
+        `${formatEuro(simulation.monthlyEffort)} / mois`,
+      ],
+    })),
+  },
+}
 
 export const perLanding: LandingConfig = {
   productType: "emprunteur",
@@ -21,9 +73,9 @@ export const perLanding: LandingConfig = {
     { icon: Headset, title: "Conseiller expert", text: "pour choisir le bon support d'investissement selon votre profil." },
   ],
   prices: {
-    title: "Quelle cotisation mensuelle pour préparer sa retraite ?",
+    title: "Combien rapporte un PER ?",
     intro:
-      "Le montant à épargner dépend de votre âge, de votre horizon de retraite et du capital cible. Voici des ordres de grandeur indicatifs.",
+      "Le capital dépend de vos versements et du temps jusqu'à la retraite ; l'économie d'impôt, de votre tranche d'imposition. Quelques exemples calculés avec notre simulateur.",
     rowHeader: "Profil",
     reference: { beneficiaries: "salarie", regimeSocial: "seul", age: 40 },
     rows: [
@@ -32,7 +84,7 @@ export const perLanding: LandingConfig = {
       { label: "TNS 35 ans", beneficiaries: "independant", regimeSocial: "independant", age: 35 },
       { label: "Dirigeant 50 ans", beneficiaries: "salarie", regimeSocial: "fonctionnaire", age: 50 },
     ],
-    note: "Montants indicatifs pour un capital de retraite cible d'environ 100 000 €. Votre conseiller personnalise la simulation.",
+    note: "Exemples pour une personne seule sans enfant, départ à 64 ans, rendement de 4 % par an net de frais (non garanti), avant fiscalité à la sortie. Votre conseiller personnalise la simulation.",
   },
   guarantees: {
     title: "Quels sont les avantages du PER individuel ?",
@@ -124,4 +176,5 @@ export const perLanding: LandingConfig = {
   },
   ctaLabel: "Simuler mon PER",
   quoteUrl: "/simulateur-per",
+  savings: perShowcase,
 }

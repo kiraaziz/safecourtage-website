@@ -8,7 +8,15 @@ import { shared } from "@/lib/data/shared"
 import { pageMetadata } from "@/lib/seo"
 import { CoverageExplorer } from "./components/CoverageExplorer"
 import { Hero } from "./components/Hero"
-import { ContentSections, Faq, Partners, PriceTable, ProfileCards } from "./components/LandingSections"
+import {
+  ContentSections,
+  Faq,
+  Partners,
+  PriceTable,
+  ProfileCards,
+  SavingsAdvantages,
+  SavingsTable,
+} from "./components/LandingSections"
 import { StickyCta } from "./components/StickyCta"
 import { priceGrid } from "./pricing"
 import { type LandingConfig, landingHref } from "./types"
@@ -21,7 +29,8 @@ export function landingMetadata(config: LandingConfig, path: string): Metadata {
 /** Product landing page ("Feuille" design), rendered on the server from a `LandingConfig`. */
 export function ProductLanding({ config }: { config: LandingConfig }) {
   const referenceYear = new Date().getFullYear()
-  const rows = priceGrid(config, referenceYear)
+  // Savings products are simulated, not priced: no price grid.
+  const rows = config.savings ? [] : priceGrid(config, referenceYear)
   const equilibrePrices = rows.map((row) => row.prices.equilibre)
   const fromPrice = equilibrePrices.length > 0 ? Math.min(...equilibrePrices) : null
   const href = landingHref(config)
@@ -44,15 +53,24 @@ export function ProductLanding({ config }: { config: LandingConfig }) {
       {config.hero.footnote && (
         <p className="mx-auto max-w-7xl px-5 pt-4 text-xs text-slate-text sm:px-8 lg:px-10">{config.hero.footnote}</p>
       )}
-      <CoverageExplorer
-        productType={config.productType}
-        href={href}
-        title={config.guarantees.title}
-        intro={config.guarantees.intro}
-        examples={config.guarantees.examples}
-        note={config.guarantees.note}
-      />
-      <PriceTable config={config} rows={rows} />
+      {config.savings ? (
+        <>
+          <SavingsAdvantages config={config} />
+          <SavingsTable config={config} table={config.savings.table} />
+        </>
+      ) : (
+        <>
+          <CoverageExplorer
+            productType={config.productType}
+            href={href}
+            title={config.guarantees.title}
+            intro={config.guarantees.intro}
+            examples={config.guarantees.examples}
+            note={config.guarantees.note}
+          />
+          <PriceTable config={config} rows={rows} />
+        </>
+      )}
       <HowItWorks href={href} />
       <ProfileCards config={config} />
       <AdvisorSection
