@@ -47,6 +47,8 @@ export type LandingConfig = {
   finalCta: { title: string; text: string }
   /** Label of the main quote buttons, e.g. "Comparer les mutuelles". */
   ctaLabel: string
+  /** Where every quote button leads when the product has its own form (e.g. the PER simulator), instead of /devis. */
+  quoteUrl?: string
 }
 
 /** The 4 "how it works" steps; only the first two depend on the product. */
@@ -61,6 +63,10 @@ export function makeSteps(subject: string, details: string): LandingConfig["step
 
 export const quoteHref = (type: InsuranceType, beneficiaries?: string) =>
   beneficiaries ? `/devis?type=${type}&beneficiaries=${encodeURIComponent(beneficiaries)}` : `/devis?type=${type}`
+
+/** Target of a landing page's quote buttons: its own form if it has one, else the comparator for its product. */
+export const landingHref = (config: LandingConfig, beneficiaries?: string) =>
+  config.quoteUrl ?? quoteHref(config.productType, beneficiaries)
 
 /** Anchor of the hero picker; the mobile sticky CTA appears once it leaves the viewport. */
 export const HERO_PICKER_ID = "hero-picker"

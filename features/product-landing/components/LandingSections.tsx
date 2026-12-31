@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { CtaLink } from "@/components/global/CtaLink"
 import { formatMonthlyPrice, OFFER_IDS, type OfferId } from "@/lib/fake-comparator"
 import type { PriceRow } from "../pricing"
-import { type LandingConfig, quoteHref } from "../types"
+import { type LandingConfig, landingHref } from "../types"
 
 const OFFER_NAMES: Record<OfferId, string> = { essentielle: "Essentielle", equilibre: "Équilibre", integrale: "Intégrale" }
 
@@ -74,7 +74,7 @@ export function PriceTable({ config, rows }: { config: LandingConfig; rows: read
         <Info className="mt-0.5 size-4 shrink-0 text-violet" aria-hidden="true" />
         {prices.note}
       </p>
-      <CtaLink href={quoteHref(config.productType)} className="mt-8">
+      <CtaLink href={landingHref(config)} className="mt-8">
         Calculer mon tarif exact
       </CtaLink>
     </Shell>
@@ -92,7 +92,7 @@ export function ProfileCards({ config }: { config: LandingConfig }) {
         {profiles.items.map(({ icon: Icon, title, text, beneficiaries, cta }, index) => (
           <li key={title}>
             <Link
-              href={quoteHref(config.productType, beneficiaries)}
+              href={landingHref(config, beneficiaries)}
               className="group flex h-full flex-col rounded-[28px] border-[1.5px] border-line bg-white p-6 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-[#c9b0ee] hover:shadow-[0_20px_40px_-24px_rgb(42_16_82/0.45)] motion-reduce:transform-none"
             >
               <span className={`leaf flex size-14 items-center justify-center ${PROFILE_TINTS[index % PROFILE_TINTS.length]}`}>

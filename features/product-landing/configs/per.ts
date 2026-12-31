@@ -123,4 +123,5 @@ export const perLanding: LandingConfig = {
     text: "Simulez votre PER en 2 minutes avec un conseiller Safe Courtage, gratuitement et sans engagement.",
   },
   ctaLabel: "Simuler mon PER",
+  quoteUrl: "/simulateur-per",
 }

@@ -11,7 +11,7 @@ import { Hero } from "./components/Hero"
 import { ContentSections, Faq, Partners, PriceTable, ProfileCards } from "./components/LandingSections"
 import { StickyCta } from "./components/StickyCta"
 import { priceGrid } from "./pricing"
-import { type LandingConfig, quoteHref } from "./types"
+import { type LandingConfig, landingHref } from "./types"
 
 /** `path` is the page's own route, used as its canonical URL. */
 export function landingMetadata(config: LandingConfig, path: string): Metadata {
@@ -24,7 +24,7 @@ export function ProductLanding({ config }: { config: LandingConfig }) {
   const rows = priceGrid(config, referenceYear)
   const equilibrePrices = rows.map((row) => row.prices.equilibre)
   const fromPrice = equilibrePrices.length > 0 ? Math.min(...equilibrePrices) : null
-  const href = quoteHref(config.productType)
+  const href = landingHref(config)
 
   // Structured data for Google's FAQ rich results; `<` escaped so content can't close the script tag.
   const faqJsonLd = JSON.stringify({
@@ -46,6 +46,7 @@ export function ProductLanding({ config }: { config: LandingConfig }) {
       )}
       <CoverageExplorer
         productType={config.productType}
+        href={href}
         title={config.guarantees.title}
         intro={config.guarantees.intro}
         examples={config.guarantees.examples}

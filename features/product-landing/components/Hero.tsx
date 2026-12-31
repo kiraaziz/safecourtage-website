@@ -6,7 +6,7 @@ import { RatingBadge } from "@/components/marketing/RatingBadge"
 import { formatMonthlyPrice } from "@/lib/fake-comparator"
 import { type InsuranceType, PRODUCTS } from "@/lib/quote/products"
 import { SITE } from "@/lib/site"
-import { HERO_PICKER_ID, type LandingConfig, quoteHref } from "../types"
+import { HERO_PICKER_ID, type LandingConfig, landingHref } from "../types"
 
 type Photo = { src: string; alt: string; width: number; height: number; position: string }
 
@@ -71,7 +71,7 @@ export function Hero({ config, fromPrice }: { config: LandingConfig; fromPrice: 
             </ul>
 
             <div id={HERO_PICKER_ID} className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <CtaLink href={quoteHref(config.productType)} size="lg">
+              <CtaLink href={landingHref(config)} size="lg">
                 {config.ctaLabel}
               </CtaLink>
               <p className="text-sm leading-snug text-slate-text">

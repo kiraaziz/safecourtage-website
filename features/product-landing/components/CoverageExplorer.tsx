@@ -12,10 +12,11 @@ import {
   type InsuranceType,
   PRODUCTS,
 } from "@/lib/quote/products"
-import { quoteHref } from "../types"
 
 type CoverageExplorerProps = {
   productType: InsuranceType
+  /** Target of the quote button. */
+  href: string
   title: string
   intro: string
   examples: Record<string, string>
@@ -29,7 +30,7 @@ const LEVEL_FILL: Record<CoverageLevel, number> = { eco: 28, moyen: 52, renforce
  * "Pick a level, see what it covers": the four coverage categories of the product, with
  * the level value the funnel will use. Pure presentation of `PRODUCTS` data.
  */
-export function CoverageExplorer({ productType, title, intro, examples, note }: CoverageExplorerProps) {
+export function CoverageExplorer({ productType, href, title, intro, examples, note }: CoverageExplorerProps) {
   const product = PRODUCTS[productType]
   const [level, setLevel] = useState<CoverageLevel>("renforce")
 
@@ -100,7 +101,7 @@ export function CoverageExplorer({ productType, title, intro, examples, note }: 
 
           <div className="mt-8 flex flex-col gap-4 border-t border-dashed border-[#d6c6ee] pt-6 sm:flex-row sm:items-center sm:justify-between">
             {note && <p className="max-w-sm text-xs leading-relaxed text-slate-text">{note}</p>}
-            <CtaLink href={quoteHref(productType)} className="shrink-0">
+            <CtaLink href={href} className="shrink-0">
               Comparer les offres
             </CtaLink>
           </div>

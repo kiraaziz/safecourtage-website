@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from "react"
 import { readVisitId } from "@/features/ad-guard/visit-store"
 import { trackAdsLeadConversion, trackEvent } from "@/features/analytics/track"
 import { readAttribution } from "@/features/attribution/attribution-store"
-import type { Journey } from "@/lib/journey"
+import type { FunnelEntry, Journey } from "@/lib/journey"
 import { PER_STEP_SCHEMAS, perAnswersSchema, perContactSchema } from "@/lib/per/schema"
 import { type PerAnswers, type PerSimulation, RETIREMENT_AGE_DEFAULT, simulatePer } from "@/lib/per/simulation"
 import type { LeadApiResponse } from "@/lib/quote/schema"
@@ -123,18 +123,20 @@ function isLeadApiResponse(value: unknown): value is LeadApiResponse {
   return value.status === "error" && "message" in value && typeof value.message === "string"
 }
 
-const BASE_EVENT = { funnel_entry: "lp-per", insurance_type: "per" } as const
+/** Where the simulator is shown: the site's own page, or the ad landing page. */
+export type PerEntry = Extract<FunnelEntry, "site" | "lp-per">
 
-export function usePerSimulator() {
+export function usePerSimulator(entry: PerEntry) {
+  const baseEvent = useMemo(() => ({ funnel_entry: entry, insurance_type: "per" }), [entry])
   const [state, dispatch] = useReducer(reducer, INITIAL)
   const journey = useRef<Journey | null>(null)
   const reported = useRef(new Set<string>())
 
   useEffect(() => {
     if (journey.current) return
-    journey.current = { entry: "lp-per", startedAt: new Date().toISOString(), stepsCompleted: [], backClicks: 0 }
-    trackEvent("quote_start", BASE_EVENT)
-  }, [])
+    journey.current = { entry, startedAt: new Date().toISOString(), stepsCompleted: [], backClicks: 0 }
+    trackEvent("quote_start", baseEvent)
+  }, [entry, baseEvent])
 
   const answers = useMemo((): PerAnswers | null => {
     const parsed = perAnswersSchema.safeParse(state.form)
@@ -142,14 +144,17 @@ export function usePerSimulator() {
   }, [state.form])
   const simulation = useMemo((): PerSimulation | null => (answers ? simulatePer(answers) : null), [answers])
 
-  const completeStep = useCallback((index: number) => {
-    const step = PER_STEPS[index]
-    if (!step) return
-    journey.current?.stepsCompleted.push(step.id)
-    if (reported.current.has(step.id)) return
-    reported.current.add(step.id)
-    trackEvent("quote_step_complete", { ...BASE_EVENT, step_name: step.id, step_number: index + 1 })
-  }, [])
+  const completeStep = useCallback(
+    (index: number) => {
+      const step = PER_STEPS[index]
+      if (!step) return
+      journey.current?.stepsCompleted.push(step.id)
+      if (reported.current.has(step.id)) return
+      reported.current.add(step.id)
+      trackEvent("quote_step_complete", { ...baseEvent, step_name: step.id, step_number: index + 1 })
+    },
+    [baseEvent],
+  )
 
   /** Checks the current step with `patch` applied, then moves on (to the result after the last step). */
   const next = useCallback(
@@ -168,9 +173,9 @@ export function usePerSimulator() {
         return
       }
       dispatch({ type: "result" })
-      trackEvent("quote_offers_view", BASE_EVENT)
+      trackEvent("quote_offers_view", baseEvent)
     },
-    [state.form, state.index, completeStep],
+    [state.form, state.index, completeStep, baseEvent],
   )
 
   const back = useCallback(() => {
@@ -203,7 +208,7 @@ export function usePerSimulator() {
       const json: unknown = await response.json().catch(() => null)
       if (isLeadApiResponse(json) && json.status === "success") {
         dispatch({ type: "submitted", reference: json.reference })
-        trackEvent("generate_lead", { ...BASE_EVENT, lead_reference: json.reference })
+        trackEvent("generate_lead", { ...baseEvent, lead_reference: json.reference })
         trackAdsLeadConversion(json.reference)
         return
       }
@@ -211,7 +216,7 @@ export function usePerSimulator() {
     } catch {
       dispatch({ type: "failed", message: "Connexion impossible. Vérifiez votre réseau et réessayez." })
     }
-  }, [state.contact, state.form, answers])
+  }, [state.contact, state.form, answers, baseEvent])
 
   return { state, dispatch, answers, simulation, next, back, submitContact }
 }

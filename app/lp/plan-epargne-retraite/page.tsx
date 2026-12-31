@@ -17,7 +17,7 @@ export default function LpPlanEpargneRetraitePage() {
     <div className="flex flex-1 flex-col bg-page">
       <h1 className="sr-only">Simulateur Plan Épargne Retraite – Safe Courtage</h1>
       <CallClickTracker entry="lp-per" />
-      <PerSimulator />
+      <PerSimulator entry="lp-per" />
     </div>
   )
 }

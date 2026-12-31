@@ -23,7 +23,7 @@ import { AmountField } from "./components/AmountField"
 import { Chips } from "./components/Chips"
 import { PerResult } from "./components/PerResult"
 import { SavingPreview } from "./components/SavingPreview"
-import { PER_STEPS, type PerSimulatorApi, usePerSimulator } from "./use-per-simulator"
+import { PER_STEPS, type PerEntry, type PerSimulatorApi, usePerSimulator } from "./use-per-simulator"
 
 const STATUS_ICONS = { salarie: Briefcase, independant: Store, fonctionnaire: Landmark, autre: User } as const
 const STATUS_HINTS: Record<PerStatus, string> = {
@@ -48,8 +48,8 @@ const SCREENS = [
   },
 ] as const
 
-export function PerSimulator() {
-  const simulator = usePerSimulator()
+export function PerSimulator({ entry }: { entry: PerEntry }) {
+  const simulator = usePerSimulator(entry)
   if (simulator.state.phase !== "questions") return <PerResult simulator={simulator} />
   return <PerQuestions simulator={simulator} />
 }
