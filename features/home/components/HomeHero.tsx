@@ -1,6 +1,6 @@
 import { cn } from "cn"
 import type { LucideIcon } from "lucide-react"
-import { ArrowRight, Car, HeartPulse, House, KeyRound, LayoutGrid, Umbrella } from "lucide-react"
+import { ArrowRight, Car, HeartPulse, House, KeyRound, LayoutGrid, PiggyBank } from "lucide-react"
 import Link from "next/link"
 import { RatingBadge } from "@/components/marketing/RatingBadge"
 import { SITE } from "@/lib/site"
@@ -11,8 +11,8 @@ const PRODUCTS: readonly ProductTile[] = [
   { label: "Mutuelle santé", detail: "jusqu’à −30 %", href: "/mutuelle-sante", icon: HeartPulse, tint: "bg-lavender" },
   { label: "Habitation", detail: "jusqu’à −35 %", href: "/assurance-habitation", icon: House, tint: "bg-sun-soft" },
   { label: "Emprunteur", detail: "jusqu’à −60 %", href: "/assurance-emprunteur", icon: KeyRound, tint: "bg-navy-soft", dark: true },
-  { label: "Auto & 2-roues", detail: "jusqu’à −25 %", href: "/assurance_auto", icon: Car, tint: "bg-mint" },
-  { label: "Prévoyance", detail: "famille et revenus", href: "/assurance-prevoyance", icon: Umbrella, tint: "bg-blush" },
+  { label: "Auto", detail: "jusqu’à −25 %", href: "/assurance_auto", icon: Car, tint: "bg-mint" },
+  { label: "PER", detail: "retraite et impôts", href: "/plan-epargne-retraite-per", icon: PiggyBank, tint: "bg-blush" },
   { label: "Autre besoin", detail: "obsèques, animaux, voyage…", href: "/devis", icon: LayoutGrid, tint: "bg-white" },
 ]
 

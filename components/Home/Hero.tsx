@@ -36,8 +36,8 @@ const PRODUCTS = [
   { label: "Mutuelle santé", detail: "jusqu’à −30 %", href: "/mutuelle-sante", icon: "/icons/1.png", tint: "bg-lavender" },
   { label: "Habitation", detail: "jusqu’à −35 %", href: "/assurance-habitation", icon: "/icons/2.png", tint: "bg-sun-soft" },
   { label: "Emprunteur", detail: "jusqu’à −60 %", href: "/assurance-emprunteur", icon: "/icons/3.png", tint: "bg-navy-soft" },
-  { label: "Auto & 2-roues", detail: "jusqu’à −25 %", href: "/assurance_auto", icon: "/icons/4.png", tint: "bg-mint" },
-  { label: "Prévoyance", detail: "famille et revenus", href: "/assurance-prevoyance", icon: "/icons/5.png", tint: "bg-blush" },
+  { label: "Auto", detail: "jusqu’à −25 %", href: "/assurance_auto", icon: "/icons/4.png", tint: "bg-mint" },
+  { label: "PER", detail: "retraite et impôts", href: "/plan-epargne-retraite-per", icon: "/icons/5.png", tint: "bg-blush" },
   { label: "Autre besoin", detail: "obsèques, animaux...", href: "/devis", icon: "/icons/6.png", tint: "bg-white" },
 ]
 
