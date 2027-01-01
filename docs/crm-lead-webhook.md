@@ -178,6 +178,45 @@ emprunteur seul ; `amount` = montant du prêt, ou capital restant dû pour un pr
 ou durée restante. `estimate.monthly` est le tarif indicatif affiché (euros, centimes), `totalCost` ce tarif sur la
 durée. L’estimation est **recalculée par le serveur** ; c’est un exemple tarifaire, le devis réel reste à établir.
 
+### Leads de l’estimateur assurance habitation (`funnelType: "home-insurance-estimator"`)
+
+L’estimateur rapide (`/simulateur-habitation` sur le site, `/lp/assurance-habitation` pour Google Ads) envoie
+ses leads au **même endpoint**, mêmes en-têtes. Un seul envoi par lead, `stage: "estimate-lead"` (le prospect a
+laissé ses coordonnées, puis vu son tarif). `journey.entry` vaut `site` ou `lp-habitation`.
+
+```json
+{
+  "lead": {
+    "firstName": "Test",
+    "lastName": "Test",
+    "phone": "0612345678",
+    "email": "test@example.com",
+    "comment": "",
+    "consent": true
+  },
+  "home": {
+    "answers": {
+      "homeType": "maison",
+      "status": "proprietaire",
+      "usage": "principale",
+      "surface": 110,
+      "postalCode": "69003",
+      "city": "Lyon"
+    },
+    "summary": [{ "label": "Logement", "value": "Maison" }, "…"],
+    "estimate": { "monthly": 39.81, "yearly": 478, "zone": "raised" },
+    "guarantees": ["Incendie", "Dégâts des eaux", "Responsabilité civile", "Événements climatiques"],
+    "hypotheses": ["Formule multirisque standard, franchise habituelle", "…"]
+  }
+}
+```
+
+Codes : `homeType` = `appartement` | `maison` ; `status` = `locataire` | `proprietaire` (occupant) | `pno`
+(propriétaire non occupant) ; `usage` = `principale` | `secondaire` (occupants) ou `loue` | `vacant` (PNO) ;
+`surface` en m² ; `city` vaut `""` si la commune n’a pas pu être trouvée. `estimate.zone` = `standard` | `raised` |
+`high` | `dom` (majoration géographique). L’estimation est **recalculée par le serveur** ; c’est un exemple
+tarifaire, le devis réel reste à établir.
+
 ## 4. Être prévenu d’un nouveau lead
 
 1. **E-mail immédiat** (déjà en place côté site) : dès que l’extranet a répondu 2xx, un e-mail part vers

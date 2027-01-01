@@ -4,9 +4,11 @@ import { z } from "zod"
 import { type Attribution, CHANNEL_LABELS } from "@/lib/attribution"
 import { formatEuro as formatLoanEuro, formatMonthly } from "@/lib/emprunteur/estimate"
 import { formatMonthlyPrice } from "@/lib/fake-comparator"
+import { formatEuro as formatHomeEuro, formatMonthly as formatHomeMonthly } from "@/lib/habitation/estimate"
 import { formatEuro, formatRate } from "@/lib/per/simulation"
 import { PRODUCTS } from "@/lib/quote/products"
 import { CALLBACK_SLOTS } from "@/lib/quote/schema"
+import type { HomeLeadPayload } from "@/server/crm/home-leads"
 import type { CrmLeadPayload } from "@/server/crm/leads"
 import type { LoanLeadPayload } from "@/server/crm/loan-leads"
 import type { PerLeadPayload } from "@/server/crm/per-leads"
@@ -168,12 +170,42 @@ function loanAlert(payload: LoanLeadPayload): AlertContent {
   }
 }
 
-function alertContent(payload: CrmLeadPayload | PerLeadPayload | LoanLeadPayload): AlertContent {
+function homeAlert(payload: HomeLeadPayload): AlertContent {
+  const { lead, home } = payload
+  const { estimate } = home
+  return {
+    subject: `Nouveau lead ${CHANNEL_LABELS[payload.channel]} · Habitation · ${lead.firstName} ${lead.lastName}`,
+    intro: "Un prospect vient d'estimer son assurance habitation et demande son devis. Rappelez-le rapidement.",
+    rows: [
+      ["Référence", payload.reference],
+      ["Source", CHANNEL_LABELS[payload.channel]],
+      ["Nom", `${lead.firstName} ${lead.lastName}`],
+      ["Téléphone", lead.phone],
+      ["Email", lead.email],
+      ...(lead.comment ? ([["Commentaire", lead.comment]] satisfies Row[]) : []),
+      ["Produit", "Assurance habitation"],
+      ...home.summary.map(({ label, value }): Row => [label, value]),
+      ["Estimation affichée", `${formatHomeMonthly(estimate.monthly)} / mois (${formatHomeEuro(estimate.yearly)} / an)`],
+      ["Garanties", home.guarantees.join(", ")],
+      ["Hypothèse tarifaire", home.hypotheses.join(" ; ")],
+      ...attributionRows(payload.attribution),
+    ],
+    firstName: lead.firstName,
+    phone: lead.phone,
+    replyTo: lead.email,
+  }
+}
+
+type AnyLeadPayload = CrmLeadPayload | PerLeadPayload | LoanLeadPayload | HomeLeadPayload
+
+function alertContent(payload: AnyLeadPayload): AlertContent {
   switch (payload.funnelType) {
     case "per-simulator":
       return perAlert(payload)
     case "loan-insurance-estimator":
       return loanAlert(payload)
+    case "home-insurance-estimator":
+      return homeAlert(payload)
     default:
       return quoteAlert(payload)
   }
@@ -219,7 +251,7 @@ export type AlertResult = "sent" | "skipped" | "failed"
 
 /** Emails the sales inbox about a lead. Never throws; says whether the email actually left. */
 export async function deliverLeadAlert(
-  payload: CrmLeadPayload | PerLeadPayload | LoanLeadPayload,
+  payload: AnyLeadPayload,
   mode: AlertMode,
 ): Promise<AlertResult> {
   const content = alertContent(payload)
@@ -251,6 +283,6 @@ export async function deliverLeadAlert(
 }
 
 /** Notification for a lead already stored in the CRM (fire-and-forget). */
-export async function sendLeadAlert(payload: CrmLeadPayload | PerLeadPayload | LoanLeadPayload): Promise<void> {
+export async function sendLeadAlert(payload: AnyLeadPayload): Promise<void> {
   await deliverLeadAlert(payload, "notify")
 }

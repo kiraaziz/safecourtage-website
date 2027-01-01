@@ -1,31 +1,78 @@
 import { Building2, Castle, Clock, Headset, Home, KeyRound, PiggyBank } from "lucide-react"
-import { type LandingConfig, makeSteps } from "../types"
+import {
+  estimateHomeInsurance,
+  formatEuro,
+  formatMonthly,
+  type HomeStatus,
+  type HomeType,
+  type HomeUsage,
+} from "@/lib/habitation/estimate"
+import { type LandingConfig, makeSteps, type SimulatorShowcase } from "../types"
+
+/** A home in a standard-rate area, priced by the quick estimator (the same figures the visitor gets). */
+function example(homeType: HomeType, status: HomeStatus, surface: number, usage: HomeUsage = status === "pno" ? "loue" : "principale") {
+  return estimateHomeInsurance({ homeType, status, usage, surface, postalCode: "45000", city: "" })
+}
+
+const HERO_EXAMPLE = example("appartement", "locataire", 45)
+
+const TABLE_ROWS: { label: string; homeType: HomeType; status: HomeStatus; usage?: HomeUsage }[] = [
+  { label: "Appartement (locataire)", homeType: "appartement", status: "locataire" },
+  { label: "Appartement (propriétaire)", homeType: "appartement", status: "proprietaire" },
+  { label: "Maison (locataire)", homeType: "maison", status: "locataire" },
+  { label: "Maison (propriétaire)", homeType: "maison", status: "proprietaire" },
+  { label: "Appartement loué (PNO)", homeType: "appartement", status: "pno" },
+  { label: "Résidence secondaire (maison)", homeType: "maison", status: "proprietaire", usage: "secondaire" },
+]
+
+const habitationShowcase: SimulatorShowcase = {
+  coverage: "levels",
+  advisorLine: "Un conseiller confirme votre tarif",
+  heroCard: {
+    caption: "Exemple · appartement de 45 m², locataire",
+    label: "Votre assurance à partir de",
+    value: `${formatMonthly(HERO_EXAMPLE.monthly)} / mois`,
+    rows: [
+      { label: "Soit par an", value: formatEuro(HERO_EXAMPLE.yearly) },
+      { label: "Garanties", value: "Incendie, dégâts des eaux, RC" },
+      { label: "Usage", value: "Résidence principale" },
+    ],
+  },
+  table: {
+    highlight: 0,
+    columns: ["40 m²", "80 m²", "120 m²"],
+    rows: TABLE_ROWS.map(({ label, homeType, status, usage }) => ({
+      label,
+      values: [40, 80, 120].map((surface) => `${formatMonthly(example(homeType, status, surface, usage).monthly)} / mois`),
+    })),
+  },
+}
 
 export const habitationLanding: LandingConfig = {
   productType: "habitation",
   breadcrumb: "Assurance habitation",
   meta: {
-    title: "Comparateur assurance habitation : devis gratuit en 2 minutes",
+    title: "Assurance habitation : votre tarif gratuit en moins d'une minute",
     description:
-      "Locataire ou propriétaire, comparez 3 formules d'assurance habitation adaptées à votre logement. Tarif indicatif immédiat, gratuit et sans engagement.",
+      "Locataire ou propriétaire, appartement ou maison : estimez le prix de votre assurance habitation. Votre tarif en moins d'une minute, gratuit et sans engagement.",
   },
   hero: {
     titleStart: "Assurance habitation :",
     titleAccent: "protégez votre logement au meilleur prix",
-    bullets: ["Jusqu'à 238 € d'économies* sur votre assurance habitation", "Locataire ou propriétaire : vos formules en 2 minutes"],
+    bullets: ["Jusqu'à 238 € d'économies* sur votre assurance habitation", "Locataire ou propriétaire : votre tarif en moins d'une minute"],
     // Same "238 €" figure as the existing site copy — to be confirmed by Safe Courtage.
     footnote: "* Montant maximal à titre indicatif : l'économie réelle dépend de votre contrat actuel et de votre logement.",
     pickerLabel: "Mon logement",
   },
   stats: [
-    { icon: Clock, title: "2 minutes", text: "pour comparer 3 formules adaptées à votre logement." },
+    { icon: Clock, title: "1 minute", text: "pour estimer le prix de l'assurance de votre logement." },
     { icon: PiggyBank, title: "Jusqu'à 238 €*", text: "d'économies par an en changeant d'assurance habitation." },
     { icon: Headset, title: "Un conseiller dédié", text: "pour confirmer votre tarif et résilier votre ancien contrat." },
   ],
   prices: {
     title: "Combien coûte une assurance habitation ?",
     intro:
-      "Le tarif dépend du type de logement, de votre statut d'occupation et du niveau de garanties. Voici des tarifs mensuels indicatifs avec un niveau de garanties standard.",
+      "Le tarif dépend du type de logement, de votre statut, de la surface et de la localisation. Voici des estimations mensuelles en formule standard, calculées avec notre simulateur.",
     rowHeader: "Logement",
     reference: { beneficiaries: "appartement", regimeSocial: "proprietaire-occupant", age: 40 },
     rows: [
@@ -34,7 +81,7 @@ export const habitationLanding: LandingConfig = {
       { label: "Maison (propriétaire)", beneficiaries: "maison" },
       { label: "Résidence secondaire", beneficiaries: "residence-secondaire" },
     ],
-    note: "Tarifs simulés à titre indicatif (hors zone à tarif majoré), confirmés par un conseiller avant toute souscription.",
+    note: "Exemples tarifaires fictifs, hors zone à tarif majoré, calculés avec les tarifs moyens du marché observés en 2026 ; le tarif réel est confirmé par un conseiller avant toute souscription.",
   },
   guarantees: {
     title: "Que couvre une assurance habitation ?",
@@ -150,6 +197,8 @@ export const habitationLanding: LandingConfig = {
       ],
     },
   ],
-  finalCta: { title: "Prêt à mieux protéger votre logement ?", text: "Comparez nos formules en 2 minutes, gratuitement et sans engagement." },
-  ctaLabel: "Comparer les assurances habitation",
+  finalCta: { title: "Prêt à mieux protéger votre logement ?", text: "Estimez votre tarif en moins d'une minute, gratuitement et sans engagement." },
+  ctaLabel: "Estimer mon assurance habitation",
+  quoteUrl: "/simulateur-habitation",
+  showcase: habitationShowcase,
 }
